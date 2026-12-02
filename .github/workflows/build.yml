@@ -1,0 +1,30 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Build
+        run: dotnet build P7mLinuxToolbox.slnx -c Release --nologo
+
+      - name: Test
+        run: dotnet test P7mLinuxToolbox.slnx -c Release --nologo --no-build
+
+      - name: Pack Core (validation only, no push)
+        run: dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release --no-build -o ./artifacts/packages
