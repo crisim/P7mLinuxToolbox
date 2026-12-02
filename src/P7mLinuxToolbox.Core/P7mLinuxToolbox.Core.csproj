@@ -6,7 +6,20 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <PackageId>P7mLinuxToolbox.Core</PackageId>
+    <Version>0.1.0-alpha</Version>
+    <Description>Core contracts and CAdES/PAdES/XAdES signing operations with PKCS#11 tokens and external plugin signers.</Description>
+    <PackageTags>cades;pades;xades;pkcs11;pdf;xml;digital-signature;ades</PackageTags>
+    <PackageProjectUrl>https://github.com/crisim/P7mLinuxToolbox</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />

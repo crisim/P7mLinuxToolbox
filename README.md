@@ -134,6 +134,30 @@ Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `
 - Do not commit PINs, private keys, or token config. `.gitignore` excludes common secret/key patterns.
 - Current implemented scope (Phase 1): CAdES B-B sign/verify, P7M content extraction, PKCS#11 token provider + gated SoftHSM2 tests, CAdES countersignature, CLI end-to-end, and `.resx` localization infrastructure. PAdES, XAdES, Avalonia GUI actions, and B-T/LT/LTA follow in subsequent phases (see `tasks/plan.md`).
 
+## NuGet package
+
+The plugin host contracts ship as **P7mLinuxToolbox.Core `0.1.0-alpha`** (target `net10.0`, MIT, symbols included).
+
+```bash
+# build the package locally
+dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release -o ./artifacts/packages
+
+# publish to nuget.org (needs a nuget.org API key; run by the maintainer)
+dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.1.0-alpha.nupkg --source https://api.nuget.org/v3/index.json
+```
+
+External plugins (see `templates/plugin/`) reference the released package:
+
+```xml
+<PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0-alpha" />
+```
+
+Until the first release is published, point the template at a local checkout via the commented `ProjectReference` fallback, or restore against a local feed:
+
+```bash
+dotnet build templates/plugin/P7mLinuxToolbox.Plugin.Template.csproj -c Release -p:RestoreAdditionalProjectSources=$PWD/artifacts/packages
+```
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

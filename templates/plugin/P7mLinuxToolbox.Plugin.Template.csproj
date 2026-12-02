@@ -11,10 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Reference the host contracts. When you move this template to its own
-         repository, replace with a ProjectReference to a checked-out Core or,
-         once published, a PackageReference to the P7mLinuxToolbox.Core NuGet. -->
-    <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" />
+    <!-- Released host contracts (default). Until P7mLinuxToolbox.Core 0.1.0-alpha
+         is published on nuget.org, comment the PackageReference below and
+         uncomment the ProjectReference for local development. -->
+    <PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0-alpha" />
+    <!-- <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" /> -->
   </ItemGroup>
 
 </Project>
