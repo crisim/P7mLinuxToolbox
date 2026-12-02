@@ -12,25 +12,28 @@
         <TextBlock Text="{Binding Strings.FileLabel}" />
         <TextBox Text="{Binding InputPath}" IsReadOnly="True" />
         <Button Content="{Binding Strings.Browse}" x:Name="BrowseButton" />
-        <TextBlock Text="{Binding Strings.FormatLabel}" />
-        <ComboBox ItemsSource="{Binding AvailableFormats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
-        <TextBlock Text="{Binding Strings.LibraryLabel}" />
-        <TextBox Text="{Binding LibraryPath}" />
-        <TextBlock Text="{Binding Strings.PinLabel}" />
-        <TextBox x:Name="PinBox" PasswordChar="•" />
-        <TextBlock Text="{Binding Strings.PfxLabel}" />
-        <TextBox Text="{Binding PfxPath}" />
-        <Button Content="{Binding Strings.Browse}" x:Name="BrowsePfxButton" />
-        <TextBlock Text="{Binding Strings.PfxPassword}" />
-        <TextBox x:Name="PfxPasswordBox" PasswordChar="•" />
-        <StackPanel IsVisible="{Binding IsXadesFormat}">
-          <TextBlock Text="{Binding Strings.PackagingLabel}" />
-          <ComboBox ItemsSource="{Binding PackagingOptions}" SelectedItem="{Binding XadesPackagingOption}" HorizontalAlignment="Stretch" />
+        <StackPanel Spacing="8" IsVisible="{Binding ShowSigningControls}">
+          <TextBlock Text="{Binding Strings.FormatLabel}" />
+          <ComboBox ItemsSource="{Binding AvailableFormats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
+          <TextBlock Text="{Binding Strings.LibraryLabel}" />
+          <TextBox Text="{Binding LibraryPath}" />
+          <TextBlock Text="{Binding Strings.PinLabel}" />
+          <TextBox x:Name="PinBox" PasswordChar="•" />
+          <TextBlock Text="{Binding Strings.PfxLabel}" />
+          <TextBox Text="{Binding PfxPath}" />
+          <Button Content="{Binding Strings.Browse}" x:Name="BrowsePfxButton" />
+          <TextBlock Text="{Binding Strings.PfxPassword}" />
+          <TextBox x:Name="PfxPasswordBox" PasswordChar="•" />
+          <StackPanel IsVisible="{Binding IsXadesFormat}">
+            <TextBlock Text="{Binding Strings.PackagingLabel}" />
+            <ComboBox ItemsSource="{Binding PackagingOptions}" SelectedItem="{Binding XadesPackagingOption}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <Button Content="{Binding Strings.SignAction}" x:Name="SignButton" Margin="0,8,0,0" />
         </StackPanel>
-        <Button Content="{Binding Strings.SignAction}" x:Name="SignButton" Margin="0,8,0,0" />
+        <Button Content="{Binding Strings.OpenFile}" x:Name="OpenButton" IsVisible="{Binding ShowOpenOnly}" Margin="0,8,0,0" />
       </StackPanel>
     </ScrollViewer>
-    <DockPanel Grid.Column="1">
+    <DockPanel Grid.Column="1" IsVisible="{Binding ShowPreview}">
       <TextBlock DockPanel.Dock="Top" Text="{Binding Strings.CounterSignNotice}" IsVisible="{Binding IsCountersign}" TextWrapping="Wrap" Margin="8,4" />
       <Button DockPanel.Dock="Top" Content="{Binding Strings.OpenInnerFile}" IsVisible="{Binding HasExtractedInnerFile}" x:Name="OpenInnerButton" Margin="8,0" HorizontalAlignment="Left" />
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
@@ -54,7 +57,7 @@
         </Grid>
       </ScrollViewer>
     </DockPanel>
-    <ScrollViewer Grid.Column="2" IsVisible="{Binding CanPlaceVisibleSignature}">
+    <ScrollViewer Grid.Column="2" IsVisible="{Binding ShowPlacementControls}">
       <StackPanel Spacing="8" Margin="8">
         <TextBlock Text="{Binding Strings.PlacementTitle}" FontWeight="Bold" />
         <ToggleButton Content="{Binding Strings.DrawBox}" IsChecked="{Binding IsPlacingBox}" />

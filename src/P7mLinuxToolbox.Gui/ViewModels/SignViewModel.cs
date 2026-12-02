@@ -8,6 +8,22 @@ using P7mLinuxToolbox.Gui.Services;
 
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
+/// <summary>What the sign page shows for the currently selected file.</summary>
+public enum SignDocumentKind
+{
+    /// <summary>No file selected: only the browse section is visible.</summary>
+    None,
+
+    /// <summary>PDF or PAdES-signed PDF: preview plus placement controls.</summary>
+    Pdf,
+
+    /// <summary>CAdES-signed PDF (.p7m/.p7s wrapping a PDF): preview, but no placement controls.</summary>
+    CadesPdf,
+
+    /// <summary>Anything else: offer to open it with the default application.</summary>
+    Other
+}
+
 /// <summary>Sign view state: file/format/token selection, PDF preview, and signature placement.</summary>
 /// <remarks>Signing actions arrive in Task 12; this ViewModel gathers validated inputs.</remarks>
 public sealed class SignViewModel : ViewModelBase
@@ -37,6 +53,7 @@ public sealed class SignViewModel : ViewModelBase
     private string _pfxPath = string.Empty;
     private string _pfxPassword = string.Empty;
     private XadesPackaging _packaging = XadesPackaging.Enveloped;
+    private SignDocumentKind _documentKind = SignDocumentKind.None;
 
     public SignViewModel(UiStrings strings, ToolConfig config, IPdfPreviewService? preview = null)
     {
@@ -53,6 +70,21 @@ public sealed class SignViewModel : ViewModelBase
         GoNextPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage + 1, ct));
         AddManualBoxCommand = new RelayCommand(_ => AddManualBox());
         ClearPadCommand = new RelayCommand(_ => { PadStrokes.Clear(); FreehandPng = null; });
+    }
+
+    /// <summary>Reports an operation result in the shell status bar.</summary>
+    public void SetStatus(string message) => StatusMessage = message;
+
+    private void SetDocumentKind(SignDocumentKind kind)
+    {
+        if (_documentKind == kind)
+            return;
+        _documentKind = kind;
+        Raise(nameof(DocumentKind));
+        Raise(nameof(ShowSigningControls));
+        Raise(nameof(ShowPreview));
+        Raise(nameof(ShowPlacementControls));
+        Raise(nameof(ShowOpenOnly));
     }
 
     public UiStrings Strings { get; }
@@ -82,6 +114,7 @@ public sealed class SignViewModel : ViewModelBase
             if (Set(ref _selectedFormat, value))
             {
                 Raise(nameof(CanPlaceVisibleSignature));
+                Raise(nameof(ShowPlacementControls));
                 Raise(nameof(IsXadesFormat));
             }
         }
@@ -149,6 +182,21 @@ public sealed class SignViewModel : ViewModelBase
     public string? InnerFileName { get; private set; }
 
     public bool HasExtractedInnerFile => IsCountersign && InnerContent is { Length: > 0 };
+
+    /// <summary>What kind of file is loaded; drives which parts of the page are visible.</summary>
+    public SignDocumentKind DocumentKind => _documentKind;
+
+    /// <summary>Full signing controls are shown for PDFs and CAdES-signed PDFs.</summary>
+    public bool ShowSigningControls => _documentKind is SignDocumentKind.Pdf or SignDocumentKind.CadesPdf;
+
+    /// <summary>The PDF preview is shown for PDFs and CAdES-signed PDFs.</summary>
+    public bool ShowPreview => _documentKind is SignDocumentKind.Pdf or SignDocumentKind.CadesPdf;
+
+    /// <summary>The placement column is shown only for plain PDFs where placement is allowed.</summary>
+    public bool ShowPlacementControls => _documentKind == SignDocumentKind.Pdf && CanPlaceVisibleSignature;
+
+    /// <summary>Unsupported files expose only an Open action.</summary>
+    public bool ShowOpenOnly => _documentKind == SignDocumentKind.Other;
 
     /// <summary>Visible boxes/images apply to PAdES, and to CAdES only while the PDF is still unsigned.</summary>
     public bool CanPlaceVisibleSignature => SelectedFormat == DocumentFormat.Pades || (SelectedFormat == DocumentFormat.Cades && !_pdfSigned);
@@ -310,6 +358,7 @@ public sealed class SignViewModel : ViewModelBase
         if (IsP7mEnvelope(displayPath))
         {
             await LoadCountersignAsync(content, displayPath, cancellationToken);
+            SetDocumentKind(PageCount > 0 ? SignDocumentKind.CadesPdf : SignDocumentKind.Other);
             return;
         }
 
@@ -330,6 +379,8 @@ public sealed class SignViewModel : ViewModelBase
         var isPdf = IsPdf(content);
         _pdfSigned = isPdf && await HasPdfSignaturesAsync(content, cancellationToken);
         Raise(nameof(CanPlaceVisibleSignature));
+        Raise(nameof(ShowPlacementControls));
+        SetDocumentKind(isPdf ? SignDocumentKind.Pdf : SignDocumentKind.Other);
         _loadedPdf = SelectedFormat == DocumentFormat.Pades && isPdf ? content : null;
         Boxes.Clear();
         SelectedField = null;
@@ -411,6 +462,7 @@ public sealed class SignViewModel : ViewModelBase
     public void Reset()
     {
         InputPath = string.Empty;
+        SetDocumentKind(SignDocumentKind.None);
         _loadedPdf = null;
         _pdfSigned = false;
         PageCount = 0;

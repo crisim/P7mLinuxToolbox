@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
@@ -26,6 +27,7 @@ public sealed class PadDrawingTests
     {
         var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(PadDrawingTests).Assembly);
         var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewServiceForPad());
+        await vm.LoadDocumentAsync(MinimalPdf(), "pad.pdf");
         await session.Dispatch(() =>
         {
             var view = new SignView { DataContext = vm };
@@ -60,6 +62,7 @@ public sealed class PadDrawingTests
     {
         var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(PadDrawingTests).Assembly);
         var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewServiceForPad());
+        await vm.LoadDocumentAsync(MinimalPdf(), "pad.pdf");
         await session.Dispatch(() =>
         {
             var view = new SignView { DataContext = vm };
@@ -84,6 +87,22 @@ public sealed class PadDrawingTests
                 window.Close();
             }
         }, CancellationToken.None);
+    }
+
+    private static byte[] MinimalPdf()
+    {
+        var sb = new StringBuilder();
+        var offsets = new List<int>();
+        sb.Append("%PDF-1.4\n");
+        void Obj(int id, string body) { offsets.Add(sb.Length); sb.Append($"{id} 0 obj\n{body}\nendobj\n"); }
+        Obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+        Obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        Obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>");
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
     }
 
     private sealed class FakePreviewServiceForPad : P7mLinuxToolbox.Gui.Services.IPdfPreviewService

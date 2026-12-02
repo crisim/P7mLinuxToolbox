@@ -73,6 +73,11 @@ public sealed class GuiViewModelTests
         Assert.Null(shell.Sign.FreehandPng);
         Assert.Equal(40, shell.Sign.ManualX);
         Assert.False(shell.Sign.HasDocument);
+        Assert.Equal(SignDocumentKind.None, shell.Sign.DocumentKind);
+        Assert.False(shell.Sign.ShowSigningControls);
+        Assert.False(shell.Sign.ShowPreview);
+        Assert.False(shell.Sign.ShowPlacementControls);
+        Assert.False(shell.Sign.ShowOpenOnly);
         Assert.Equal("Ready", shell.Sign.StatusMessage);
     }
 
@@ -264,6 +269,72 @@ public sealed class GuiViewModelTests
         vm.SelectedFormat = DocumentFormat.Cades;
         await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "scan.pdf");
         Assert.Equal(DocumentFormat.Pades, vm.SelectedFormat);
+    }
+
+    [Fact]
+    public void Sign_page_starts_with_only_the_browse_section()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+
+        Assert.Equal(SignDocumentKind.None, vm.DocumentKind);
+        Assert.False(vm.ShowSigningControls);
+        Assert.False(vm.ShowPreview);
+        Assert.False(vm.ShowPlacementControls);
+        Assert.False(vm.ShowOpenOnly);
+    }
+
+    [Fact]
+    public async Task Pdf_shows_the_full_signing_page()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+
+        await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "scan.pdf");
+
+        Assert.Equal(SignDocumentKind.Pdf, vm.DocumentKind);
+        Assert.True(vm.ShowSigningControls);
+        Assert.True(vm.ShowPreview);
+        Assert.True(vm.ShowPlacementControls);
+        Assert.False(vm.ShowOpenOnly);
+    }
+
+    [Fact]
+    public async Task P7m_with_pdf_shows_preview_but_not_placement_controls()
+    {
+        using var _ = new UiCultureScope("en");
+        using var cert = TestCertificates.CreateSelfSigned("P7mLinuxToolbox GUI P7M Layout");
+        var operations = new CadesOperations();
+        var signed = await operations.SignAsync(new CadesSignOptions(
+            Content: MakeMinimalPdf(),
+            Certificate: cert,
+            ContentType: CadesContentType.Enveloped));
+
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+        await vm.LoadDocumentAsync(signed.Signature, "document.pdf.p7m");
+
+        Assert.Equal(SignDocumentKind.CadesPdf, vm.DocumentKind);
+        Assert.True(vm.ShowSigningControls);
+        Assert.True(vm.ShowPreview);
+        Assert.False(vm.ShowPlacementControls);
+        Assert.False(vm.ShowOpenOnly);
+    }
+
+    [Theory]
+    [InlineData("hello world", "notes.txt")]
+    [InlineData("<root/>", "data.xml")]
+    public async Task Unsupported_files_show_only_an_open_action(string text, string name)
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+
+        await vm.LoadDocumentAutoAsync(Encoding.ASCII.GetBytes(text), name);
+
+        Assert.Equal(SignDocumentKind.Other, vm.DocumentKind);
+        Assert.False(vm.ShowSigningControls);
+        Assert.False(vm.ShowPreview);
+        Assert.False(vm.ShowPlacementControls);
+        Assert.True(vm.ShowOpenOnly);
     }
 
     [Fact]

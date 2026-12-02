@@ -52,6 +52,9 @@
   <data name="Gui_ConfigTitle" xml:space="preserve"><value>Configuration</value></data>
   <data name="Gui_CountersignNotice" xml:space="preserve"><value>The file is already signed. Saving will add a CAdES countersignature.</value></data>
   <data name="Gui_OpenInnerFile" xml:space="preserve"><value>Open inner file</value></data>
+  <data name="Gui_OpenFile" xml:space="preserve"><value>Open</value></data>
+  <data name="Gui_OpenFileMissing" xml:space="preserve"><value>File not found: {0}</value></data>
+  <data name="Gui_OpenFileFailed" xml:space="preserve"><value>Cannot open the file with the default application.</value></data>
   <data name="Gui_ClearSelection" xml:space="preserve"><value>Clear selection</value></data>
   <data name="Gui_PfxLabel" xml:space="preserve"><value>Certificate file (.pfx)</value></data>
   <data name="Gui_PfxPassword" xml:space="preserve"><value>PFX password</value></data>

@@ -69,6 +69,10 @@ public partial class SignView : UserControl
         if (browse is not null)
             browse.Click += async (_, _) => await BrowseDocumentAsync();
 
+        var open = this.FindControl<Button>("OpenButton");
+        if (open is not null)
+            open.Click += async (_, _) => await OpenSelectedFileAsync();
+
         var pin = this.FindControl<TextBox>("PinBox");
         if (pin is not null)
             pin.TextChanged += (_, _) => _vm.Pin = pin.Text ?? string.Empty;
@@ -144,6 +148,30 @@ public partial class SignView : UserControl
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
         await _vm.LoadDocumentAutoAsync(ms.ToArray(), file.Path.LocalPath);
+    }
+
+    private async Task OpenSelectedFileAsync()
+    {
+        if (_vm is null)
+            return;
+        var path = _vm.InputPath;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            _vm.SetStatus(_vm.Strings.OpenFileMissing(path));
+            return;
+        }
+
+        var top = TopLevel.GetTopLevel(this);
+        if (top is null)
+        {
+            _vm.SetStatus(_vm.Strings.OpenFileFailed);
+            return;
+        }
+
+        var file = await top.StorageProvider.TryGetFileFromPathAsync(path);
+        var opened = file is not null && await top.Launcher.LaunchFileAsync(file);
+        if (!opened)
+            _vm.SetStatus(_vm.Strings.OpenFileFailed);
     }
 
     private async Task OpenInnerFileAsync()

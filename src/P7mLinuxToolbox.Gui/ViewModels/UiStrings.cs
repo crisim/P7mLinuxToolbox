@@ -43,6 +43,9 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string ConfigTitle => Strings.Get("Gui_ConfigTitle");
     public string CounterSignNotice => Strings.Get("Gui_CountersignNotice");
     public string OpenInnerFile => Strings.Get("Gui_OpenInnerFile");
+    public string OpenFile => Strings.Get("Gui_OpenFile");
+    public string OpenFileMissing(string path) => Strings.Format("Gui_OpenFileMissing", path);
+    public string OpenFileFailed => Strings.Get("Gui_OpenFileFailed");
     public string ClearSelection => Strings.Get("Gui_ClearSelection");
     public string PfxLabel => Strings.Get("Gui_PfxLabel");
     public string PfxPassword => Strings.Get("Gui_PfxPassword");
@@ -62,7 +65,7 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(PreviewTitle),
             nameof(PageLabel), nameof(PlacementTitle), nameof(DrawBox), nameof(FieldsLabel),
             nameof(CoordsHint), nameof(AddBox), nameof(BoxesLabel), nameof(PadTitle),
-            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(ClearSelection), nameof(MethodLabel), nameof(UnsupportedFileType), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor)
+            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(OpenFile), nameof(OpenFileMissing), nameof(OpenFileFailed), nameof(ClearSelection), nameof(MethodLabel), nameof(UnsupportedFileType), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
