@@ -277,7 +277,7 @@ public partial class SignView : UserControl
         {
             Stroke = Brushes.Black,
             StrokeThickness = 2,
-            Points = [new Avalonia.Point(pos.X, pos.Y)]
+            Points = new Avalonia.Collections.AvaloniaList<Avalonia.Point> { new(pos.X, pos.Y) }
         };
         canvas.Children.Add(_activePolyline);
         e.Handled = true;
