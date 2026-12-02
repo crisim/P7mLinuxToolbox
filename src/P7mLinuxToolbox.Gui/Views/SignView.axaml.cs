@@ -33,8 +33,27 @@ public partial class SignView : UserControl
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
+    private static readonly bool DebugPad =
+        System.Environment.GetEnvironmentVariable("P7M_GUI_DEBUG") == "1";
+
+    private static void Dbg(string message)
+    {
+        if (!DebugPad)
+            return;
+        try
+        {
+            System.IO.File.AppendAllText(
+                System.IO.Path.Combine(System.IO.Path.GetTempPath(), "P7mLinuxToolbox-pad.log"),
+                $"{DateTime.Now:HH:mm:ss.fff} {message}\n");
+        }
+        catch
+        {
+        }
+    }
+
     private void Attach(SignViewModel? vm)
     {
+        Dbg($"Attach vm={(vm is null ? "null" : "ok")}");
         if (_vm is not null)
         {
             _vm.PropertyChanged -= OnVmChanged;
@@ -183,6 +202,7 @@ public partial class SignView : UserControl
 
     private void OnBoxPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        Dbg($"box pressed placing={_vm?.IsPlacingBox} field={_vm?.SelectedField}");
         if (_vm is null || _vm.PageImage is null)
             return;
         var canvas = (Canvas)sender!;
@@ -265,6 +285,7 @@ public partial class SignView : UserControl
 
     private void OnPadPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        Dbg($"pad pressed vmNull={_vm is null}");
         if (_vm is null)
             return;
         var canvas = (Canvas)sender!;
@@ -291,10 +312,14 @@ public partial class SignView : UserControl
         var pos = e.GetPosition(canvas);
         _activeStroke.Points.Add(new StrokePoint(pos.X, pos.Y));
         _activePolyline.Points.Add(new Avalonia.Point(pos.X, pos.Y));
+        _activePolyline.InvalidateVisual();
+        if (_activeStroke.Points.Count <= 3)
+            Dbg($"pad move n={_activeStroke.Points.Count} pos={pos.X:F0},{pos.Y:F0}");
     }
 
     private async Task ExportPadAsync()
     {
+        Dbg($"pad released strokes={_vm?.PadStrokes.Count ?? -1}");
         _activeStroke = null;
         _activePolyline = null;
         var pad = this.FindControl<Canvas>("PadCanvas");

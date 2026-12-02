@@ -21,48 +21,69 @@ public sealed class HeadlessTestApp : Application
 
 public sealed class PadDrawingTests
 {
-    private static bool _headlessStarted;
-
-    private static void EnsureHeadless()
+    [Fact]
+    public async Task Dragging_on_pad_creates_stroke_and_polyline_points()
     {
-        if (_headlessStarted)
-            return;
-        AppBuilder.Configure<HeadlessTestApp>()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true })
-            .SetupWithoutStarting();
-        _headlessStarted = true;
+        var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(PadDrawingTests).Assembly);
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewServiceForPad());
+        await session.Dispatch(() =>
+        {
+            var view = new SignView { DataContext = vm };
+            var window = new Window { Content = view, Width = 1100, Height = 700 };
+            window.Show();
+            try
+            {
+                var pad = view.FindControl<Canvas>("PadCanvas");
+                Assert.NotNull(pad);
+                var start = pad.TranslatePoint(new Point(10, 10), window) ?? new Point(10, 10);
+                var end = pad.TranslatePoint(new Point(60, 50), window) ?? new Point(60, 50);
+
+                window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+                window.MouseMove(end, RawInputModifiers.None);
+                window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+
+                Assert.Single(vm.PadStrokes);
+                Assert.True(vm.PadStrokes[0].Points.Count >= 2);
+                var polyline = Assert.Single(pad.Children.OfType<Polyline>());
+                Assert.True(polyline.Points.Count >= 2);
+                Assert.IsAssignableFrom<System.Collections.Specialized.INotifyCollectionChanged>(polyline.Points);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
     }
 
     [Fact]
-    public void Dragging_on_pad_creates_stroke_and_polyline_points()
+    public async Task Dragging_on_pad_gives_polyline_nonempty_bounds()
     {
-        EnsureHeadless();
+        var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(PadDrawingTests).Assembly);
         var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewServiceForPad());
-        var view = new SignView { DataContext = vm };
-        var window = new Window { Content = view, Width = 1100, Height = 700 };
-        window.Show();
-        try
+        await session.Dispatch(() =>
         {
-            var pad = view.FindControl<Canvas>("PadCanvas");
-            Assert.NotNull(pad);
-            var start = pad.TranslatePoint(new Point(10, 10), window) ?? new Point(10, 10);
-            var end = pad.TranslatePoint(new Point(60, 50), window) ?? new Point(60, 50);
+            var view = new SignView { DataContext = vm };
+            var window = new Window { Content = view, Width = 1100, Height = 700 };
+            window.Show();
+            try
+            {
+                var pad = view.FindControl<Canvas>("PadCanvas");
+                Assert.NotNull(pad);
+                var start = pad.TranslatePoint(new Point(10, 10), window) ?? new Point(10, 10);
+                var end = pad.TranslatePoint(new Point(80, 60), window) ?? new Point(80, 60);
 
-            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
-            window.MouseMove(end, RawInputModifiers.None);
-            window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+                window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+                window.MouseMove(end, RawInputModifiers.None);
+                window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
 
-            Assert.Single(vm.PadStrokes);
-            Assert.True(vm.PadStrokes[0].Points.Count >= 2);
-            var polyline = Assert.Single(pad.Children.OfType<Polyline>());
-            Assert.True(polyline.Points.Count >= 2);
-            // Live ink requires a notifying collection; a plain List<> records points without ever repainting.
-            Assert.IsAssignableFrom<System.Collections.Specialized.INotifyCollectionChanged>(polyline.Points);
-        }
-        finally
-        {
-            window.Close();
-        }
+                var polyline = Assert.Single(pad.Children.OfType<Polyline>());
+                Assert.True(polyline.Bounds.Width > 0 && polyline.Bounds.Height > 0);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
     }
 
     private sealed class FakePreviewServiceForPad : P7mLinuxToolbox.Gui.Services.IPdfPreviewService
