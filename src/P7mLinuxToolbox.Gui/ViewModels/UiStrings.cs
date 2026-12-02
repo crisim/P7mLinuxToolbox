@@ -43,6 +43,7 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string ConfigTitle => Strings.Get("Gui_ConfigTitle");
     public string CounterSignNotice => Strings.Get("Gui_CountersignNotice");
     public string OpenInnerFile => Strings.Get("Gui_OpenInnerFile");
+    public string ClearSelection => Strings.Get("Gui_ClearSelection");
 
     public void Refresh()
     {
@@ -52,7 +53,7 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(PreviewTitle),
             nameof(PageLabel), nameof(PlacementTitle), nameof(DrawBox), nameof(FieldsLabel),
             nameof(CoordsHint), nameof(AddBox), nameof(BoxesLabel), nameof(PadTitle),
-            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile)
+            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(ClearSelection)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }

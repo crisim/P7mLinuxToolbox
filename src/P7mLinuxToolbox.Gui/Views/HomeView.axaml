@@ -5,7 +5,7 @@
              xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
              x:Class="P7mLinuxToolbox.Gui.Views.HomeView"
              x:DataType="vm:HomeViewModel">
-  <StackPanel Spacing="16" Margin="32" MaxWidth="420"
+  <StackPanel Spacing="16" Margin="32" MaxWidth="420" DragDrop.AllowDrop="True"
               VerticalAlignment="Center" HorizontalAlignment="Center">
     <TextBlock Text="{Binding Strings.HomeTitle}" FontSize="20" FontWeight="Bold"
                HorizontalAlignment="Center" TextWrapping="Wrap" />

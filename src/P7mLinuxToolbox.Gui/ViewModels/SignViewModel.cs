@@ -96,8 +96,36 @@ public sealed class SignViewModel : ViewModelBase
     public int CurrentPage { get => _currentPage; private set => Set(ref _currentPage, value); }
     public PdfBitmap? PageImage { get => _pageImage; private set => Set(ref _pageImage, value); }
     public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
-    public bool IsPlacingBox { get => _isPlacingBox; set => Set(ref _isPlacingBox, value); }
-    public string? SelectedField { get => _selectedField; set => Set(ref _selectedField, value); }
+    public bool IsPlacingBox
+    {
+        get => _isPlacingBox;
+        set
+        {
+            if (Set(ref _isPlacingBox, value))
+            {
+                if (value)
+                    SelectedField = null;
+                Raise(nameof(IsPanning));
+            }
+        }
+    }
+
+    public string? SelectedField
+    {
+        get => _selectedField;
+        set
+        {
+            if (Set(ref _selectedField, value))
+            {
+                if (value is not null)
+                    IsPlacingBox = false;
+                Raise(nameof(IsPanning));
+            }
+        }
+    }
+
+    /// <summary>True while the preview is in click-drag pan mode (no box drawing, no field targeted).</summary>
+    public bool IsPanning => !IsPlacingBox && SelectedField is null;
     public double ManualX { get => _manualX; set => Set(ref _manualX, value); }
     public double ManualY { get => _manualY; set => Set(ref _manualY, value); }
     public double ManualWidth { get => _manualWidth; set => Set(ref _manualWidth, value); }
