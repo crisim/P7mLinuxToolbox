@@ -120,6 +120,37 @@ public sealed class XadesBasicTests
     }
 
     [Fact]
+    public async Task StripSignatures_removes_enveloped_signatures()
+    {
+        using var cert = TestCertificates.CreateSelfSigned();
+        var operations = new XadesOperations();
+        var xml = "<doc><value>ORIGINAL</value></doc>"u8.ToArray();
+
+        var signed = await operations.SignAsync(new XadesSignOptions(
+            Content: xml,
+            Certificate: cert,
+            Packaging: XadesPackaging.Enveloped));
+
+        var stripped = await operations.StripSignaturesAsync(signed.SignedXml);
+
+        using var expectedStream = new MemoryStream(xml);
+        using var actualStream = new MemoryStream(stripped);
+        var expected = System.Xml.Linq.XDocument.Load(expectedStream);
+        var actual = System.Xml.Linq.XDocument.Load(actualStream);
+        Assert.True(System.Xml.Linq.XNode.DeepEquals(expected, actual));
+    }
+
+    [Fact]
+    public async Task StripSignatures_without_signatures_throws_clear_error()
+    {
+        var operations = new XadesOperations();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            operations.StripSignaturesAsync("<doc><value>plain</value></doc>"u8.ToArray()).AsTask());
+        Assert.Contains("no XAdES signatures", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Non_basic_level_throws_not_supported()
     {
         using var cert = TestCertificates.CreateSelfSigned();

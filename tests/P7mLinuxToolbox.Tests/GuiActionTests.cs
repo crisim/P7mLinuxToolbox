@@ -261,6 +261,62 @@ public sealed class GuiActionTests
             => ValueTask.FromResult(new PdfBitmap(100, 100, new byte[40000], scaleFactor));
     }
 
+    [Fact]
+    public async Task Extract_xml_strips_signatures()
+    {
+        using var _ = new UiCultureScope("en");
+        var dir = NewTempDir();
+        try
+        {
+            var pfx = Path.Combine(dir, "signer.pfx");
+            WritePfx(pfx, "CN=GUI Strip", "test");
+            using var cert = X509CertificateLoader.LoadPkcs12(File.ReadAllBytes(pfx), "test", X509KeyStorageFlags.EphemeralKeySet);
+
+            var ops = new XadesOperations();
+            var xml = "<doc><value>ORIGINAL</value></doc>"u8.ToArray();
+            var signed = await ops.SignAsync(new XadesSignOptions(Content: xml, Certificate: cert));
+            var input = Path.Combine(dir, "doc.signed.xml");
+            var output = Path.Combine(dir, "doc.stripped.xml");
+            await File.WriteAllBytesAsync(input, signed.SignedXml);
+
+            var vm = new ExtractViewModel(new UiStrings());
+            await vm.ExtractAsync(input, output);
+
+            Assert.True(File.Exists(output));
+            using var expectedStream = new MemoryStream(xml);
+            await using var actualStream = File.OpenRead(output);
+            var expected = System.Xml.Linq.XDocument.Load(expectedStream);
+            var actual = System.Xml.Linq.XDocument.Load(actualStream);
+            Assert.True(System.Xml.Linq.XNode.DeepEquals(expected, actual));
+        }
+        finally
+        {
+            DeleteDir(dir);
+        }
+    }
+
+    [Fact]
+    public async Task Extract_unsupported_type_reports_clear_error()
+    {
+        using var _ = new UiCultureScope("en");
+        var dir = NewTempDir();
+        try
+        {
+            var input = Path.Combine(dir, "doc.pdf");
+            await File.WriteAllBytesAsync(input, "not a real pdf"u8.ToArray());
+
+            var vm = new ExtractViewModel(new UiStrings());
+            await vm.ExtractAsync(input, Path.Combine(dir, "out.bin"));
+
+            Assert.Contains("not supported", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(Path.Combine(dir, "out.bin")));
+        }
+        finally
+        {
+            DeleteDir(dir);
+        }
+    }
+
     private sealed class UiCultureScope : IDisposable
     {
         private readonly CultureInfo _previous;

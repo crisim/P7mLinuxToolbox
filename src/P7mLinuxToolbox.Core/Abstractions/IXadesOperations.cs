@@ -12,6 +12,9 @@ public interface IXadesOperations
     /// <summary>Validates XAdES signatures (including countersignatures when present).</summary>
     ValueTask<ValidationReport> VerifyAsync(XadesVerifyOptions options, CancellationToken cancellationToken = default);
 
+    /// <summary>Removes enveloped XAdES signatures, returning the unsigned XML document.</summary>
+    ValueTask<byte[]> StripSignaturesAsync(byte[] signedXml, CancellationToken cancellationToken = default);
+
     /// <summary>Adds a XAdES countersignature to an existing signature.</summary>
     ValueTask<byte[]> CounterSignAsync(XadesCounterSignOptions options, CancellationToken cancellationToken = default);
 }

@@ -154,13 +154,14 @@ public sealed class VerifyViewModel : ViewModelBase
     }
 }
 
-/// <summary>Extract view: extracts the original document from an enveloped CAdES signature.</summary>
+/// <summary>Extract view: extracts the original document from an enveloped CAdES signature, or strips signatures from an XML file.</summary>
 public sealed class ExtractViewModel : ViewModelBase
 {
     private string _inputPath = string.Empty;
     private string _statusMessage = string.Empty;
 
     private readonly CadesOperations _cades = new();
+    private readonly XadesOperations _xades = new();
 
     public ExtractViewModel(UiStrings strings)
     {
@@ -173,13 +174,21 @@ public sealed class ExtractViewModel : ViewModelBase
     public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
     public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
 
+    /// <summary>Extracts the original document from a .p7m envelope, or strips signatures from an .xml file.</summary>
     public async Task ExtractAsync(string inputPath, string outputPath, CancellationToken cancellationToken = default)
     {
         try
         {
-            var signature = await File.ReadAllBytesAsync(inputPath, cancellationToken);
-            var result = await _cades.ExtractAsync(signature, cancellationToken);
-            await File.WriteAllBytesAsync(outputPath, result.Content, cancellationToken);
+            var ext = Path.GetExtension(inputPath);
+            var bytes = await File.ReadAllBytesAsync(inputPath, cancellationToken);
+            byte[] content;
+            if (ext.Equals(".p7m", StringComparison.OrdinalIgnoreCase) || ext.Equals(".p7s", StringComparison.OrdinalIgnoreCase))
+                content = (await _cades.ExtractAsync(bytes, cancellationToken)).Content;
+            else if (ext.Equals(".xml", StringComparison.OrdinalIgnoreCase))
+                content = await _xades.StripSignaturesAsync(bytes, cancellationToken);
+            else
+                throw new InvalidOperationException($"Cannot extract from '{ext}' files: extraction supports .p7m envelopes, signature stripping supports .xml files. PDF signature removal is not supported.");
+            await File.WriteAllBytesAsync(outputPath, content, cancellationToken);
             StatusMessage = outputPath;
         }
         catch (Exception ex)

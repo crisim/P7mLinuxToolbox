@@ -124,6 +124,26 @@ public sealed class XadesOperations : IXadesOperations
         return tokenSigned.SignedArtifact;
     }
 
+    /// <summary>Removes enveloped XAdES signatures, returning the unsigned XML document.</summary>
+    public ValueTask<byte[]> StripSignaturesAsync(byte[] signedXml, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(signedXml);
+        if (signedXml.Length == 0)
+            throw new ArgumentException("The signed XML cannot be empty.", nameof(signedXml));
+
+        using var input = new MemoryStream(signedXml, writable: false);
+        var document = XDocument.Load(input, LoadOptions.PreserveWhitespace);
+        var signatures = document.Descendants(XmlDsigNs + "Signature").ToList();
+        if (signatures.Count == 0)
+            throw new InvalidOperationException("The XML document contains no XAdES signatures to remove.");
+        foreach (var signature in signatures)
+            signature.Remove();
+
+        using var output = new MemoryStream();
+        document.Save(output);
+        return ValueTask.FromResult(output.ToArray());
+    }
+
     private static string ResolveSignatureId(byte[] signedXml, int signerIndex)
     {
         if (signerIndex < 0)
