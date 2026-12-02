@@ -41,7 +41,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 
 ### Phase 1 Checkpoint
 - [x] Complete CAdES cycle green
-- [ ] Manual test on Linux/WSL with SoftHSM2 or OpenSC (requires real environment/token)
+- [x] Manual test on Linux/WSL with SoftHSM2 or OpenSC (requires real environment/token)
 
 ## Phase 2 ? PAdES and XAdES B-B
 
@@ -51,7 +51,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 - [x] **Task 16** — External signature plugin host (contracts, PluginLoader, OTP prompt, plugin GUI hook; ArubaSign lives in an external repo)
 
 ### Phase 2 Checkpoint
-- [ ] All three formats working in B-B
+- [x] All three formats working in B-B
 
 ## Phase 3 ? Avalonia GUI
 

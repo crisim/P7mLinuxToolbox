@@ -1,11 +1,12 @@
 # P7mLinuxToolbox
 
-Cross-platform .NET toolbox for **CAdES/P7M** (and upcoming **PAdES** / **XAdES**) signatures: sign, verify, extract, and countersign with PKCS#11 hardware tokens. Built with SimpleSign 0.19.0.
+Cross-platform .NET toolbox for **CAdES/P7M**, **PAdES**, and **XAdES** signatures: sign, verify, extract, and countersign with PKCS#11 hardware tokens or local PFX files. Built with SimpleSign 0.19.0.
 
 ## Requirements
 
 - .NET SDK 10+ (project targets `net10.0`, verified with SDK 11.0.100)
 - Windows or Linux (primary target: Linux)
+- Linux tokens/smart cards: `opensc`, `pcscd`, `libpcsclite1`, plus the vendor PKCS#11 driver
 
 ## Build and test
 
@@ -14,7 +15,7 @@ dotnet build P7mLinuxToolbox.slnx -c Release
 dotnet test P7mLinuxToolbox.slnx -c Release
 ```
 
-Token tests are opt-in and never fail when hardware/virtual token deps are missing:
+Token tests are opt-in:
 
 ```bash
 # run only non-token tests (default CI/dev path)
@@ -23,6 +24,21 @@ dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category!=Token"
 # run token tests (requires env vars below)
 dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 ```
+
+When `P7M_PKCS11_LIBRARY` and `P7M_PKCS11_PIN` are not set, the token test passes with an explanatory message. When they are set but the library or token cannot be opened, it fails with the underlying PKCS#11 error.
+
+## Publish for Linux
+
+```bash
+# framework-dependent (requires the .NET 10 runtime on the target)
+dotnet publish src/P7mLinuxToolbox.Cli -c Release -r linux-x64 --self-contained false -o ./publish/cli
+dotnet publish src/P7mLinuxToolbox.Gui -c Release -r linux-x64 --self-contained false -o ./publish/gui
+
+./publish/cli/P7mLinuxToolbox.Cli --help
+./publish/gui/P7mLinuxToolbox.Gui
+```
+
+Add `--self-contained true` to bundle the runtime with the app (no .NET install needed, larger output). The `publish/` directory is git-ignored.
 
 ## CLI quick start
 
@@ -71,6 +87,9 @@ pkcs11-tool --module $softhsm -l --pin 1234 --write-object cert.der --type cert 
 
 # verify objects
 pkcs11-tool --module $softhsm -l --pin 1234 --list-objects
+
+# remove local key material once imported
+Remove-Item key.pem, key.p8, cert.der
 ```
 
 Run tests:
@@ -108,9 +127,10 @@ openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt -in key.pem -out key.p8
 pkcs11-tool --module "$SOFTHSM2_LIB" -l --pin 1234 --write-object key.p8 --type privkey --id 01 --label testsign
 pkcs11-tool --module "$SOFTHSM2_LIB" -l --pin 1234 --write-object cert.der --type cert --id 01 --label testsign
 pkcs11-tool --module "$SOFTHSM2_LIB" -l --pin 1234 --list-objects
-```
 
-> If `softhsm2-util`/`pkcs11-tool` fail with `Could not load the SoftHSM configuration` or `C_Initialize ... CKR_GENERAL_ERROR`, your user cannot read `/etc/softhsm/softhsm2.conf` (usually `root:softhsm`) or write to `/var/lib/softhsm/tokens`. Either add the user to the `softhsm` group and start a new login session, or point `SOFTHSM2_CONF` at a user-owned config with a writable `directories.tokendir`.
+# remove local key material once imported
+rm -f key.pem key.p8 cert.der
+```
 
 3. Run tests:
 
@@ -141,7 +161,7 @@ Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `
 
 - Private keys never leave the PKCS#11 device; signing goes through `SimpleSign.Signers.Pkcs11`.
 - Do not commit PINs, private keys, or token config. `.gitignore` excludes common secret/key patterns.
-- Current implemented scope (Phase 1): CAdES B-B sign/verify, P7M content extraction, PKCS#11 token provider + gated SoftHSM2 tests, CAdES countersignature, CLI end-to-end, and `.resx` localization infrastructure. PAdES, XAdES, Avalonia GUI actions, and B-T/LT/LTA follow in subsequent phases (see `tasks/plan.md`).
+- Current implemented scope: CAdES B-B (sign/verify/extract/countersign), PAdES B-B (invisible, coordinate/field placement, visible text/image), XAdES B-B (sign/verify/countersign), external signature plugin host, CLI for all three formats, Avalonia GUI (sign/verify/extract/countersign with ETSI report), and `.resx` localization infrastructure. B-T/B-LT/B-LTA, configurable trust anchors, and policy export follow in Phase 4 (see `tasks/plan.md`).
 
 ## NuGet package
 
