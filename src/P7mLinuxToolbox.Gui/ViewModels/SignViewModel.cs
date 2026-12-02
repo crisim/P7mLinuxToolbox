@@ -240,6 +240,32 @@ public sealed class SignViewModel : ViewModelBase
 
     public bool RemoveBox(SignatureBox box) => Boxes.Remove(box);
 
+    /// <summary>Clears all document state (Back navigation): file, preview, boxes, fields, pad and manual values.</summary>
+    public void Reset()
+    {
+        InputPath = string.Empty;
+        _loadedPdf = null;
+        _pdfSigned = false;
+        PageCount = 0;
+        CurrentPage = 1;
+        PageImage = null;
+        Boxes.Clear();
+        AvailableFields.Clear();
+        SelectedField = null;
+        IsPlacingBox = false;
+        PadStrokes.Clear();
+        FreehandPng = null;
+        ManualX = 40;
+        ManualY = 40;
+        ManualWidth = 180;
+        ManualHeight = 60;
+        AvailableFormats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
+        Raise(nameof(AvailableFormats));
+        Raise(nameof(CanPlaceVisibleSignature));
+        StatusMessage = Strings.StatusReady;
+        Raise(nameof(HasDocument));
+    }
+
     /// <summary>Converts overlay canvas pixels to PDF points (flips Y: PDF origin is bottom-left).</summary>
     public (double X, double Y) CanvasPixelsToPoints(double pixelX, double pixelY)
     {

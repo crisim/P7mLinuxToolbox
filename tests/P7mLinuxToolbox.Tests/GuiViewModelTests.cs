@@ -51,6 +51,32 @@ public sealed class GuiViewModelTests
     }
 
     [Fact]
+    public async Task Leaving_sign_resets_its_document_state()
+    {
+        using var _ = new UiCultureScope("en");
+        var shell = new MainWindowViewModel(new FakePreviewService());
+        shell.ShowSign();
+        await shell.Sign.LoadDocumentAsync(MakeMinimalPdf(), "scan.pdf");
+        shell.Sign.AddBox(10, 50, 30, 20);
+        shell.Sign.ManualX = 99;
+
+        shell.ShowHome();
+
+        Assert.Equal(string.Empty, shell.Sign.InputPath);
+        Assert.Equal(0, shell.Sign.PageCount);
+        Assert.Null(shell.Sign.PageImage);
+        Assert.Empty(shell.Sign.Boxes);
+        Assert.Empty(shell.Sign.AvailableFields);
+        Assert.Null(shell.Sign.SelectedField);
+        Assert.False(shell.Sign.IsPlacingBox);
+        Assert.Empty(shell.Sign.PadStrokes);
+        Assert.Null(shell.Sign.FreehandPng);
+        Assert.Equal(40, shell.Sign.ManualX);
+        Assert.False(shell.Sign.HasDocument);
+        Assert.Equal("Ready", shell.Sign.StatusMessage);
+    }
+
+    [Fact]
     public void Shell_construction_defaults_ui_culture_to_english()
     {
         using var _ = new UiCultureScope("it");

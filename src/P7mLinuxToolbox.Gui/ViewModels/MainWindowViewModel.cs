@@ -55,6 +55,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             if (ReferenceEquals(_currentView, value))
                 return;
+            if (_currentView is SignViewModel leavingSign)
+                leavingSign.Reset();
             if (_currentView is INotifyPropertyChanged oldNpc)
                 oldNpc.PropertyChanged -= ForwardStatus;
             _currentView = value;
