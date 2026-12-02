@@ -15,6 +15,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     public MainWindowViewModel(IPdfPreviewService? preview = null)
     {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(_selectedLanguage);
         Strings = new UiStrings();
         Config = new ToolConfig();
         Languages = ["en", "it"];
