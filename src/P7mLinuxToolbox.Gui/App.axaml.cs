@@ -16,6 +16,18 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            try
+            {
+                File.AppendAllText(
+                    Path.Combine(Path.GetTempPath(), "P7mLinuxToolbox-crash.log"),
+                    $"[{DateTimeOffset.Now:u}] {e.ExceptionObject}\n");
+            }
+            catch
+            {
+            }
+        };
         // Default UI language is English regardless of OS locale; the shell language selector can change it later.
         var english = System.Globalization.CultureInfo.GetCultureInfo("en");
         System.Globalization.CultureInfo.CurrentCulture = english;

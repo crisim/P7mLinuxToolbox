@@ -33,6 +33,24 @@ internal sealed class FakePreviewService : IPdfPreviewService
 public sealed class GuiViewModelTests
 {
     [Fact]
+    public void Shell_navigation_roundtrip_does_not_throw()
+    {
+        using var _ = new UiCultureScope("en");
+        var shell = new MainWindowViewModel(new FakePreviewService());
+
+        shell.ShowSign();
+        shell.ShowVerify();
+        shell.ShowExtract();
+        shell.ShowConfig();
+        shell.ShowSign();
+        shell.ShowHome();
+
+        Assert.IsType<HomeViewModel>(shell.CurrentView);
+        Assert.False(shell.CanGoBack);
+        Assert.Equal("Ready", shell.StatusMessage);
+    }
+
+    [Fact]
     public void Shell_construction_defaults_ui_culture_to_english()
     {
         using var _ = new UiCultureScope("it");
