@@ -49,6 +49,7 @@ Token tests use `P7M_PKCS11_LIBRARY` and `P7M_PKCS11_PIN`. If these are not set,
 1. Install **SoftHSM2 for Windows**  
    https://github.com/disig/SoftHSM2-for-Windows/releases  
    Typical DLL: `C:\SoftHSM2\lib\softhsm2-x64.dll`
+   Default token store (recent disig builds): `C:\SoftHSM2\var\softhsm2\tokens` (override with a `SOFTHSM2_CONF` config file)
 2. Install **OpenSC** (provides `pkcs11-tool`)  
    https://github.com/OpenSC/OpenSC/releases  
    Typical tool: `C:\Program Files\OpenSC Project\OpenSC\tools\pkcs11-tool.exe`
