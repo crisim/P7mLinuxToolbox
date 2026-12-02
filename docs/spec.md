@@ -19,17 +19,21 @@ Expected outcome: a reusable library + a CLI + an Avalonia GUI, with a working f
 7. First increment: **CAdES B-B / P7M** only (sign, verify, extract, countersign). Timestamp/LTV (B-T/B-LT/B-LTA) are a later phase.
 8. Without a configured TSA, signatures are **B-B** (no timestamp): conservative and testable offline.
 9. PAdES countersignature is modeled as **subsequent signatures in the same PDF** (usual format semantics), not as CMS `counterSignature` attribute.
+10. **PAdES visible signature fields & PDF viewer**:
+    - Signatures can be invisible or visible (**text** metadata: signer, date, reason, location + **optional image** from file or **drawn via mouse/touchscreen** in GUI).
+    - Placement supports all three modes: **interactive drag-box** on the native Avalonia bitmap + `Canvas` PDF preview, **existing empty AcroForm signature fields**, and **explicit coordinates** (page, X, Y, width, height) in CLI/GUI.
+    - Ask before adding a PDF rasterizer NuGet package for the GUI viewer (Task 11).
 
 ## Tech Stack
 
 | Component | Choice | Why |
 |---|---|---|
 | Language / TFM | C# / `net10.0` | LTS, cross-platform, compatible with SimpleSign |
-| Signing engine | `SimpleSign` 0.19.0 | Covers CAdES/XAdES/PAdES B-B/T/LT/LTA + ETSI validation |
+| Signing engine | `SimpleSign` (`CAdES`, `PAdES`, `XAdES`) 0.19.0 | Covers CAdES/XAdES/PAdES B-B/T/LT/LTA + ETSI validation |
 | Token | `SimpleSign.Signers.Pkcs11` 0.19.0 | Ready `IExternalSigner`, cross-platform, no extra native deps |
 | P7M interop | `BouncyCastle.Cryptography` 2.7.0 | Content extraction and legacy CMS inspection |
 | GUI | Avalonia 12.2.x + Avalonia.Desktop + Themes.Fluent | Real Linux target |
-| PDF viewer (PAdES) | To choose: WebView2+PDF.js or native Avalonia viewer | Needed to view PDFs and place visible signature fields |
+| PDF viewer (PAdES) | Native Avalonia bitmap + `Canvas` overlay | Cross-platform (Linux + Windows) page rendering, drag-box placement, and freehand mouse/touchscreen signature pad |
 | Tests | xUnit + Microsoft.NET.Test.Sdk | .NET standard |
 | Linux runtime deps | `opensc`, `pcscd`, `libpcsclite1`, token driver | Required for PKCS#11 on Linux |
 
@@ -129,5 +133,4 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
 - TSA URL to use for B-T/LT/LTA (only needed from LTV phase).
 - Which CA/trust anchors to trust (system roots, corporate bundle, eIDAS LOTL?).
 - Token models to certify (OpenSC, SafeNet, YubiKey, HSM).
-- GUI languages/locales to ship beyond English.
-- PAdES: which visible signature fields are needed (text, graphic, image, position/page)? Is integrated PDF preview with signature area selection needed in GUI?
+- GUI languages/locales to ship beyond English (and Italian sample).

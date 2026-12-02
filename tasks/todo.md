@@ -45,16 +45,16 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 
 ## Phase 2 ? PAdES and XAdES B-B
 
-- [ ] **Task 8** ? PAdES B-B (sign, verify, multiple signatures, visible/invisible signature fields)
-- [ ] **Task 9** ? XAdES B-B (sign, verify, countersign)
-- [ ] **Task 10** ? Extend CLI to new formats
+- [ ] **Task 8** — PAdES B-B (sign, verify, sequential signatures, visible text+image/invisible, coordinates & existing AcroForm fields)
+- [ ] **Task 9** — XAdES B-B (sign, verify, countersign)
+- [ ] **Task 10** — Extend CLI to PAdES/XAdES (including coordinate/field/image flags)
 
 ### Phase 2 Checkpoint
 - [ ] All three formats working in B-B
 
 ## Phase 3 ? Avalonia GUI
 
-- [ ] **Task 11** ? GUI shell, file/token picker, masked PIN, PDF viewer + signature field placement
+- [ ] **Task 11** — GUI shell, file/token picker, masked PIN, native bitmap PDF viewer + Canvas box placement + freehand mouse/touch signature pad
 - [ ] **Task 12** ? Sign/Verify/Extract/Countersign actions + report
 - [ ] **Task 13** ? README and Linux packaging
 

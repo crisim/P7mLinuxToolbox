@@ -88,12 +88,12 @@ Foundation (solution, projects, models)
 
 ### Phase 2 ? PAdES and XAdES B-B
 
-**Task 8 ? PAdES B-B**
-- `PadesOperations`: sign PDF with `PadesSigner`, verify with `PdfSignatureValidator`, multiple signatures for countersign.
-- Support visible/invisible signatures: signature fields (page, position, size, text/image) to be defined with user.
-- Acceptance: valid signed PDF; adding a second signature does not invalidate the first.
+**Task 8 — PAdES B-B**
+- `PadesOperations` (using `SimpleSign.PAdES` 0.19.0): sign PDF, verify with `PdfSignatureValidator`, list existing AcroForm signature fields, and append sequential signatures for countersign.
+- Support invisible signatures and visible signatures with text (signer/date/reason/location) + optional image bytes (PNG/handwritten stroke export), placed either by explicit coordinates (page/X/Y/width/height) or into an existing empty signature field.
+- Acceptance: valid signed PDF (invisible, coordinate box, image, and existing field); adding a second signature does not invalidate the first.
 - Verify: `PadesBasicTests`.
-- Files: ~4. Scope: M.
+- Files: ~5. Scope: M.
 
 **Task 9 ? XAdES B-B**
 - `XadesOperations`: sign XML, verify, `XadesSigner.CounterSign`.
@@ -101,8 +101,8 @@ Foundation (solution, projects, models)
 - Verify: `XadesBasicTests`.
 - Files: ~4. Scope: M.
 
-**Task 10 ? Extend CLI to new formats**
-- Commands `pades sign|verify`, `xades sign|verify`, unified token options.
+**Task 10 — Extend CLI to new formats**
+- Commands `pades sign|verify|fields`, `xades sign|verify`, unified token options, plus PAdES flags for `--page`, `--rect`/`--x/--y/--width/--height`, `--field-name`, `--reason`, `--location`, `--image`.
 - Acceptance: CLI handles all three formats with same token options.
 - Verify: CLI end-to-end tests.
 - Files: ~4. Scope: M.
@@ -111,12 +111,12 @@ Foundation (solution, projects, models)
 
 ### Phase 3 ? Avalonia GUI
 
-**Task 11 ? GUI shell and file/token selection**
-- Avalonia window with file picker, PKCS#11 library field, masked PIN, format selection.
-- For PAdES: integrated PDF viewer and UI for placing visible signature fields (page/coordinates/size).
-- Acceptance: starts on Windows and Linux; file selection works; PDF preview with signature field selection.
+**Task 11 — GUI shell and file/token selection**
+- Avalonia window with file picker, PKCS#11 library field, masked PIN, format selection, and language switcher.
+- For PAdES: native Avalonia bitmap PDF viewer + `Canvas` overlay to drag-place signature boxes, select existing AcroForm fields, enter manual coordinates, or draw a handwritten signature image via mouse/touchscreen.
+- Acceptance: starts on Windows and Linux; file selection works; PDF preview supports box placement, existing field selection, and freehand signature drawing.
 - Verify: `dotnet run --project src/P7mLinuxToolbox.Gui`.
-- Files: ~5. Scope: M.
+- Files: ~6. Scope: M.
 
 **Task 12 ? Actions and report**
 - Sign/Verify/Extract/Countersign buttons; ETSI report view (indication, sub-indication, checks).
