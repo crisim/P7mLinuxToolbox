@@ -1,0 +1,15 @@
+# Normalizza a LF: il target di produzione è Linux.
+* text=auto eol=lf
+
+*.cs text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.slnx text eol=lf
+*.axaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+*.png binary
+*.jpg binary
+*.pfx binary
+*.p12 binary

@@ -1,0 +1,58 @@
+# ===== Build / output .NET =====
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+out/
+TestResults/
+TestResult/
+*.trx
+*.coverage
+coverage*/
+BenchmarkDotNet.Artifacts/
+
+# ===== IDE e file utente =====
+.vs/
+.idea/
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+.vscode/settings.json
+.vscode/*.local.json
+
+# ===== NuGet / pacchetti =====
+.nuget/
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+packages/
+
+# ===== Segreti e materiale chiave (mai commit) =====
+.env
+.env.*
+appsettings.*.local.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.pin
+*.secret
+*.snk
+
+# ===== Tool locali / metadati =====
+.gortex/
+.opencode/
+
+# ===== Dati di esempio generati dai test =====
+samples/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+desktop.ini

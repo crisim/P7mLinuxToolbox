@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/P7mLinuxToolbox.Cli/P7mLinuxToolbox.Cli.csproj" />
+    <Project Path="src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj" />
+    <Project Path="src/P7mLinuxToolbox.Gui/P7mLinuxToolbox.Gui.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/P7mLinuxToolbox.Tests/P7mLinuxToolbox.Tests.csproj" />
+  </Folder>
+</Solution>

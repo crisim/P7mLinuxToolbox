@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Product>P7mLinuxToolbox</Product>
+    <Company>P7mLinuxToolbox</Company>
+    <Copyright>Copyright © P7mLinuxToolbox contributors</Copyright>
+  </PropertyGroup>
+</Project>
