@@ -50,6 +50,8 @@
   <data name="Gui_VerifyTitle" xml:space="preserve"><value>Verifica una firma</value></data>
   <data name="Gui_ExtractTitle" xml:space="preserve"><value>Estrai il documento originale</value></data>
   <data name="Gui_ConfigTitle" xml:space="preserve"><value>Configurazione</value></data>
+  <data name="Gui_CountersignNotice" xml:space="preserve"><value>Il file è già firmato. Il salvataggio aggiungerà una controfirma CAdES.</value></data>
+  <data name="Gui_OpenInnerFile" xml:space="preserve"><value>Apri file interno</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Comando sconosciuto '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Opzione obbligatoria mancante --{0}.</value></data>
 </root>

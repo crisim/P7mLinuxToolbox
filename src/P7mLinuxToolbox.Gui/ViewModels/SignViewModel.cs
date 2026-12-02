@@ -15,6 +15,7 @@ public sealed class SignViewModel : ViewModelBase
 
     private readonly IPdfPreviewService _preview;
     private readonly PadesOperations _pades = new();
+    private readonly CadesOperations _cades = new();
     private readonly ToolConfig _config;
 
     private string _inputPath = string.Empty;
@@ -68,7 +69,15 @@ public sealed class SignViewModel : ViewModelBase
     public RelayCommand ClearPadCommand { get; }
 
     public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
-    public DocumentFormat SelectedFormat { get => _selectedFormat; set => Set(ref _selectedFormat, value); }
+    public DocumentFormat SelectedFormat
+    {
+        get => _selectedFormat;
+        set
+        {
+            if (Set(ref _selectedFormat, value))
+                Raise(nameof(CanPlaceVisibleSignature));
+        }
+    }
 
     public string LibraryPath
     {
@@ -96,6 +105,18 @@ public sealed class SignViewModel : ViewModelBase
 
     public bool HasDocument => PageCount > 0;
 
+    public bool IsCountersign { get; private set; }
+
+    /// <summary>Inner file bytes when a .p7m envelope contains non-PDF content (openable with the OS handler).</summary>
+    public byte[]? InnerContent { get; private set; }
+
+    public string? InnerFileName { get; private set; }
+
+    public bool HasExtractedInnerFile => IsCountersign && InnerContent is { Length: > 0 };
+
+    /// <summary>Visible boxes/images only apply to PAdES; a CAdES envelope (never the .p7m countersign path) has no visual layer.</summary>
+    public bool CanPlaceVisibleSignature => SelectedFormat == DocumentFormat.Pades && !IsCountersign;
+
     public bool HasFreehandImage => FreehandPng is { Length: > 0 };
 
     /// <summary>Loads a document: counts PDF pages and renders page 1; for other formats just records the path.</summary>
@@ -103,6 +124,19 @@ public sealed class SignViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(content);
         InputPath = displayPath;
+        Boxes.Clear();
+        SelectedField = null;
+
+        if (IsP7mEnvelope(displayPath))
+        {
+            await LoadCountersignAsync(content, displayPath, cancellationToken);
+            return;
+        }
+
+        IsCountersign = false;
+        InnerContent = null;
+        InnerFileName = null;
+        Raise(nameof(HasExtractedInnerFile));
         AvailableFormats = DetectFormat(content, displayPath) switch
         {
             DocumentFormat.Pades => [DocumentFormat.Pades, DocumentFormat.Cades],
@@ -216,6 +250,52 @@ public sealed class SignViewModel : ViewModelBase
     {
         SelectedFormat = DetectFormat(content, displayPath);
         return LoadDocumentAsync(content, displayPath, cancellationToken);
+    }
+
+    /// <summary>Loads a .p7m/.p7s envelope as CAdES countersign; previews the inner PDF when present.</summary>
+    private async Task LoadCountersignAsync(byte[] content, string displayPath, CancellationToken cancellationToken)
+    {
+        IsCountersign = true;
+        AvailableFormats = [DocumentFormat.Cades];
+        Raise(nameof(AvailableFormats));
+        SelectedFormat = DocumentFormat.Cades;
+        AvailableFields.Clear();
+        Raise(nameof(CanPlaceVisibleSignature));
+
+        InnerContent = null;
+        InnerFileName = null;
+        try
+        {
+            var inner = await _cades.ExtractAsync(content, cancellationToken);
+            if (IsPdf(inner.Content))
+            {
+                _loadedPdf = inner.Content;
+                PageCount = _preview.GetPageCount(inner.Content);
+                await GoToPageAsync(1, cancellationToken);
+                StatusMessage = Strings.CounterSignNotice;
+                Raise(nameof(HasDocument));
+                return;
+            }
+            InnerContent = inner.Content;
+            InnerFileName = Path.GetFileNameWithoutExtension(displayPath);
+            Raise(nameof(HasExtractedInnerFile));
+        }
+        catch (InvalidOperationException)
+        {
+        }
+
+        _loadedPdf = null;
+        PageCount = 0;
+        PageImage = null;
+        StatusMessage = Strings.CounterSignNotice;
+        Raise(nameof(HasDocument));
+    }
+
+    private static bool IsP7mEnvelope(string displayPath)
+    {
+        var ext = Path.GetExtension(displayPath);
+        return ext.Equals(".p7m", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".p7s", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsPdf(byte[] content) =>

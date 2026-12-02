@@ -3,6 +3,8 @@
 
 using System.Globalization;
 using System.Text;
+using P7mLinuxToolbox.Core;
+using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
 using P7mLinuxToolbox.Gui.ViewModels;
 
@@ -208,6 +210,68 @@ public sealed class GuiViewModelTests
         vm.SelectedFormat = DocumentFormat.Cades;
         await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "scan.pdf");
         Assert.Equal(DocumentFormat.Pades, vm.SelectedFormat);
+    }
+
+    [Fact]
+    public async Task LoadP7m_wrapping_pdf_enters_countersign_with_inner_preview()
+    {
+        using var _ = new UiCultureScope("en");
+        using var cert = TestCertificates.CreateSelfSigned("P7mLinuxToolbox GUI P7M");
+        var operations = new CadesOperations();
+        var signed = await operations.SignAsync(new CadesSignOptions(
+            Content: MakeMinimalPdf(),
+            Certificate: cert,
+            ContentType: CadesContentType.Enveloped));
+
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+        await vm.LoadDocumentAsync(signed.Signature, "document.pdf.p7m");
+
+        Assert.True(vm.IsCountersign);
+        Assert.Equal([DocumentFormat.Cades], vm.AvailableFormats);
+        Assert.Equal(DocumentFormat.Cades, vm.SelectedFormat);
+        Assert.False(vm.CanPlaceVisibleSignature);
+        Assert.True(vm.HasDocument);
+        Assert.Equal(3, vm.PageCount);
+        Assert.NotNull(vm.PageImage);
+        Assert.False(vm.HasExtractedInnerFile);
+    }
+
+    [Fact]
+    public async Task LoadP7m_wrapping_opaque_bytes_enters_countersign_without_preview()
+    {
+        using var _ = new UiCultureScope("en");
+        using var cert = TestCertificates.CreateSelfSigned("P7mLinuxToolbox GUI P7M Opaque");
+        var operations = new CadesOperations();
+        var signed = await operations.SignAsync(new CadesSignOptions(
+            Content: "opaque"u8.ToArray(),
+            Certificate: cert,
+            ContentType: CadesContentType.Enveloped));
+
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+        await vm.LoadDocumentAsync(signed.Signature, "data.p7m");
+
+        Assert.True(vm.IsCountersign);
+        Assert.False(vm.CanPlaceVisibleSignature);
+        Assert.False(vm.HasDocument);
+        Assert.Equal(0, vm.PageCount);
+        Assert.True(vm.HasExtractedInnerFile);
+        Assert.Equal("data", vm.InnerFileName);
+    }
+
+    [Fact]
+    public async Task Visible_placement_only_in_pades_mode()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+        await vm.LoadDocumentAsync(MakeMinimalPdf(), "scan.pdf");
+        Assert.Equal([DocumentFormat.Pades, DocumentFormat.Cades], vm.AvailableFormats);
+        Assert.False(vm.CanPlaceVisibleSignature);
+
+        vm.SelectedFormat = DocumentFormat.Pades;
+        Assert.True(vm.CanPlaceVisibleSignature);
+
+        vm.SelectedFormat = DocumentFormat.Cades;
+        Assert.False(vm.CanPlaceVisibleSignature);
     }
 
     private sealed class UiCultureScope : IDisposable

@@ -21,6 +21,8 @@
       </StackPanel>
     </ScrollViewer>
     <DockPanel Grid.Column="1">
+      <TextBlock DockPanel.Dock="Top" Text="{Binding Strings.CounterSignNotice}" IsVisible="{Binding IsCountersign}" TextWrapping="Wrap" Margin="8,4" />
+      <Button DockPanel.Dock="Top" Content="{Binding Strings.OpenInnerFile}" IsVisible="{Binding HasExtractedInnerFile}" x:Name="OpenInnerButton" Margin="8,0" HorizontalAlignment="Left" />
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
         <TextBlock Text="{Binding Strings.PreviewTitle}" FontWeight="Bold" VerticalAlignment="Center" />
         <Button Content="‹" Command="{Binding GoPreviousPageCommand}" />
@@ -42,7 +44,7 @@
         </Grid>
       </ScrollViewer>
     </DockPanel>
-    <ScrollViewer Grid.Column="2">
+    <ScrollViewer Grid.Column="2" IsVisible="{Binding CanPlaceVisibleSignature}">
       <StackPanel Spacing="8" Margin="8">
         <TextBlock Text="{Binding Strings.PlacementTitle}" FontWeight="Bold" />
         <ToggleButton Content="{Binding Strings.DrawBox}" IsChecked="{Binding IsPlacingBox}" />

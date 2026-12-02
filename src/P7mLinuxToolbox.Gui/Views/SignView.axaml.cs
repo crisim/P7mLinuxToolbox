@@ -52,6 +52,10 @@ public partial class SignView : UserControl
         if (pin is not null)
             pin.TextChanged += (_, _) => _vm.Pin = pin.Text ?? string.Empty;
 
+        var openInner = this.FindControl<Button>("OpenInnerButton");
+        if (openInner is not null)
+            openInner.Click += async (_, _) => await OpenInnerFileAsync();
+
         var boxes = this.FindControl<ListBox>("BoxesList");
         if (boxes is not null)
             boxes.SelectionChanged += (_, _) => _vm.SelectBox(boxes.SelectedItem as SignatureBox);
@@ -107,6 +111,23 @@ public partial class SignView : UserControl
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
         await _vm.LoadDocumentAutoAsync(ms.ToArray(), file.Path.LocalPath);
+    }
+
+    private async Task OpenInnerFileAsync()
+    {
+        if (_vm?.InnerContent is not { Length: > 0 } bytes)
+            return;
+        var top = TopLevel.GetTopLevel(this);
+        if (top is null)
+            return;
+        var safeName = string.IsNullOrWhiteSpace(_vm.InnerFileName) ? "inner" : _vm.InnerFileName;
+        foreach (var c in System.IO.Path.GetInvalidFileNameChars())
+            safeName = safeName.Replace(c, '_');
+        var tempPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "p7m-" + Guid.NewGuid().ToString("N") + "-" + safeName);
+        await File.WriteAllBytesAsync(tempPath, bytes);
+        var file = await top.StorageProvider.TryGetFileFromPathAsync(tempPath);
+        if (file is not null)
+            await top.Launcher.LaunchFileAsync(file);
     }
 
     private void RenderPageImage()

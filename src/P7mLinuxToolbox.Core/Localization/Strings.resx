@@ -50,6 +50,8 @@
   <data name="Gui_VerifyTitle" xml:space="preserve"><value>Verify a signature</value></data>
   <data name="Gui_ExtractTitle" xml:space="preserve"><value>Extract the original document</value></data>
   <data name="Gui_ConfigTitle" xml:space="preserve"><value>Configuration</value></data>
+  <data name="Gui_CountersignNotice" xml:space="preserve"><value>The file is already signed. Saving will add a CAdES countersignature.</value></data>
+  <data name="Gui_OpenInnerFile" xml:space="preserve"><value>Open inner file</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Unknown command '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Missing required option --{0}.</value></data>
 </root>
