@@ -33,7 +33,7 @@ Legenda: `[ ]` da fare Â· `[x]` completato Â· ogni task rimanda a `tasks/pla
 - [ ] **Task 6** â€” Controfirma CAdES
   - Acceptance: controfirma presente nel report SimpleSign
   - Verify: `CadesCounterSignTests`
-  - Files: estensione `CadesOperations.cs`, test
+  - Files: `CadesOperations.cs`, `CadesCounterSignOptions.cs`, `CadesCounterSignTests.cs`
 - [ ] **Task 7** â€” CLI end-to-end
   - Acceptance: `sign â†’ verify â†’ extract â†’ countersign` da riga di comando
   - Verify: script manuale + test parsing

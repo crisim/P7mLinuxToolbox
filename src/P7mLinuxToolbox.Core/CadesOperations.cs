@@ -97,8 +97,24 @@ public sealed class CadesOperations : ICadesOperations
         }
     }
 
-    public ValueTask<byte[]> CounterSignAsync(CadesCounterSignOptions options, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("CAdES countersigning is implemented in Task 6.");
+    public async ValueTask<byte[]> CounterSignAsync(CadesCounterSignOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (options.Certificate is { } certificate)
+        {
+            return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
+                .WithCertificate(certificate)
+                .WithLevel(AdesBaselineProfile.Basic())
+                .SignAsync(cancellationToken);
+        }
+
+        using var token = Pkcs11Signer.Open(ToPkcs11Options(options.Signer!));
+        return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
+            .WithExternalSigner(token.Certificate, token, token.Chain)
+            .WithLevel(AdesBaselineProfile.Basic())
+            .SignAsync(cancellationToken);
+    }
 
     private static SignerValidationResult MapSigner(CadesSignerValidationResult signer)
     {
@@ -146,5 +162,13 @@ public sealed class CadesOperations : ICadesOperations
         AdesLevel.BasicB => AdesBaselineProfile.Basic(),
         _ => throw new NotSupportedException(
             $"Level {level} requires timestamp/LTV configuration and is not available in the B-B increment.")
+    };
+
+    private static Pkcs11SignerOptions ToPkcs11Options(Pkcs11SignerSpec signer) => new()
+    {
+        LibraryPath = signer.LibraryPath,
+        Pin = signer.Pin,
+        KeyLabel = signer.CertificateLabel,
+        SlotId = signer.SlotId
     };
 }
