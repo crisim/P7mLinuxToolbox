@@ -77,7 +77,7 @@ public sealed class GuiViewModelTests
         Assert.False(shell.Sign.ShowSigningControls);
         Assert.False(shell.Sign.ShowPreview);
         Assert.False(shell.Sign.ShowPlacementControls);
-        Assert.False(shell.Sign.ShowOpenOnly);
+        Assert.False(shell.Sign.ShowOpen);
         Assert.Equal("Ready", shell.Sign.StatusMessage);
     }
 
@@ -281,7 +281,7 @@ public sealed class GuiViewModelTests
         Assert.False(vm.ShowSigningControls);
         Assert.False(vm.ShowPreview);
         Assert.False(vm.ShowPlacementControls);
-        Assert.False(vm.ShowOpenOnly);
+        Assert.False(vm.ShowOpen);
     }
 
     [Fact]
@@ -296,7 +296,7 @@ public sealed class GuiViewModelTests
         Assert.True(vm.ShowSigningControls);
         Assert.True(vm.ShowPreview);
         Assert.True(vm.ShowPlacementControls);
-        Assert.False(vm.ShowOpenOnly);
+        Assert.False(vm.ShowOpen);
     }
 
     [Fact]
@@ -317,13 +317,13 @@ public sealed class GuiViewModelTests
         Assert.True(vm.ShowSigningControls);
         Assert.True(vm.ShowPreview);
         Assert.False(vm.ShowPlacementControls);
-        Assert.False(vm.ShowOpenOnly);
+        Assert.False(vm.ShowOpen);
     }
 
     [Theory]
     [InlineData("hello world", "notes.txt")]
     [InlineData("<root/>", "data.xml")]
-    public async Task Unsupported_files_show_only_an_open_action(string text, string name)
+    public async Task Unsupported_files_keep_signing_controls_and_offer_open(string text, string name)
     {
         using var _ = new UiCultureScope("en");
         var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
@@ -331,10 +331,10 @@ public sealed class GuiViewModelTests
         await vm.LoadDocumentAutoAsync(Encoding.ASCII.GetBytes(text), name);
 
         Assert.Equal(SignDocumentKind.Other, vm.DocumentKind);
-        Assert.False(vm.ShowSigningControls);
+        Assert.True(vm.ShowSigningControls);
         Assert.False(vm.ShowPreview);
         Assert.False(vm.ShowPlacementControls);
-        Assert.True(vm.ShowOpenOnly);
+        Assert.True(vm.ShowOpen);
     }
 
     [Fact]

@@ -12,6 +12,7 @@
         <TextBlock Text="{Binding Strings.FileLabel}" />
         <TextBox Text="{Binding InputPath}" IsReadOnly="True" />
         <Button Content="{Binding Strings.Browse}" x:Name="BrowseButton" />
+        <Button Content="{Binding Strings.OpenFile}" x:Name="OpenButton" IsVisible="{Binding ShowOpen}" Margin="0,8,0,0" />
         <StackPanel Spacing="8" IsVisible="{Binding ShowSigningControls}">
           <TextBlock Text="{Binding Strings.FormatLabel}" />
           <ComboBox ItemsSource="{Binding AvailableFormats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
@@ -30,7 +31,6 @@
           </StackPanel>
           <Button Content="{Binding Strings.SignAction}" x:Name="SignButton" Margin="0,8,0,0" />
         </StackPanel>
-        <Button Content="{Binding Strings.OpenFile}" x:Name="OpenButton" IsVisible="{Binding ShowOpenOnly}" Margin="0,8,0,0" />
       </StackPanel>
     </ScrollViewer>
     <DockPanel Grid.Column="1" IsVisible="{Binding ShowPreview}">

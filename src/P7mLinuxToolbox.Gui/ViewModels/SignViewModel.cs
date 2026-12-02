@@ -20,7 +20,7 @@ public enum SignDocumentKind
     /// <summary>CAdES-signed PDF (.p7m/.p7s wrapping a PDF): preview, but no placement controls.</summary>
     CadesPdf,
 
-    /// <summary>Anything else: offer to open it with the default application.</summary>
+    /// <summary>Anything else: signing controls plus an Open action, no preview.</summary>
     Other
 }
 
@@ -84,7 +84,7 @@ public sealed class SignViewModel : ViewModelBase
         Raise(nameof(ShowSigningControls));
         Raise(nameof(ShowPreview));
         Raise(nameof(ShowPlacementControls));
-        Raise(nameof(ShowOpenOnly));
+        Raise(nameof(ShowOpen));
     }
 
     public UiStrings Strings { get; }
@@ -186,8 +186,8 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>What kind of file is loaded; drives which parts of the page are visible.</summary>
     public SignDocumentKind DocumentKind => _documentKind;
 
-    /// <summary>Full signing controls are shown for PDFs and CAdES-signed PDFs.</summary>
-    public bool ShowSigningControls => _documentKind is SignDocumentKind.Pdf or SignDocumentKind.CadesPdf;
+    /// <summary>Signing controls are shown as soon as any file is loaded.</summary>
+    public bool ShowSigningControls => _documentKind != SignDocumentKind.None;
 
     /// <summary>The PDF preview is shown for PDFs and CAdES-signed PDFs.</summary>
     public bool ShowPreview => _documentKind is SignDocumentKind.Pdf or SignDocumentKind.CadesPdf;
@@ -195,8 +195,8 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>The placement column is shown only for plain PDFs where placement is allowed.</summary>
     public bool ShowPlacementControls => _documentKind == SignDocumentKind.Pdf && CanPlaceVisibleSignature;
 
-    /// <summary>Unsupported files expose only an Open action.</summary>
-    public bool ShowOpenOnly => _documentKind == SignDocumentKind.Other;
+    /// <summary>Files without a PDF preview offer an Open action.</summary>
+    public bool ShowOpen => _documentKind == SignDocumentKind.Other;
 
     /// <summary>Visible boxes/images apply to PAdES, and to CAdES only while the PDF is still unsigned.</summary>
     public bool CanPlaceVisibleSignature => SelectedFormat == DocumentFormat.Pades || (SelectedFormat == DocumentFormat.Cades && !_pdfSigned);
