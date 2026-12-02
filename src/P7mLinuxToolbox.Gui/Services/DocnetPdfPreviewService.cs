@@ -35,7 +35,8 @@ public sealed class DocnetPdfPreviewService : IPdfPreviewService
         using var page = reader.GetPageReader(pageIndex);
         var width = page.GetPageWidth();
         var height = page.GetPageHeight();
-        var bytes = page.GetImage();
+        // RenderAnnotations is required: PAdES visible signatures are widget annotations.
+        var bytes = page.GetImage(RenderFlags.RenderAnnotations);
         if (bytes.Length != width * height * 4)
             throw new InvalidOperationException($"Unexpected PDFium image size {bytes.Length} for {width}x{height}.");
         return new PdfBitmap(width, height, bytes, scaleFactor);

@@ -351,6 +351,49 @@ public sealed class GuiViewModelTests
         Assert.True(vm.CanPlaceVisibleSignature);
     }
 
+    [Fact]
+    public async Task Rendered_preview_shows_visible_signature_appearance()
+    {
+        using var _ = new UiCultureScope("en");
+        using var cert = TestCertificates.CreateSelfSigned("P7mLinuxToolbox Preview Check");
+        var ops = new PadesOperations();
+        var unsigned = MakePdfWithContent();
+        var signed = await ops.SignAsync(new PadesSignOptions(
+            PdfDocument: unsigned,
+            Certificate: cert,
+            VisibleSignature: new PadesVisibleSignatureOptions(
+                Placement: new PadesSignatureRect(1, 40, 40, 180, 60),
+                Reason: "Approval")));
+
+        var svc = new DocnetPdfPreviewService();
+        var before = await svc.RenderPageAsync(unsigned, 0, 2.0);
+        var after = await svc.RenderPageAsync(signed.SignedPdf, 0, 2.0);
+
+        Assert.NotEqual(new byte[before.BgraBytes.Length], before.BgraBytes);
+        Assert.Equal(before.WidthPixels, after.WidthPixels);
+        Assert.Equal(before.HeightPixels, after.HeightPixels);
+        Assert.NotEqual(before.BgraBytes, after.BgraBytes);
+    }
+
+    private static byte[] MakePdfWithContent()
+    {
+        var sb = new StringBuilder();
+        var offsets = new List<int>();
+        void Obj(int id, string body) { offsets.Add(sb.Length); sb.Append($"{id} 0 obj\n{body}\nendobj\n"); }
+        var content = "0.9 0.9 0.9 rg 0 0 595 842 re f\nBT /F1 24 Tf 50 700 Td 15 TL (Hello PDF) Tj ET";
+        sb.Append("%PDF-1.4\n");
+        Obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+        Obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        Obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>");
+        Obj(4, $"<< /Length {Encoding.ASCII.GetByteCount(content)} >>\nstream\n{content}\nendstream");
+        Obj(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
     private sealed class UiCultureScope : IDisposable
     {
         private readonly CultureInfo _previous;
