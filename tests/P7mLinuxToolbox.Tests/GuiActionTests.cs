@@ -42,6 +42,7 @@ public sealed class GuiActionTests
             var verify = new VerifyViewModel(new UiStrings()) { TrustAnchorPath = trust };
             await verify.VerifyAsync(output);
             Assert.Equal("TotalPassed", verify.OverallIndication);
+            Assert.Equal("CAdES", verify.DetectedMethod);
             Assert.NotEmpty(verify.ReportLines);
         }
         finally
@@ -78,11 +79,7 @@ public sealed class GuiActionTests
             await vm.SignAsync(input, output);
 
             Assert.True(File.Exists(output));
-            var verify = new VerifyViewModel(new UiStrings())
-            {
-                SelectedFormat = DocumentFormat.Pades,
-                TrustAnchorPath = trust
-            };
+            var verify = new VerifyViewModel(new UiStrings()) { TrustAnchorPath = trust };
             await verify.VerifyAsync(output);
             Assert.Equal("TotalPassed", verify.OverallIndication);
             Assert.Contains(verify.ReportLines, l => l.Contains("TotalPassed"));
@@ -119,11 +116,7 @@ public sealed class GuiActionTests
             await vm.SignAsync(input, output);
 
             Assert.True(File.Exists(output));
-            var verify = new VerifyViewModel(new UiStrings())
-            {
-                SelectedFormat = DocumentFormat.Xades,
-                TrustAnchorPath = trust
-            };
+            var verify = new VerifyViewModel(new UiStrings()) { TrustAnchorPath = trust };
             await verify.VerifyAsync(output);
             Assert.Equal("TotalPassed", verify.OverallIndication);
         }
@@ -164,6 +157,7 @@ public sealed class GuiActionTests
 
             Assert.True(File.Exists(output));
             var verify = new VerifyViewModel(new UiStrings()) { TrustAnchorPath = trust };
+            Assert.Equal("CAdES", VerifyViewModel.MethodDisplayName(VerifyViewModel.DetectMethod(output)));
             await verify.VerifyAsync(output);
             Assert.Contains(verify.ReportLines, l => l.Contains("counter"));
         }

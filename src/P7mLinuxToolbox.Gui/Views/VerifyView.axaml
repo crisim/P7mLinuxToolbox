@@ -10,8 +10,8 @@
     <TextBlock Text="{Binding Strings.FileLabel}" />
     <TextBox Text="{Binding InputPath}" IsReadOnly="True" />
     <Button Content="{Binding Strings.Browse}" x:Name="BrowseButton" />
-    <TextBlock Text="{Binding Strings.FormatLabel}" />
-    <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
+    <TextBlock Text="{Binding Strings.MethodLabel}" />
+    <TextBlock Text="{Binding DetectedMethod}" FontWeight="Bold" />
     <TextBlock Text="{Binding Strings.TrustAnchor}" />
     <TextBox Text="{Binding TrustAnchorPath}" IsReadOnly="True" />
     <Button Content="{Binding Strings.Browse}" x:Name="BrowseTrustButton" />

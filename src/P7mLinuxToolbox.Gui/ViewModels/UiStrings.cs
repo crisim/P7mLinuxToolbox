@@ -50,6 +50,8 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string SignAction => Strings.Get("Gui_SignAction");
     public string NeedCredential => Strings.Get("Gui_NeedCredential");
     public string TrustAnchor => Strings.Get("Gui_TrustAnchor");
+    public string MethodLabel => Strings.Get("Gui_MethodLabel");
+    public string UnsupportedFileType(string ext) => Strings.Format("Gui_UnsupportedFileType", ext);
     public string SignedOk(string path, string level) => Strings.Format("Gui_SignedOk", path, level);
 
     public void Refresh()
@@ -60,7 +62,7 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(PreviewTitle),
             nameof(PageLabel), nameof(PlacementTitle), nameof(DrawBox), nameof(FieldsLabel),
             nameof(CoordsHint), nameof(AddBox), nameof(BoxesLabel), nameof(PadTitle),
-            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(ClearSelection), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor)
+            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(ClearSelection), nameof(MethodLabel), nameof(UnsupportedFileType), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }

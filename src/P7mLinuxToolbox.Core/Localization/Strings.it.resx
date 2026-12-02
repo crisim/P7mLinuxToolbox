@@ -60,6 +60,8 @@
   <data name="Gui_NeedCredential" xml:space="preserve"><value>Seleziona prima un file di certificato PFX o una libreria PKCS#11.</value></data>
   <data name="Gui_SignedOk" xml:space="preserve"><value>Firmato: {0} ({1})</value></data>
   <data name="Gui_TrustAnchor" xml:space="preserve"><value>Anchor di fiducia (opzionale)</value></data>
+  <data name="Gui_MethodLabel" xml:space="preserve"><value>Metodo</value></data>
+  <data name="Gui_UnsupportedFileType" xml:space="preserve"><value>Tipo di file non supportato '{0}'. Usa .p7m/.p7s (CAdES), .pdf (PAdES) o .xml (XAdES).</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Comando sconosciuto '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Opzione obbligatoria mancante --{0}.</value></data>
 </root>

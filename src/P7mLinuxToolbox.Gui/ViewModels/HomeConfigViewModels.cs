@@ -29,13 +29,14 @@ public sealed class HomeViewModel : ViewModelBase
 }
 
 /// <summary>Verify view: validates a signature and shows the ETSI report.</summary>
+/// <remarks>The verification method is set automatically from the file type: .p7m/.p7s is CAdES, .pdf is PAdES, .xml is XAdES.</remarks>
 public sealed class VerifyViewModel : ViewModelBase
 {
     private string _inputPath = string.Empty;
-    private DocumentFormat _selectedFormat = DocumentFormat.Cades;
     private string _trustAnchorPath = string.Empty;
     private string _overallIndication = string.Empty;
     private string _statusMessage = string.Empty;
+    private string _detectedMethod = string.Empty;
 
     private readonly CadesOperations _cades = new();
     private readonly PadesOperations _pades = new();
@@ -44,36 +45,56 @@ public sealed class VerifyViewModel : ViewModelBase
     public VerifyViewModel(UiStrings strings)
     {
         Strings = strings ?? throw new ArgumentNullException(nameof(strings));
-        Formats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
         ReportLines = [];
         StatusMessage = Strings.StatusReady;
     }
 
     public UiStrings Strings { get; }
 
-    public IReadOnlyList<DocumentFormat> Formats { get; }
-
     public ObservableCollection<string> ReportLines { get; }
 
-    public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
-    public DocumentFormat SelectedFormat { get => _selectedFormat; set => Set(ref _selectedFormat, value); }
+    public string InputPath { get => _inputPath; set { if (Set(ref _inputPath, value)) UpdateDetectedMethod(); } }
     public string TrustAnchorPath { get => _trustAnchorPath; set => Set(ref _trustAnchorPath, value); }
     public string OverallIndication { get => _overallIndication; private set => Set(ref _overallIndication, value); }
     public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
+    public string DetectedMethod { get => _detectedMethod; private set => Set(ref _detectedMethod, value); }
+
+    /// <summary>Detects the verification method from the file extension. A .p7m wrapping a signed PDF still verifies as CAdES (outer layer).</summary>
+    public static DocumentFormat DetectMethod(string filePath)
+    {
+        var ext = Path.GetExtension(filePath);
+        if (ext.Equals(".p7m", StringComparison.OrdinalIgnoreCase) || ext.Equals(".p7s", StringComparison.OrdinalIgnoreCase))
+            return DocumentFormat.Cades;
+        if (ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+            return DocumentFormat.Pades;
+        if (ext.Equals(".xml", StringComparison.OrdinalIgnoreCase))
+            return DocumentFormat.Xades;
+        throw new InvalidOperationException($"Unsupported file type '{ext}'.");
+    }
+
+    public static string MethodDisplayName(DocumentFormat format) => format switch
+    {
+        DocumentFormat.Cades => "CAdES",
+        DocumentFormat.Pades => "PAdES",
+        DocumentFormat.Xades => "XAdES",
+        _ => format.ToString().ToUpperInvariant()
+    };
 
     public async Task VerifyAsync(string inputPath, CancellationToken cancellationToken = default)
     {
         ReportLines.Clear();
+        InputPath = inputPath;
         try
         {
+            var method = DetectMethod(inputPath);
             var document = await File.ReadAllBytesAsync(inputPath, cancellationToken);
             var anchors = LoadTrustAnchor();
-            var report = SelectedFormat switch
+            var report = method switch
             {
                 DocumentFormat.Cades => await _cades.VerifyAsync(new CadesVerifyOptions(document, null, false, anchors), cancellationToken),
                 DocumentFormat.Pades => await _pades.VerifyAsync(new PadesVerifyOptions(document, false, anchors), cancellationToken),
                 DocumentFormat.Xades => await _xades.VerifyAsync(new XadesVerifyOptions(document, null, false, anchors), cancellationToken),
-                _ => throw new ArgumentOutOfRangeException(nameof(SelectedFormat))
+                _ => throw new ArgumentOutOfRangeException(nameof(method))
             };
             OverallIndication = Overall(report).ToString();
             ReportLines.Add(OverallIndication);
@@ -99,6 +120,18 @@ public sealed class VerifyViewModel : ViewModelBase
             OverallIndication = string.Empty;
             ReportLines.Add($"Error: {ex.Message}");
             StatusMessage = ex.Message;
+        }
+    }
+
+    private void UpdateDetectedMethod()
+    {
+        try
+        {
+            DetectedMethod = MethodDisplayName(DetectMethod(InputPath));
+        }
+        catch (InvalidOperationException)
+        {
+            DetectedMethod = string.Empty;
         }
     }
 
