@@ -61,7 +61,7 @@ $softhsm = "C:\SoftHSM2\lib\softhsm2-x64.dll"
 softhsm2-util --init-token --free --label P7mTest --so-pin 0000 --pin 1234
 
 # create self-signed cert + PKCS#8 key
-openssl req -new -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.der -outform DER -subj "/CN=P7mTest" -days 365
+openssl req -new -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.der -outform DER -subj "/CN=P7mTest" -days 365 -addext "keyUsage = critical, digitalSignature, nonRepudiation"
 openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt -in key.pem -out key.p8
 
 # import into token
@@ -102,7 +102,7 @@ sudo pacman -S softhsm opensc openssl
 export SOFTHSM2_LIB=/usr/lib/softhsm/libsofthsm2.so
 softhsm2-util --init-token --free --label P7mTest --so-pin 0000 --pin 1234
 
-openssl req -new -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.der -outform DER -subj "/CN=P7mTest" -days 365
+openssl req -new -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.der -outform DER -subj "/CN=P7mTest" -days 365 -addext "keyUsage = critical, digitalSignature, nonRepudiation"
 openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt -in key.pem -out key.p8
 pkcs11-tool --module "$SOFTHSM2_LIB" -l --pin 1234 --write-object key.p8 --type privkey --id 01 --label testsign
 pkcs11-tool --module "$SOFTHSM2_LIB" -l --pin 1234 --write-object cert.der --type cert --id 01 --label testsign
