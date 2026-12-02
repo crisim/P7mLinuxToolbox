@@ -311,7 +311,8 @@ public partial class SignView : UserControl
         var canvas = (Canvas)sender!;
         var pos = e.GetPosition(canvas);
         _activeStroke.Points.Add(new StrokePoint(pos.X, pos.Y));
-        _activePolyline.Points.Add(new Avalonia.Point(pos.X, pos.Y));
+        // Re-assign (not mutate) so the new geometry is guaranteed to be picked up and repainted.
+        _activePolyline.Points = new Avalonia.Collections.AvaloniaList<Avalonia.Point>(_activePolyline.Points) { new(pos.X, pos.Y) };
         _activePolyline.InvalidateVisual();
         if (_activeStroke.Points.Count <= 3)
             Dbg($"pad move n={_activeStroke.Points.Count} pos={pos.X:F0},{pos.Y:F0}");
