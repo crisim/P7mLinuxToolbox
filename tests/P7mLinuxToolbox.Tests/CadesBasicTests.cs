@@ -92,11 +92,11 @@ public sealed class CadesBasicTests
 
 internal static class TestCertificates
 {
-    public static X509Certificate2 CreateSelfSigned()
+    public static X509Certificate2 CreateSelfSigned(string? commonName = null)
     {
         var key = RSA.Create(2048);
         var request = new CertificateRequest(
-            "CN=P7mLinuxToolbox Test Signer",
+            $"CN={commonName ?? "P7mLinuxToolbox Test Signer"}",
             key,
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1);

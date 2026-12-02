@@ -69,8 +69,8 @@ public sealed class XadesBasicTests
     [Fact]
     public async Task CounterSign_xades_adds_countersignature_to_report()
     {
-        using var cert1 = TestCertificates.CreateSelfSigned();
-        using var cert2 = TestCertificates.CreateSelfSigned();
+        using var cert1 = TestCertificates.CreateSelfSigned("P7mLinuxToolbox Test Signer 1");
+        using var cert2 = TestCertificates.CreateSelfSigned("P7mLinuxToolbox Test Signer 2");
         using var anchor1 = TestCertificates.PublicCopy(cert1);
         using var anchor2 = TestCertificates.PublicCopy(cert2);
         var operations = new XadesOperations();

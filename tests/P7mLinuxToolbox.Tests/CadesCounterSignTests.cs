@@ -11,8 +11,8 @@ public sealed class CadesCounterSignTests
     [Fact]
     public async Task CounterSign_adds_signature_to_report()
     {
-        using var cert1 = TestCertificates.CreateSelfSigned();
-        using var cert2 = TestCertificates.CreateSelfSigned();
+        using var cert1 = TestCertificates.CreateSelfSigned("P7mLinuxToolbox Test Signer 1");
+        using var cert2 = TestCertificates.CreateSelfSigned("P7mLinuxToolbox Test Signer 2");
         var operations = new CadesOperations();
         var content = "documento da controfirmare"u8.ToArray();
 
