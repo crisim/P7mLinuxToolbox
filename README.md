@@ -1,6 +1,6 @@
 # P7mLinuxToolbox
 
-Cross-platform .NET toolbox for **CAdES/P7M** signatures (B-B): sign, verify, extract, and countersign with PKCS#11 hardware tokens. Built with SimpleSign 0.19.0.
+Cross-platform .NET toolbox for **CAdES/P7M** (and upcoming **PAdES** / **XAdES**) signatures: sign, verify, extract, and countersign with PKCS#11 hardware tokens. Built with SimpleSign 0.19.0.
 
 ## Requirements
 
@@ -22,6 +22,16 @@ dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category!=Token"
 
 # run token tests (requires env vars below)
 dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
+```
+
+## CLI quick start
+
+```bash
+dotnet run --project src/P7mLinuxToolbox.Cli -- sign --input document.pdf --output document.pdf.p7m --pfx signer.pfx
+dotnet run --project src/P7mLinuxToolbox.Cli -- verify --input document.pdf.p7m --trust signer.cer --json
+dotnet run --project src/P7mLinuxToolbox.Cli -- extract --input document.pdf.p7m --output document.pdf
+dotnet run --project src/P7mLinuxToolbox.Cli -- countersign --input document.pdf.p7m --output document.counter.p7m --pfx countersigner.pfx
+dotnet run --project src/P7mLinuxToolbox.Cli -- tokens --library /usr/lib/opensc-pkcs11.so
 ```
 
 ## PKCS#11 token dependencies (Task 5)
@@ -101,11 +111,28 @@ export P7M_PKCS11_PIN=1234
 dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 ```
 
+## Localization
+
+- Default UI/CLI language is **English**.
+- Translations use standard .NET `.resx` resources under `src/P7mLinuxToolbox.Core/Localization/` (`Strings.resx` neutral/English, `Strings.<culture>.resx` for additional locales).
+
+## Development Tooling
+
+This repository is developed using:
+
+- **OpenCode** — AI coding agent harness
+- **Gortex** — local MCP code-graph and semantic analysis server
+- **Visual Studio Code** — editor and local MCP client
+- **.NET SDK** (`net10.0` target), **SimpleSign 0.19.0**, **BouncyCastle.Cryptography 2.7.0**, **Avalonia 12**, **xUnit**
+- **SoftHSM2** & **OpenSC** (`pkcs11-tool`) — virtual/hardware PKCS#11 testing
+
+Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `AGENTS.md`, `.opencode/`, `.gortex/`) are intentionally excluded via `.gitignore` so no local tooling artifacts enter the Git repository.
+
 ## Notes
 
 - Private keys never leave the PKCS#11 device; signing goes through `SimpleSign.Signers.Pkcs11`.
 - Do not commit PINs, private keys, or token config. `.gitignore` excludes common secret/key patterns.
-- Current implemented scope: CAdES B-B sign/verify (Task 3) + PKCS#11 token plumbing/tests gated by env (Task 5). Extraction/countersign/CLI/GUI follow plan tasks.
+- Current implemented scope (Phase 1): CAdES B-B sign/verify, P7M content extraction, PKCS#11 token provider + gated SoftHSM2 tests, CAdES countersignature, CLI end-to-end, and `.resx` localization infrastructure. PAdES, XAdES, Avalonia GUI actions, and B-T/LT/LTA follow in subsequent phases (see `tasks/plan.md`).
 
 ## License
 
