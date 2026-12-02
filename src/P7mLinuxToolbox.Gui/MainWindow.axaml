@@ -6,6 +6,6 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="P7mLinuxToolbox.Gui.MainWindow"
-        Title="P7mLinuxToolbox.Gui">
-    Welcome to Avalonia!
+        Title="P7mLinuxToolbox">
+    P7mLinuxToolbox ? sign, verify, extract, and countersign digital documents.
 </Window>

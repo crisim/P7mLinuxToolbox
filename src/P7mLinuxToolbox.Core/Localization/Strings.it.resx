@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Cli_Help_Header" xml:space="preserve"><value>P7mLinuxToolbox CLI</value></data>
+  <data name="Cli_Help_Commands" xml:space="preserve"><value>Comandi:</value></data>
+  <data name="Cli_Help_Sign" xml:space="preserve"><value>  sign --input &lt;file&gt; --output &lt;file&gt; [--detached] (--pfx &lt;file&gt; [--pfx-password &lt;pwd&gt;] | --library &lt;path&gt; --pin &lt;pin&gt; [--cert-label &lt;label&gt;] [--slot &lt;id&gt;])</value></data>
+  <data name="Cli_Help_Verify" xml:space="preserve"><value>  verify --input &lt;file.p7m|p7s&gt; [--original &lt;file&gt;] [--trust &lt;cert.cer;...&gt;] [--json]</value></data>
+  <data name="Cli_Help_Extract" xml:space="preserve"><value>  extract --input &lt;file.p7m&gt; --output &lt;file&gt;</value></data>
+  <data name="Cli_Help_Countersign" xml:space="preserve"><value>  countersign --input &lt;file.p7m&gt; --output &lt;file.p7m&gt; [--signer-index &lt;n&gt;] (--pfx ... | --library ...)</value></data>
+  <data name="Cli_Help_Tokens" xml:space="preserve"><value>  tokens --library &lt;path&gt;</value></data>
+  <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Comando sconosciuto '{0}'.</value></data>
+  <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Opzione obbligatoria mancante --{0}.</value></data>
+</root>

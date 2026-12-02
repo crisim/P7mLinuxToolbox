@@ -2,160 +2,160 @@
 
 ## Overview
 
-Costruire una toolbox .NET cross-platform (sviluppo Windows, target Linux) per firma, controfirma, verifica ed estrazione di CAdES/P7M, PAdES e XAdES con chiavi su dispositivi PKCS#11. Il primo incremento consegna il ciclo completo CAdES B-B con token e test automatici; poi si estende a PAdES/XAdES, GUI Avalonia e livelli LTV.
+Build a cross-platform .NET toolbox (Windows development, Linux target) for signing, countersigning, verifying, and extracting CAdES/P7M, PAdES, and XAdES with keys on PKCS#11 devices. The first increment delivers the full CAdES B-B cycle with token and automated tests; then extends to PAdES/XAdES, Avalonia GUI, and LTV levels.
 
 ## Architecture Decisions
 
-- `net10.0` come TFM unico (compatibile con SimpleSign e con l'SDK 11 installato).
-- SimpleSign come motore ETSI: evitiamo di reimplementare CAdES/XAdES/PAdES sopra il solo CMS di BouncyCastle.
-- `SimpleSign.Signers.Pkcs11` per l'hardware (scelta dell'utente): niente adattatore Pkcs11Interop propio.
-- BouncyCastle limitato a estrazione/ispezione `.p7m` legacy.
-- API del Core come facade: la CLI e la GUI dipendono solo dal Core, non dai pacchetti terzi.
-- Vertically slicing: ogni task consegna un percorso utilizzabile (firma → verifica → estrazione → controfirma).
+- `net10.0` as the single TFM (compatible with SimpleSign and installed SDK 11).
+- SimpleSign as ETSI engine: avoid reimplementing CAdES/XAdES/PAdES on top of BouncyCastle CMS alone.
+- `SimpleSign.Signers.Pkcs11` for hardware (user choice): no custom Pkcs11Interop adapter.
+- BouncyCastle limited to legacy `.p7m` extraction/inspection.
+- Core API as facade: CLI and GUI depend only on Core, not third-party packages.
+- Vertical slicing: each task delivers a usable path (sign ? verify ? extract ? countersign).
 
 ## Dependency Graph
 
 ```
-Fondazione (soluzione, progetti, modelli)
-        │
-        ├── CAdES B-B (firma/verifica con cert in memoria)
-        │        ├── estrazione P7M (BouncyCastle)
-        │        ├── token PKCS#11 (SimpleSign.Signers.Pkcs11 + SoftHSM2)
-        │        ├── controfirma CAdES
-        │        └── CLI end-to-end
-        │
-        ├── PAdES B-B ──→ CLI
-        ├── XAdES B-B ──→ CLI
-        │
-        ├── GUI Avalonia (usa la facade del Core)
-        │
-        └── B-T / B-LT / B-LTA (TSA, OCSP/CRL, trust anchors)
+Foundation (solution, projects, models)
+        ?
+        ??? CAdES B-B (sign/verify with in-memory cert)
+        ?        ??? P7M extraction (SimpleSign/BouncyCastle as needed)
+        ?        ??? PKCS#11 token (SimpleSign.Signers.Pkcs11 + SoftHSM2)
+        ?        ??? CAdES countersignature
+        ?        ??? CLI end-to-end
+        ?
+        ??? PAdES B-B ??? CLI
+        ??? XAdES B-B ??? CLI
+        ?
+        ??? Avalonia GUI (uses Core facade)
+        ?
+        ??? B-T / B-LT / B-LTA (TSA, OCSP/CRL, trust anchors)
 ```
 
 ## Task List
 
-### Fase 0 — Fondazione
+### Phase 0 ? Foundation
 
-**Task 1 — Soluzione e progetti**
-- Creare `P7mLinuxToolbox.slnx`, progetti Core/CLI/GUI/Tests, `Directory.Build.props`, `.gitignore`.
-- Aggiungere pacchetti: SimpleSign.CAdES 0.19.0, SimpleSign.Signers.Pkcs11 0.19.0, BouncyCastle.Cryptography 2.7.0, xUnit.
-- Acceptance: `dotnet build` verde con i quattro progetti.
+**Task 1 ? Solution and projects**
+- Create `P7mLinuxToolbox.slnx`, Core/CLI/GUI/Tests projects, `Directory.Build.props`, `.gitignore`.
+- Add packages: SimpleSign.CAdES 0.19.0, SimpleSign.Signers.Pkcs11 0.19.0, BouncyCastle.Cryptography 2.7.0, xUnit.
+- Acceptance: `dotnet build` green with all four projects.
 - Verify: `dotnet build P7mLinuxToolbox.slnx -c Release`.
 - Files: ~8. Scope: M.
 
-**Task 2 — Contratto pubblico del Core**
-- Modelli/record: `CadesSignOptions`, `CadesSignatureResult`, `ValidationReport`, `AdesLevel`, `SignerInfo`, `Pkcs11Options`.
-- Interfaccia `ICadesOperations` con `SignAsync`, `VerifyAsync`, `ExtractAsync`, `CounterSignAsync`, `ListTokens`.
-- Acceptance: interfacce compilate e testate con fake in memoria.
+**Task 2 ? Core public contract**
+- Models/records: `CadesSignOptions`, `CadesSignResult`, `ValidationReport`, `AdesLevel`, `SignerValidationResult`, `Pkcs11SignerSpec`.
+- Interface `ICadesOperations` with `SignAsync`, `VerifyAsync`, `ExtractAsync`, `CounterSignAsync`; `IPkcs11TokenProvider.ListAsync`.
+- Acceptance: interfaces compiled and tested with in-memory fake.
 - Verify: `dotnet test --filter CoreContracts`.
 - Files: ~6. Scope: M.
 
-**Checkpoint Fondazione**: build + test verdi; nessuna dipendenza dalla GUI nel Core.
+**Foundation Checkpoint**: build + tests green; no GUI dependency in Core.
 
-### Fase 1 — CAdES/P7M B-B (primo incremento funzionante)
+### Phase 1 ? CAdES/P7M B-B (first working increment)
 
-**Task 3 — Firma e verifica CAdES B-B con certificato in memoria**
-- Implementare `CadesOperations.SignAsync` (enveloped `.p7m` e detached `.p7s`) e `VerifyAsync` via `CadesSignatureValidator`.
-- Acceptance: firma B-B validata; contenuto immutato; rifiuto SHA-1/chiavi deboli secondo policy SimpleSign.
-- Verify: test xUnit `CadesBasicTests`.
+**Task 3 ? CAdES B-B sign and verify with in-memory certificate**
+- Implement `CadesOperations.SignAsync` (enveloped `.p7m` and detached `.p7s`) and `VerifyAsync` via `CadesSignatureValidator`.
+- Acceptance: B-B signature validated; content unchanged; SHA-1/weak keys rejected per SimpleSign policy.
+- Verify: xUnit tests `CadesBasicTests`.
 - Files: ~4. Scope: M.
 
-**Task 4 — Estrazione contenuto da busta P7M**
-- `ExtractAsync` via BouncyCastle `CmsSignedData` (encapsulated content).
-- Acceptance: byte-identico all'originale; errore chiaro se la firma è detached.
-- Verify: test `CadesExtractionTests`.
+**Task 4 ? Extract content from P7M envelope**
+- `ExtractAsync` via SimpleSign `ExtractContent` (BouncyCastle fallback only if needed for legacy fixtures).
+- Acceptance: byte-identical to original; clear error if signature is detached.
+- Verify: `CadesExtractionTests`.
 - Files: ~3. Scope: S.
 
-**Task 5 — Firma con token PKCS#11**
-- `Pkcs11TokenProvider` usando `Pkcs11Signer.ListTokens`; firma via `CadesOperations` + `Pkcs11SignerSpec`.
-- Acceptance: se `P7M_PKCS11_LIBRARY`/`PIN` sono impostati firma via SoftHSM2; altrimenti test passa con messaggio esplicito.
-- Verify: `dotnet test --filter Category=Token` (con SoftHSM2) o guard controllato.
+**Task 5 ? Sign with PKCS#11 token**
+- `Pkcs11TokenProvider` using `Pkcs11Signer.ListTokens`; sign via `CadesOperations` + `Pkcs11SignerSpec`.
+- Acceptance: if `P7M_PKCS11_LIBRARY`/`PIN` are set, sign via SoftHSM2; otherwise test passes with explicit message.
+- Verify: `dotnet test --filter Category=Token` (with SoftHSM2) or controlled guard.
 - Files: ~4. Scope: M.
 
-**Task 6 — Controfirma CAdES**
-- `CounterSignAsync` via `CadesSigner.CounterSign(p7m, signerIndex)` con lo stesso signer del token.
-- Acceptance: la controfirma appare nel report di validazione di SimpleSign.
-- Verify: test `CadesCounterSignTests`.
+**Task 6 ? CAdES countersignature**
+- `CounterSignAsync` via `CadesSigner.CounterSign(p7m, signerIndex)` with same token/cert signer.
+- Acceptance: countersignature appears in SimpleSign validation report.
+- Verify: `CadesCounterSignTests`.
 - Files: ~3. Scope: S.
 
-**Task 7 — CLI end-to-end**
-- Comandi `sign`, `verify`, `extract`, `countersign`, `tokens`; output JSON opzionale per `verify`.
-- Acceptance: sequenza sign→verify→extract→countersign da riga di comando con certificato di test.
-- Verify: script `dotnet run -- ...` + test di parsing argomenti.
+**Task 7 ? CLI end-to-end**
+- Commands `sign`, `verify`, `extract`, `countersign`, `tokens`; optional JSON output for `verify`.
+- Acceptance: sign?verify?extract?countersign sequence from command line with test certificate.
+- Verify: `dotnet run -- ...` script + argument parsing tests.
 - Files: ~6. Scope: M.
 
-**Checkpoint Fase 1**: ciclo CAdES completo; `dotnet test` verde; prova manuale su Linux con SoftHSM2/OpenSC.
+**Phase 1 Checkpoint**: complete CAdES cycle; `dotnet test` green; manual test on Linux with SoftHSM2/OpenSC.
 
-### Fase 2 — PAdES e XAdES B-B
+### Phase 2 ? PAdES and XAdES B-B
 
-**Task 8 — PAdES B-B**
-- `PadesOperations`: firma PDF con `PadesSigner`, verifica con `PdfSignatureValidator`, firme multiple per la controfirma.
-- Supportare firme visibili/invisibili: campi firma (pagina, posizione, dimensione, testo/immagine) da definire con l'utente.
-- Acceptance: PDF firmato valido; aggiunta di una seconda firma senza invalidare la prima.
-- Verify: test `PadesBasicTests`.
+**Task 8 ? PAdES B-B**
+- `PadesOperations`: sign PDF with `PadesSigner`, verify with `PdfSignatureValidator`, multiple signatures for countersign.
+- Support visible/invisible signatures: signature fields (page, position, size, text/image) to be defined with user.
+- Acceptance: valid signed PDF; adding a second signature does not invalidate the first.
+- Verify: `PadesBasicTests`.
 - Files: ~4. Scope: M.
 
-**Task 9 — XAdES B-B**
-- `XadesOperations`: firma XML, verifica, `XadesSigner.CounterSign`.
-- Acceptance: XML firmato validato; controfirma riportata nel risultato.
-- Verify: test `XadesBasicTests`.
+**Task 9 ? XAdES B-B**
+- `XadesOperations`: sign XML, verify, `XadesSigner.CounterSign`.
+- Acceptance: signed XML validated; countersignature reported in result.
+- Verify: `XadesBasicTests`.
 - Files: ~4. Scope: M.
 
-**Task 10 — Estensione CLI ai nuovi formati**
-- Comandi `pades sign|verify`, `xades sign|verify`, opzioni token unificate.
-- Acceptance: la CLI gestisce tutti e tre i formati con le stesse opzioni token.
-- Verify: test end-to-end CLI.
+**Task 10 ? Extend CLI to new formats**
+- Commands `pades sign|verify`, `xades sign|verify`, unified token options.
+- Acceptance: CLI handles all three formats with same token options.
+- Verify: CLI end-to-end tests.
 - Files: ~4. Scope: M.
 
-**Checkpoint Fase 2**: tutti e tre i formati in B-B, firma/verifica/controfirma funzionanti.
+**Phase 2 Checkpoint**: all three formats in B-B, sign/verify/countersign working.
 
-### Fase 3 — GUI Avalonia
+### Phase 3 ? Avalonia GUI
 
-**Task 11 — Shell GUI e selezione file/token**
-- Finestra Avalonia con picker file, campo libreria PKCS#11, PIN mascherato, scelta formato.
-- Per PAdES: viewer PDF integrato e UI per piazzare campi firma visibili (pagina/coordinate/dimensione).
-- Acceptance: avvio su Windows e Linux; selezione file funzionante; preview PDF con selezione campo firma.
+**Task 11 ? GUI shell and file/token selection**
+- Avalonia window with file picker, PKCS#11 library field, masked PIN, format selection.
+- For PAdES: integrated PDF viewer and UI for placing visible signature fields (page/coordinates/size).
+- Acceptance: starts on Windows and Linux; file selection works; PDF preview with signature field selection.
 - Verify: `dotnet run --project src/P7mLinuxToolbox.Gui`.
 - Files: ~5. Scope: M.
 
-**Task 12 — Azioni e report**
-- Buttons Firma/Verifica/Estrazione/Controfirma; visualizzazione report ETSI (indication, sub-indication, checks).
-- Acceptance: azioni richiamano il Core; errori mostrati senza PIN.
-- Verify: test ViewModel + prova manuale.
+**Task 12 ? Actions and report**
+- Sign/Verify/Extract/Countersign buttons; ETSI report view (indication, sub-indication, checks).
+- Acceptance: actions call Core; errors shown without PIN.
+- Verify: ViewModel tests + manual test.
 - Files: ~5. Scope: M.
 
-**Task 13 — Documentazione e packaging Linux**
-- README con prerequisiti (`opensc`, `pcscd`), `dotnet publish linux-x64`, note su driver token.
-- Acceptance: istruzioni testate su una macchina Linux o in WSL.
-- Verify: revisione README + publish locale.
+**Task 13 ? Documentation and Linux packaging**
+- README with prerequisites (`opensc`, `pcscd`), `dotnet publish linux-x64`, token driver notes.
+- Acceptance: instructions tested on Linux machine or WSL.
+- Verify: README review + local publish.
 - Files: ~3. Scope: S.
 
-**Checkpoint Fase 3**: GUI utilizzabile; documentazione pronta.
+**Phase 3 Checkpoint**: usable GUI; documentation ready.
 
-### Fase 4 — B-T / B-LT / B-LTA (dopo conferma TSA)
+### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)
 
-**Task 14 — Timestamp e LTV**
-- Config TSA, `AdesBaselineProfile.Timestamped/LongTerm/Archive`, augmenter.
-- Acceptance: firme B-T/LT/LTA validate con revocation data.
-- Verify: test con TSA di test fornito dall'utente.
+**Task 14 ? Timestamp and LTV**
+- TSA config, `AdesBaselineProfile.Timestamped/LongTerm/Archive`, augmenter.
+- Acceptance: B-T/LT/LTA signatures validated with revocation data.
+- Verify: tests with user-provided test TSA.
 - Files: ~5. Scope: M.
 
-**Task 15 — Trust anchors e policy**
-- Ancore di fiducia configurabili, policy JSON, esportazione report.
-- Acceptance: validazione con trust custom.
-- Verify: test `TrustTests`.
+**Task 15 ? Trust anchors and policy**
+- Configurable trust anchors, JSON policy, report export.
+- Acceptance: validation with custom trust.
+- Verify: `TrustTests`.
 - Files: ~5. Scope: M.
 
 ## Risks and Mitigations
 
-| Rischio | Impatto | Mitigazione |
+| Risk | Impact | Mitigation |
 |---|---|---|
-| SimpleSign è 0.x: API possono cambiare | Medio | Pin versione 0.19.0; Core isola le dipendenze |
-| Nessun token reale in sviluppo | Alto | SoftHSM2 con env var; test saltati in modo esplicito |
-| BouncyCastle e SimpleSign interpretano CMS diversamente | Medio | Test di interoperabilità su fixture `.p7m` reali |
-| SDK 11 con TFM 10 | Basso | Runtime 10 installato; verificare ref pack al primo build |
-| GUI Avalonia su Linux richiede librerie native | Medio | Documentare dipendenze e usare `Avalonia.Desktop` |
+| SimpleSign is 0.x: APIs may change | Medium | Pin version 0.19.0; Core isolates dependencies |
+| No real token in development | High | SoftHSM2 with env var; tests explicitly skipped |
+| BouncyCastle and SimpleSign interpret CMS differently | Medium | Interoperability tests on real `.p7m` fixtures |
+| SDK 11 with TFM 10 | Low | Runtime 10 installed; verify ref pack at first build |
+| Avalonia GUI on Linux requires native libs | Medium | Document dependencies and use `Avalonia.Desktop` |
 
 ## Open Questions
 
-- Vedi `docs/spec.md` → Open Questions (TSA, trust, modelli token, lingua GUI).
+- See `docs/spec.md` ? Open Questions (TSA, trust, token models, GUI languages, PAdES visible fields).

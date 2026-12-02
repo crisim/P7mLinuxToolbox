@@ -5,6 +5,7 @@ using System.Text.Json;
 using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
 using System.Security.Cryptography.X509Certificates;
+using P7mLinuxToolbox.Core.Localization;
 
 namespace P7mLinuxToolbox.Cli;
 
@@ -49,7 +50,7 @@ public static class Program
             case "tokens":
                 return await TokensAsync(tokens, opts, stdout, stderr);
             default:
-                stderr.WriteLine($"Unknown command '{command}'.");
+                stderr.WriteLine(Strings.Cli_Error_UnknownCommand(command));
                 PrintHelp(stderr);
                 return 2;
         }
@@ -183,7 +184,7 @@ public static class Program
     static string Require(Dictionary<string, string?> opts, string name)
     {
         if (opts.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value)) return value;
-        throw new ArgumentException($"Missing required option --{name}.");
+        throw new ArgumentException(Strings.Cli_Error_MissingOption(name));
     }
 
     static Dictionary<string, string?> ParseOptions(string[] args)
@@ -209,12 +210,12 @@ public static class Program
 
     static void PrintHelp(TextWriter w)
     {
-        w.WriteLine("P7mLinuxToolbox CLI");
-        w.WriteLine("Commands:");
-        w.WriteLine("  sign --input <file> --output <file> [--detached] (--pfx <file> [--pfx-password <pwd>] | --library <path> --pin <pin> [--cert-label <label>] [--slot <id>])");
-        w.WriteLine("  verify --input <file.p7m|p7s> [--original <file>] [--trust <cert.cer;...>] [--json]");
-        w.WriteLine("  extract --input <file.p7m> --output <file>");
-        w.WriteLine("  countersign --input <file.p7m> --output <file.p7m> [--signer-index <n>] (--pfx ... | --library ...)");
-        w.WriteLine("  tokens --library <path>");
+        w.WriteLine(Strings.Cli_Help_Header);
+        w.WriteLine(Strings.Cli_Help_Commands);
+        w.WriteLine(Strings.Cli_Help_Sign);
+        w.WriteLine(Strings.Cli_Help_Verify);
+        w.WriteLine(Strings.Cli_Help_Extract);
+        w.WriteLine(Strings.Cli_Help_Countersign);
+        w.WriteLine(Strings.Cli_Help_Tokens);
     }
 }

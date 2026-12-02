@@ -14,4 +14,8 @@
     <PackageReference Include="SimpleSign.Signers.Pkcs11" Version="0.19.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Update="Localization\Strings*.resx" />
+  </ItemGroup>
+
 </Project>

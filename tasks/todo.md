@@ -1,70 +1,70 @@
 # Todo: P7mLinuxToolbox
 
-Legenda: `[ ]` da fare Â· `[x]` completato Â· ogni task rimanda a `tasks/plan.md`.
+Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 
-## Fase 0 â€” Fondazione
+## Phase 0 ? Foundation
 
-- [x] **Task 1** â€” Soluzione e progetti (Core, CLI, GUI, Tests) + pacchetti NuGet
-  - Acceptance: `dotnet build P7mLinuxToolbox.slnx -c Release` verde
-  - Verify: build pulito
+- [x] **Task 1** ? Solution and projects (Core, CLI, GUI, Tests) + NuGet packages
+  - Acceptance: `dotnet build P7mLinuxToolbox.slnx -c Release` is green
+  - Verify: clean build
   - Files: `P7mLinuxToolbox.slnx`, `Directory.Build.props`, `.gitignore`, 4 `.csproj`
-- [x] **Task 2** â€” Contratto pubblico del Core (modelli + `ICadesOperations`)
-  - Acceptance: interfacce e record compilati, test con fake
+- [x] **Task 2** ? Core public contract (models + `ICadesOperations`)
+  - Acceptance: interfaces and records compile, fake-based tests
   - Verify: `dotnet test --filter CoreContracts`
   - Files: `src/P7mLinuxToolbox.Core/Abstractions/*`, `tests/.../CoreContractsTests.cs`
 
-### Checkpoint Fondazione
-- [x] Build + test verdi; Core indipendente dalla GUI
+### Foundation Checkpoint
+- [x] Build + tests green; Core independent from GUI
 
-## Fase 1 â€” CAdES/P7M B-B
+## Phase 1 ? CAdES/P7M B-B
 
-- [x] **Task 3** â€” Firma/verifica CAdES B-B con certificato in memoria
-  - Acceptance: `.p7m` enveloped validato, policy attiva
+- [x] **Task 3** ? CAdES B-B sign/verify with in-memory certificate
+  - Acceptance: enveloped `.p7m` validated, active policy
   - Verify: `CadesBasicTests`
-  - Files: `CadesOperations.cs`, test
-- [ ] **Task 4** â€” Estrazione contenuto da busta P7M
-  - Acceptance: byte-identico all'originale; errore chiaro se detached
+  - Files: `CadesOperations.cs`, tests
+- [x] **Task 4** ? Extract content from P7M envelope
+  - Acceptance: byte-identical to original; clear error if detached
   - Verify: `CadesExtractionTests`
   - Files: `CadesOperations.ExtractAsync`, `CadesExtractionTests.cs`
-- [x] **Task 5** â€” Firma con token PKCS#11 (SoftHSM2 opzionale)
-  - Acceptance: firma via `Pkcs11Signer` se `P7M_PKCS11_LIBRARY` Ã¨ impostato
+- [x] **Task 5** ? Sign with PKCS#11 token (optional SoftHSM2)
+  - Acceptance: signs via `Pkcs11Signer` when `P7M_PKCS11_LIBRARY` is set
   - Verify: `dotnet test --filter Category=Token`
   - Files: `Pkcs11TokenProvider.cs`, `Pkcs11TokenTests.cs`, `README.md`
-- [ ] **Task 6** â€” Controfirma CAdES
-  - Acceptance: controfirma presente nel report SimpleSign
+- [x] **Task 6** ? CAdES countersignature
+  - Acceptance: countersignature present in SimpleSign report
   - Verify: `CadesCounterSignTests`
   - Files: `CadesOperations.cs`, `CadesCounterSignOptions.cs`, `CadesCounterSignTests.cs`
-- [ ] **Task 7** â€” CLI end-to-end
-  - Acceptance: `sign â†’ verify â†’ extract â†’ countersign` da riga di comando
-  - Verify: script manuale + test parsing
+- [x] **Task 7** ? CLI end-to-end
+  - Acceptance: `sign ? verify ? extract ? countersign` from command line
+  - Verify: manual script + parsing tests
   - Files: `Program.cs`, `CadesCliTests.cs`
 
-### Checkpoint Fase 1
-- [x] Ciclo CAdES completo e verde
-- [ ] Prova manuale su Linux/WSL con SoftHSM2 o OpenSC (richiede ambiente/token reale)
+### Phase 1 Checkpoint
+- [x] Complete CAdES cycle green
+- [ ] Manual test on Linux/WSL with SoftHSM2 or OpenSC (requires real environment/token)
 
-## Fase 2 â€” PAdES e XAdES B-B
+## Phase 2 ? PAdES and XAdES B-B
 
-- [ ] **Task 8** â€” PAdES B-B (firma, verifica, firme multiple, campi firma visibili/invisibili)
-- [ ] **Task 9** â€” XAdES B-B (firma, verifica, controfirma)
-- [ ] **Task 10** â€” Estensione CLI ai nuovi formati
+- [ ] **Task 8** ? PAdES B-B (sign, verify, multiple signatures, visible/invisible signature fields)
+- [ ] **Task 9** ? XAdES B-B (sign, verify, countersign)
+- [ ] **Task 10** ? Extend CLI to new formats
 
-### Checkpoint Fase 2
-- [ ] Tutti e tre i formati in B-B funzionanti
+### Phase 2 Checkpoint
+- [ ] All three formats working in B-B
 
-## Fase 3 â€” GUI Avalonia
+## Phase 3 ? Avalonia GUI
 
-- [ ] **Task 11** â€” Shell GUI, picker file/token, PIN mascherato, viewer PDF + posizionamento campi firma
-- [ ] **Task 12** â€” Azioni Firma/Verifica/Estrazione/Controfirma + report
-- [ ] **Task 13** â€” README e packaging Linux
+- [ ] **Task 11** ? GUI shell, file/token picker, masked PIN, PDF viewer + signature field placement
+- [ ] **Task 12** ? Sign/Verify/Extract/Countersign actions + report
+- [ ] **Task 13** ? README and Linux packaging
 
-### Checkpoint Fase 3
-- [ ] GUI utilizzabile e documentata
+### Phase 3 Checkpoint
+- [ ] GUI usable and documented
 
-## Fase 4 â€” B-T / B-LT / B-LTA
+## Phase 4 ? B-T / B-LT / B-LTA
 
-- [ ] **Task 14** â€” Timestamp e LTV (richiede URL TSA)
-- [ ] **Task 15** â€” Trust anchors e policy
+- [ ] **Task 14** ? Timestamp and LTV (requires TSA URL)
+- [ ] **Task 15** ? Trust anchors and policy
 
-### Checkpoint Finale
-- [ ] Tutti i criteri di successo della specifica soddisfatti
+### Final Checkpoint
+- [ ] All spec success criteria satisfied
