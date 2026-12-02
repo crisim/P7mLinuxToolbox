@@ -5,9 +5,9 @@ Legenda: `[ ]` da fare · `[x]` completato · ogni task rimanda a `tasks/plan.md
 ## Fase 0 — Fondazione
 
 - [x] **Task 1** — Soluzione e progetti (Core, CLI, GUI, Tests) + pacchetti NuGet
-  - Acceptance: `dotnet build P7mLinuxToolbox.sln -c Release` verde
+  - Acceptance: `dotnet build P7mLinuxToolbox.slnx -c Release` verde
   - Verify: build pulito
-  - Files: `P7mLinuxToolbox.sln`, `Directory.Build.props`, `.gitignore`, 4 `.csproj`
+  - Files: `P7mLinuxToolbox.slnx`, `Directory.Build.props`, `.gitignore`, 4 `.csproj`
 - [x] **Task 2** — Contratto pubblico del Core (modelli + `ICadesOperations`)
   - Acceptance: interfacce e record compilati, test con fake
   - Verify: `dotnet test --filter CoreContracts`
@@ -18,7 +18,7 @@ Legenda: `[ ]` da fare · `[x]` completato · ogni task rimanda a `tasks/plan.md
 
 ## Fase 1 — CAdES/P7M B-B
 
-- [ ] **Task 3** — Firma/verifica CAdES B-B con certificato in memoria
+- [x] **Task 3** — Firma/verifica CAdES B-B con certificato in memoria
   - Acceptance: `.p7m` enveloped validato, policy attiva
   - Verify: `CadesBasicTests`
   - Files: `CadesOperations.cs`, test

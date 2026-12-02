@@ -1,0 +1,143 @@
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.Extensions.Logging.Abstractions;
+using P7mLinuxToolbox.Core.Abstractions;
+using SimpleSign.CAdES;
+using SimpleSign.Core.Http;
+using SimpleSign.Core.Signing;
+using SimpleSign.Core.Validation;
+using SimpleSign.Signers.Pkcs11;
+using CadesContentTypeCore = P7mLinuxToolbox.Core.Abstractions.CadesContentType;
+using CadesContentTypeSimple = SimpleSign.CAdES.CadesContentType;
+
+namespace P7mLinuxToolbox.Core;
+
+/// <summary>CAdES/P7M facade over SimpleSign. CLI and GUI must depend on this class, not on SimpleSign directly.</summary>
+public sealed class CadesOperations : ICadesOperations
+{
+    public async ValueTask<CadesSignResult> SignAsync(CadesSignOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        var contentType = ToSimpleContentType(options.ContentType);
+        var profile = ToProfile(options.Level);
+
+        if (options.Certificate is { } certificate)
+        {
+            var signed = await CadesSigner.Document(options.Content)
+                .WithCertificate(certificate)
+                .WithContentType(contentType)
+                .WithLevel(profile)
+                .SignWithDetailsAsync(cancellationToken);
+            return ToResult(signed, options.ContentType);
+        }
+
+        using var token = Pkcs11Signer.Open(new Pkcs11SignerOptions
+        {
+            LibraryPath = options.Signer!.LibraryPath,
+            Pin = options.Signer.Pin,
+            KeyLabel = options.Signer.CertificateLabel,
+            SlotId = options.Signer.SlotId
+        });
+
+        var tokenSigned = await CadesSigner.Document(options.Content)
+            .WithExternalSigner(token.Certificate, token, token.Chain)
+            .WithContentType(contentType)
+            .WithLevel(profile)
+            .SignWithDetailsAsync(cancellationToken);
+        return ToResult(tokenSigned, options.ContentType);
+    }
+
+    public async ValueTask<ValidationReport> VerifyAsync(CadesVerifyOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        var anchors = options.TrustAnchors ?? [];
+        var validationOptions = new ValidationOptions
+        {
+            CheckRevocation = false,
+            TrustSystemRoots = options.TrustSystemRoots,
+            TrustedRoots = anchors,
+            Level = ValidationLevel.BasicSignatures
+        };
+
+        var validator = new CadesSignatureValidator(
+            new DefaultHttpClientProvider(),
+            validationOptions,
+            NullLogger.Instance);
+
+        var report = await validator.ValidateAllAsync(
+            options.Signature,
+            options.OriginalContent,
+            anchors,
+            cancellationToken);
+
+        return new ValidationReport(
+            report.Signers.Select(MapSigner).ToArray());
+    }
+
+    public ValueTask<ExtractionResult> ExtractAsync(byte[] signature, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(signature);
+
+        try
+        {
+            return ValueTask.FromResult(new ExtractionResult(CadesSigner.ExtractContent(signature), true));
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            throw new InvalidOperationException(
+                "Cannot extract content: the signature is detached or the CMS envelope is not readable.", ex);
+        }
+    }
+
+    public ValueTask<byte[]> CounterSignAsync(CadesCounterSignOptions options, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("CAdES countersigning is implemented in Task 6.");
+
+    private static SignerValidationResult MapSigner(CadesSignerValidationResult signer)
+    {
+        var result = signer.Result;
+        return new SignerValidationResult(
+            signer.Index,
+            result.SignerCertificate?.Subject ?? result.SignerId ?? string.Empty,
+            result.IsSignatureValid,
+            result.IsCertificateChainValid,
+            MapIndication(result.Indication),
+            result.SubIndication?.ToString(),
+            result.SigningTime,
+            result.Errors,
+            result.Warnings,
+            signer.CounterSignatures.Select(MapSigner).ToArray());
+    }
+
+    private static ValidationIndication MapIndication(SignatureIndication indication) => indication switch
+    {
+        SignatureIndication.Valid => ValidationIndication.TotalPassed,
+        SignatureIndication.Invalid => ValidationIndication.TotalFailed,
+        _ => ValidationIndication.Indeterminate
+    };
+
+    private static CadesSignResult ToResult(CadesSigningResult signed, CadesContentTypeCore contentType) =>
+        new(signed.SignedArtifact, ToMediaType(contentType), signed.AchievedLevel.ToString(), signed.HasSignatureTimestamp);
+
+    private static CadesContentTypeSimple ToSimpleContentType(CadesContentTypeCore contentType) =>
+        contentType switch
+        {
+            CadesContentTypeCore.Detached => CadesContentTypeSimple.Detached,
+            CadesContentTypeCore.Enveloped => CadesContentTypeSimple.Enveloped,
+            _ => throw new ArgumentOutOfRangeException(nameof(contentType))
+        };
+
+    private static string ToMediaType(CadesContentTypeCore contentType) => contentType switch
+    {
+        CadesContentTypeCore.Detached => "application/pkcs7-signature",
+        CadesContentTypeCore.Enveloped => "application/pkcs7-mime",
+        _ => throw new ArgumentOutOfRangeException(nameof(contentType))
+    };
+
+    private static AdesBaselineProfile ToProfile(AdesLevel level) => level switch
+    {
+        AdesLevel.BasicB => AdesBaselineProfile.Basic(),
+        _ => throw new NotSupportedException(
+            $"Level {level} requires timestamp/LTV configuration and is not available in the B-B increment.")
+    };
+}
