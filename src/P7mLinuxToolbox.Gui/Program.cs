@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
 using Avalonia;
+using Avalonia.Dialogs;
 using System;
 
 namespace P7mLinuxToolbox.Gui;
@@ -17,11 +18,21 @@ class Program
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    {
+        var builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
 #if DEBUG
             .WithDeveloperTools()
 #endif
             .WithInterFont()
             .LogToTrace();
+
+        // The X11 picker goes through xdg-desktop-portal over D-Bus, which can deny
+        // access to the caller ("Unable to open /proc/<pid>/root"). Use Avalonia's
+        // in-app chooser on Linux so Browse always works.
+        if (OperatingSystem.IsLinux())
+            builder = builder.UseManagedSystemDialogs();
+
+        return builder;
+    }
 }
