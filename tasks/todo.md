@@ -47,7 +47,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 
 - [x] **Task 8** — PAdES B-B (sign, verify, sequential signatures, visible text+image/invisible, coordinates & existing AcroForm fields)
 - [x] **Task 9** — XAdES B-B (sign, verify, countersign)
-- [ ] **Task 10** — Extend CLI to PAdES/XAdES (including coordinate/field/image flags)
+- [x] **Task 10** — Extend CLI to PAdES/XAdES (including coordinate/field/image flags)
 - [x] **Task 16** — External signature plugin host (contracts, PluginLoader, OTP prompt, plugin GUI hook; ArubaSign lives in an external repo)
 
 ### Phase 2 Checkpoint

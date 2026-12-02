@@ -11,6 +11,17 @@
   <data name="Cli_Help_Extract" xml:space="preserve"><value>  extract --input &lt;file.p7m&gt; --output &lt;file&gt;</value></data>
   <data name="Cli_Help_Countersign" xml:space="preserve"><value>  countersign --input &lt;file.p7m&gt; --output &lt;file.p7m&gt; [--signer-index &lt;n&gt;] (--pfx ... | --library ...)</value></data>
   <data name="Cli_Help_Tokens" xml:space="preserve"><value>  tokens --library &lt;path&gt;</value></data>
+  <data name="Cli_Help_Plugins" xml:space="preserve"><value>  plugins [--plugins-dir &lt;dir&gt;]</value></data>
+  <data name="Cli_Help_PadesSign" xml:space="preserve"><value>  pades sign --input &lt;pdf&gt; --output &lt;pdf&gt; [--page &lt;n&gt; --x &lt;f&gt; --y &lt;f&gt; --width &lt;f&gt; --height &lt;f&gt; | --field-name &lt;name&gt; | --existing-field &lt;name&gt;] [--reason &lt;t&gt;] [--location &lt;t&gt;] [--image &lt;png|jpg&gt;] [--no-date] (--pfx ... | --library ... | --plugin &lt;id&gt; [--plugin-opt k=v]...)</value></data>
+  <data name="Cli_Help_PadesVerify" xml:space="preserve"><value>  pades verify --input &lt;pdf&gt; [--trust &lt;cert.cer;...&gt;] [--json]</value></data>
+  <data name="Cli_Help_PadesFields" xml:space="preserve"><value>  pades fields --input &lt;pdf&gt;</value></data>
+  <data name="Cli_Help_XadesSign" xml:space="preserve"><value>  xades sign --input &lt;file&gt; --output &lt;file&gt; [--packaging enveloped|enveloping|detached] [--data-uri &lt;uri&gt;] (--pfx ... | --library ... | --plugin &lt;id&gt; [--plugin-opt k=v]...)</value></data>
+  <data name="Cli_Help_XadesVerify" xml:space="preserve"><value>  xades verify --input &lt;xml&gt; [--original &lt;file&gt;] [--trust &lt;cert.cer;...&gt;] [--json]</value></data>
+  <data name="Cli_Help_XadesCountersign" xml:space="preserve"><value>  xades countersign --input &lt;xml&gt; --output &lt;xml&gt; [--signature-id &lt;id&gt; | --signer-index &lt;n&gt;] (--pfx ... | --library ... | --plugin ...)</value></data>
+  <data name="Cli_Error_PluginNotFound" xml:space="preserve"><value>Unknown plugin '{0}'. Use 'plugins' to list available plugins.</value></data>
+  <data name="Cli_Error_TooManyCredentials" xml:space="preserve"><value>Use only one credential: --pfx, --library, or --plugin.</value></data>
+  <data name="Cli_Error_InvalidPackaging" xml:space="preserve"><value>Invalid packaging '{0}'. Use enveloped, enveloping, or detached.</value></data>
+  <data name="Cli_Error_MissingVisibleRect" xml:space="preserve"><value>Visible signature box requires --x, --y, --width, and --height together.</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Unknown command '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Missing required option --{0}.</value></data>
 </root>

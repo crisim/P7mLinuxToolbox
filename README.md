@@ -31,6 +31,12 @@ dotnet run --project src/P7mLinuxToolbox.Cli -- sign --input document.pdf --outp
 dotnet run --project src/P7mLinuxToolbox.Cli -- verify --input document.pdf.p7m --trust signer.cer --json
 dotnet run --project src/P7mLinuxToolbox.Cli -- extract --input document.pdf.p7m --output document.pdf
 dotnet run --project src/P7mLinuxToolbox.Cli -- countersign --input document.pdf.p7m --output document.counter.p7m --pfx countersigner.pfx
+dotnet run --project src/P7mLinuxToolbox.Cli -- pades sign --input document.pdf --output document.signed.pdf --pfx signer.pfx --page 1 --x 40 --y 40 --width 180 --height 60 --reason Approval
+dotnet run --project src/P7mLinuxToolbox.Cli -- pades verify --input document.signed.pdf --trust signer.cer --json
+dotnet run --project src/P7mLinuxToolbox.Cli -- pades fields --input document.pdf
+dotnet run --project src/P7mLinuxToolbox.Cli -- xades sign --input document.xml --output document.signed.xml --pfx signer.pfx
+dotnet run --project src/P7mLinuxToolbox.Cli -- xades verify --input document.signed.xml --trust signer.cer --json
+dotnet run --project src/P7mLinuxToolbox.Cli -- plugins
 dotnet run --project src/P7mLinuxToolbox.Cli -- tokens --library /usr/lib/opensc-pkcs11.so
 ```
 

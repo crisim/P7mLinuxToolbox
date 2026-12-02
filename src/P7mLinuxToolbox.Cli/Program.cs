@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using System.Globalization;
 using System.Text.Json;
 using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
@@ -11,6 +12,9 @@ namespace P7mLinuxToolbox.Cli;
 
 public static class Program
 {
+    public static Func<string, IReadOnlyList<ISignaturePlugin>> PluginResolver { get; set; } =
+        PluginLoader.LoadFromDirectory;
+
     public static async Task<int> Main(string[] args)
     {
         try
@@ -33,22 +37,42 @@ public static class Program
         }
 
         var command = args[0].ToLowerInvariant();
-        var opts = ParseOptions(args.Skip(1).ToArray());
+        var rest = args.Skip(1).ToArray();
+        var opts = ParseOptions(rest);
         var operations = new CadesOperations();
         var tokens = new Pkcs11TokenProvider();
 
+        try
+        {
+            return await DispatchAsync(command, rest, opts, operations, tokens, stdout, stderr);
+        }
+        catch (Exception ex)
+        {
+            stderr.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    static async Task<int> DispatchAsync(string command, string[] rest, Dictionary<string, string?> opts, CadesOperations operations, Pkcs11TokenProvider tokens, TextWriter stdout, TextWriter stderr)
+    {
         switch (command)
         {
             case "sign":
-                return await SignAsync(operations, opts, stdout, stderr);
+                return await SignAsync(operations, rest, opts, stdout, stderr);
             case "verify":
                 return await VerifyAsync(operations, opts, stdout, stderr);
             case "extract":
                 return await ExtractAsync(operations, opts, stdout, stderr);
             case "countersign":
-                return await CounterSignAsync(operations, opts, stdout, stderr);
+                return await CounterSignAsync(operations, rest, opts, stdout, stderr);
             case "tokens":
                 return await TokensAsync(tokens, opts, stdout, stderr);
+            case "plugins":
+                return await PluginsAsync(opts, stdout, stderr);
+            case "pades":
+                return await PadesAsync(rest, stdout, stderr);
+            case "xades":
+                return await XadesAsync(rest, stdout, stderr);
             default:
                 stderr.WriteLine(Strings.Cli_Error_UnknownCommand(command));
                 PrintHelp(stderr);
@@ -56,16 +80,20 @@ public static class Program
         }
     }
 
-    static async Task<int> SignAsync(CadesOperations operations, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    static async Task<int> SignAsync(CadesOperations operations, string[] rawArgs, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
     {
         var input = Require(opts, "input");
         var output = Require(opts, "output");
         var contentType = opts.GetValueOrDefault("detached") is not null ? CadesContentType.Detached : CadesContentType.Enveloped;
         var content = await File.ReadAllBytesAsync(input);
-        var cert = LoadCertificate(opts);
-        var signer = BuildSigner(opts);
-
-        var result = await operations.SignAsync(new CadesSignOptions(content, signer, contentType, AdesLevel.BasicB, cert));
+        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var result = await operations.SignAsync(new CadesSignOptions(
+            Content: content,
+            Signer: credential.Signer,
+            ContentType: contentType,
+            Level: AdesLevel.BasicB,
+            Certificate: credential.Certificate,
+            RemoteSigner: credential.RemoteSigner));
         await File.WriteAllBytesAsync(output, result.Signature);
         stdout.WriteLine(output);
         return 0;
@@ -78,6 +106,11 @@ public static class Program
         var original = opts.TryGetValue("original", out var o) && o is not null ? await File.ReadAllBytesAsync(o) : null;
         var trustAnchors = LoadTrustAnchors(opts);
         var report = await operations.VerifyAsync(new CadesVerifyOptions(signature, original, false, trustAnchors));
+        return WriteVerifyReport(report, opts, stdout);
+    }
+
+    static int WriteVerifyReport(ValidationReport report, Dictionary<string, string?> opts, TextWriter stdout)
+    {
         var overall = Overall(report);
 
         if (opts.ContainsKey("json"))
@@ -127,15 +160,19 @@ public static class Program
         return 0;
     }
 
-    static async Task<int> CounterSignAsync(CadesOperations operations, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    static async Task<int> CounterSignAsync(CadesOperations operations, string[] rawArgs, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
     {
         var input = Require(opts, "input");
         var output = Require(opts, "output");
         var signerIndex = opts.TryGetValue("signer-index", out var si) && int.TryParse(si, out var i) ? i : 0;
         var signature = await File.ReadAllBytesAsync(input);
-        var cert = LoadCertificate(opts);
-        var signer = BuildSigner(opts);
-        var result = await operations.CounterSignAsync(new CadesCounterSignOptions(signature, signer, signerIndex, cert));
+        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var result = await operations.CounterSignAsync(new CadesCounterSignOptions(
+            Signature: signature,
+            Signer: credential.Signer,
+            SignerIndex: signerIndex,
+            Certificate: credential.Certificate,
+            RemoteSigner: credential.RemoteSigner));
         await File.WriteAllBytesAsync(output, result);
         stdout.WriteLine(output);
         return 0;
@@ -152,6 +189,279 @@ public static class Program
         }), new JsonSerializerOptions { WriteIndented = true });
         stdout.WriteLine(json);
         return 0;
+    }
+
+    static async Task<int> PluginsAsync(Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    {
+        var dir = opts.GetValueOrDefault("plugins-dir") ?? "plugins";
+        var plugins = PluginResolver(dir);
+        var json = JsonSerializer.Serialize(plugins.Select(p => new
+        {
+            p.Id, p.DisplayName, p.Description
+        }), new JsonSerializerOptions { WriteIndented = true });
+        stdout.WriteLine(json);
+        return 0;
+    }
+
+    static async Task<int> PadesAsync(string[] args, TextWriter stdout, TextWriter stderr)
+    {
+        if (args.Length == 0)
+        {
+            PrintHelp(stderr);
+            return 2;
+        }
+
+        var sub = args[0].ToLowerInvariant();
+        var rest = args.Skip(1).ToArray();
+        var opts = ParseOptions(rest);
+        var operations = new PadesOperations();
+
+        switch (sub)
+        {
+            case "sign":
+                return await PadesSignAsync(operations, rest, opts, stdout, stderr);
+            case "verify":
+                return await PadesVerifyAsync(operations, opts, stdout, stderr);
+            case "fields":
+                return await PadesFieldsAsync(operations, opts, stdout, stderr);
+            default:
+                stderr.WriteLine(Strings.Cli_Error_UnknownCommand("pades " + sub));
+                PrintHelp(stderr);
+                return 2;
+        }
+    }
+
+    static async Task<int> PadesSignAsync(PadesOperations operations, string[] rawArgs, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    {
+        var input = Require(opts, "input");
+        var output = Require(opts, "output");
+        var pdf = await File.ReadAllBytesAsync(input);
+        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var visible = BuildVisibleSignature(opts);
+        var signed = await operations.SignAsync(new PadesSignOptions(
+            PdfDocument: pdf,
+            Signer: credential.Signer,
+            Level: AdesLevel.BasicB,
+            Certificate: credential.Certificate,
+            VisibleSignature: visible,
+            RemoteSigner: credential.RemoteSigner));
+        await File.WriteAllBytesAsync(output, signed.SignedPdf);
+        stdout.WriteLine(output);
+        return 0;
+    }
+
+    static async Task<int> PadesVerifyAsync(PadesOperations operations, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    {
+        var input = Require(opts, "input");
+        var pdf = await File.ReadAllBytesAsync(input);
+        var trustAnchors = LoadTrustAnchors(opts);
+        var report = await operations.VerifyAsync(new PadesVerifyOptions(pdf, false, trustAnchors));
+        return WriteVerifyReport(report, opts, stdout);
+    }
+
+    static async Task<int> PadesFieldsAsync(PadesOperations operations, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    {
+        var input = Require(opts, "input");
+        var pdf = await File.ReadAllBytesAsync(input);
+        var fields = await operations.ListEmptySignatureFieldsAsync(pdf);
+        stdout.WriteLine(JsonSerializer.Serialize(fields, new JsonSerializerOptions { WriteIndented = true }));
+        return 0;
+    }
+
+    static async Task<int> XadesAsync(string[] args, TextWriter stdout, TextWriter stderr)
+    {
+        if (args.Length == 0)
+        {
+            PrintHelp(stderr);
+            return 2;
+        }
+
+        var sub = args[0].ToLowerInvariant();
+        var rest = args.Skip(1).ToArray();
+        var opts = ParseOptions(rest);
+        var operations = new XadesOperations();
+
+        switch (sub)
+        {
+            case "sign":
+                return await XadesSignAsync(operations, rest, opts, stdout, stderr);
+            case "verify":
+                return await XadesVerifyAsync(operations, opts, stdout, stderr);
+            case "countersign":
+                return await XadesCounterSignAsync(operations, rest, opts, stdout, stderr);
+            default:
+                stderr.WriteLine(Strings.Cli_Error_UnknownCommand("xades " + sub));
+                PrintHelp(stderr);
+                return 2;
+        }
+    }
+
+    static async Task<int> XadesSignAsync(XadesOperations operations, string[] rawArgs, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    {
+        var input = Require(opts, "input");
+        var output = Require(opts, "output");
+        var packaging = ParsePackaging(opts);
+        var content = await File.ReadAllBytesAsync(input);
+        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var dataUri = opts.GetValueOrDefault("data-uri");
+        var signed = await operations.SignAsync(new XadesSignOptions(
+            Content: content,
+            Signer: credential.Signer,
+            Packaging: packaging,
+            Level: AdesLevel.BasicB,
+            Certificate: credential.Certificate,
+            DataUri: dataUri,
+            RemoteSigner: credential.RemoteSigner));
+        await File.WriteAllBytesAsync(output, signed.SignedXml);
+        stdout.WriteLine(output);
+        return 0;
+    }
+
+    static async Task<int> XadesVerifyAsync(XadesOperations operations, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    {
+        var input = Require(opts, "input");
+        var signedXml = await File.ReadAllBytesAsync(input);
+        var original = opts.TryGetValue("original", out var o) && o is not null ? await File.ReadAllBytesAsync(o) : null;
+        var trustAnchors = LoadTrustAnchors(opts);
+        var report = await operations.VerifyAsync(new XadesVerifyOptions(signedXml, original, false, trustAnchors));
+        return WriteVerifyReport(report, opts, stdout);
+    }
+
+    static async Task<int> XadesCounterSignAsync(XadesOperations operations, string[] rawArgs, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    {
+        var input = Require(opts, "input");
+        var output = Require(opts, "output");
+        var signedXml = await File.ReadAllBytesAsync(input);
+        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var signatureId = opts.GetValueOrDefault("signature-id");
+        var signerIndex = opts.TryGetValue("signer-index", out var si) && int.TryParse(si, out var i) ? i : 0;
+        var counterSigned = await operations.CounterSignAsync(new XadesCounterSignOptions(
+            SignedXml: signedXml,
+            Signer: credential.Signer,
+            SignatureId: signatureId,
+            SignerIndex: signerIndex,
+            Certificate: credential.Certificate,
+            RemoteSigner: credential.RemoteSigner));
+        await File.WriteAllBytesAsync(output, counterSigned);
+        stdout.WriteLine(output);
+        return 0;
+    }
+
+    static XadesPackaging ParsePackaging(Dictionary<string, string?> opts)
+    {
+        var value = opts.GetValueOrDefault("packaging") ?? "enveloped";
+        return value.ToLowerInvariant() switch
+        {
+            "enveloped" => XadesPackaging.Enveloped,
+            "enveloping" => XadesPackaging.Enveloping,
+            "detached" => XadesPackaging.Detached,
+            _ => throw new ArgumentException(Strings.Cli_Error_InvalidPackaging(value))
+        };
+    }
+
+    static PadesVisibleSignatureOptions? BuildVisibleSignature(Dictionary<string, string?> opts)
+    {
+        var hasRect = opts.ContainsKey("x") || opts.ContainsKey("y") || opts.ContainsKey("width") || opts.ContainsKey("height");
+        if (hasRect && (!opts.ContainsKey("x") || !opts.ContainsKey("y") || !opts.ContainsKey("width") || !opts.ContainsKey("height")))
+            throw new ArgumentException(Strings.Cli_Error_MissingVisibleRect);
+
+        PadesSignatureRect? rect = null;
+        if (hasRect)
+        {
+            var page = opts.TryGetValue("page", out var pv) && int.TryParse(pv, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pi) ? pi : 1;
+            rect = new PadesSignatureRect(
+                page,
+                float.Parse(Require(opts, "x"), CultureInfo.InvariantCulture),
+                float.Parse(Require(opts, "y"), CultureInfo.InvariantCulture),
+                float.Parse(Require(opts, "width"), CultureInfo.InvariantCulture),
+                float.Parse(Require(opts, "height"), CultureInfo.InvariantCulture));
+        }
+
+        var fieldName = opts.GetValueOrDefault("field-name");
+        var existingField = opts.GetValueOrDefault("existing-field");
+        var reason = opts.GetValueOrDefault("reason");
+        var location = opts.GetValueOrDefault("location");
+        byte[]? png = null;
+        byte[]? jpeg = null;
+        if (opts.TryGetValue("image", out var imagePath) && !string.IsNullOrWhiteSpace(imagePath))
+        {
+            var bytes = File.ReadAllBytes(imagePath);
+            if (imagePath.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || imagePath.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
+                jpeg = bytes;
+            else
+                png = bytes;
+        }
+
+        if (rect is null && fieldName is null && existingField is null && png is null && jpeg is null)
+            return null;
+
+        return new PadesVisibleSignatureOptions(
+            Placement: rect,
+            ExistingFieldName: existingField,
+            FieldName: fieldName,
+            Reason: reason,
+            Location: location,
+            ImagePng: png,
+            ImageJpeg: jpeg,
+            ShowDate: !opts.ContainsKey("no-date"));
+    }
+
+    sealed record Credential(X509Certificate2? Certificate, Pkcs11SignerSpec? Signer, IRemoteSigner? RemoteSigner);
+
+    static async Task<Credential> ResolveCredentialAsync(string[] rawArgs, Dictionary<string, string?> opts)
+    {
+        var cert = LoadCertificate(opts);
+        var signer = BuildSigner(opts);
+        var hasPlugin = opts.TryGetValue("plugin", out var pluginId) && !string.IsNullOrWhiteSpace(pluginId);
+
+        if (hasPlugin && (cert is not null || signer is not null))
+            throw new ArgumentException(Strings.Cli_Error_TooManyCredentials);
+
+        if (!hasPlugin)
+            return new Credential(cert, signer, null);
+
+        var dir = opts.GetValueOrDefault("plugins-dir") ?? "plugins";
+        var plugin = PluginResolver(dir).FirstOrDefault(p => string.Equals(p.Id, pluginId, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException(Strings.Cli_Error_PluginNotFound(pluginId!));
+        var remote = await plugin.ConnectAsync(CollectPluginOptions(rawArgs), ConsolePromptHandler);
+        return new Credential(null, null, remote);
+    }
+
+    static Dictionary<string, string?> CollectPluginOptions(string[] args)
+    {
+        var dict = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (!string.Equals(args[i], "--plugin-opt", StringComparison.OrdinalIgnoreCase)) continue;
+            if (i + 1 >= args.Length) break;
+            var kv = args[i + 1];
+            var eq = kv.IndexOf('=');
+            if (eq > 0) dict[kv[..eq]] = kv[(eq + 1)..];
+            i++;
+        }
+        return dict;
+    }
+
+    static async ValueTask<string?> ConsolePromptHandler(PluginPromptRequest request, CancellationToken cancellationToken)
+    {
+        Console.Out.Write($"{request.Title}: {request.Message} ");
+        if (!request.IsSecret || Console.IsInputRedirected)
+            return Console.In.ReadLine();
+
+        var value = new System.Text.StringBuilder();
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Enter) break;
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (value.Length > 0) value.Length--;
+                continue;
+            }
+            value.Append(key.KeyChar);
+        }
+        Console.Out.WriteLine();
+        return value.ToString();
     }
 
     static X509Certificate2? LoadCertificate(Dictionary<string, string?> opts)
@@ -195,6 +505,11 @@ public static class Program
             var arg = args[i];
             if (!arg.StartsWith("--", StringComparison.Ordinal)) continue;
             var key = arg[2..];
+            if (key.Equals("plugin-opt", StringComparison.OrdinalIgnoreCase))
+            {
+                i++;
+                continue;
+            }
             if (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
             {
                 dict[key] = args[i + 1];
@@ -217,5 +532,12 @@ public static class Program
         w.WriteLine(Strings.Cli_Help_Extract);
         w.WriteLine(Strings.Cli_Help_Countersign);
         w.WriteLine(Strings.Cli_Help_Tokens);
+        w.WriteLine(Strings.Cli_Help_Plugins);
+        w.WriteLine(Strings.Cli_Help_PadesSign);
+        w.WriteLine(Strings.Cli_Help_PadesVerify);
+        w.WriteLine(Strings.Cli_Help_PadesFields);
+        w.WriteLine(Strings.Cli_Help_XadesSign);
+        w.WriteLine(Strings.Cli_Help_XadesVerify);
+        w.WriteLine(Strings.Cli_Help_XadesCountersign);
     }
 }
