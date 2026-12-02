@@ -34,6 +34,17 @@ public sealed class CadesOperations : ICadesOperations
             return ToResult(signed, options.ContentType);
         }
 
+        if (options.RemoteSigner is { } remote)
+        {
+            var adapter = new RemoteSignerAdapter(remote);
+            var remoteSigned = await CadesSigner.Document(options.Content)
+                .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
+                .WithContentType(contentType)
+                .WithLevel(profile)
+                .SignWithDetailsAsync(cancellationToken);
+            return ToResult(remoteSigned, options.ContentType);
+        }
+
         using var token = Pkcs11Signer.Open(new Pkcs11SignerOptions
         {
             LibraryPath = options.Signer!.LibraryPath,
@@ -108,6 +119,15 @@ public sealed class CadesOperations : ICadesOperations
         {
             return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
                 .WithCertificate(certificate)
+                .WithLevel(AdesBaselineProfile.Basic())
+                .SignAsync(cancellationToken);
+        }
+
+        if (options.RemoteSigner is { } remote)
+        {
+            var adapter = new RemoteSignerAdapter(remote);
+            return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
+                .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
                 .WithLevel(AdesBaselineProfile.Basic())
                 .SignAsync(cancellationToken);
         }

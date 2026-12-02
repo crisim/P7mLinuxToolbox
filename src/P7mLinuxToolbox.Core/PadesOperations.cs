@@ -35,6 +35,15 @@ public sealed class PadesOperations : IPadesOperations
             return ToResult(signed);
         }
 
+        if (options.RemoteSigner is { } remote)
+        {
+            var adapter = new RemoteSignerAdapter(remote);
+            var remoteSigned = await builder
+                .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
+                .SignWithDetailsAsync(cancellationToken);
+            return ToResult(remoteSigned);
+        }
+
         using var token = Pkcs11Signer.Open(ToPkcs11Options(options.Signer!));
         var tokenSigned = await builder
             .WithExternalSigner(token.Certificate, token, token.Chain)

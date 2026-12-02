@@ -11,13 +11,20 @@ public sealed record XadesCounterSignOptions(
     Pkcs11SignerSpec? Signer = null,
     string? SignatureId = null,
     int SignerIndex = 0,
-    X509Certificate2? Certificate = null)
+    X509Certificate2? Certificate = null,
+    IRemoteSigner? RemoteSigner = null)
 {
     public byte[] SignedXml { get; } = SignedXml is { Length: > 0 }
         ? SignedXml
         : throw new ArgumentException("The signed XML cannot be empty.", nameof(SignedXml));
 
-    public Pkcs11SignerSpec? Signer { get; } = Signer is null && Certificate is null
-        ? throw new ArgumentException("A PKCS#11 signer or an in-memory certificate is required.")
-        : Signer;
+    public Pkcs11SignerSpec? Signer { get; } = RequireSingleCredential(Signer, Certificate, RemoteSigner);
+
+    private static Pkcs11SignerSpec? RequireSingleCredential(Pkcs11SignerSpec? signer, X509Certificate2? certificate, IRemoteSigner? remote)
+    {
+        var count = (signer is not null ? 1 : 0) + (certificate is not null ? 1 : 0) + (remote is not null ? 1 : 0);
+        if (count != 1)
+            throw new ArgumentException("A PKCS#11 signer, an in-memory certificate, or a remote signer is required.");
+        return signer;
+    }
 }

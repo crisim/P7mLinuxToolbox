@@ -36,6 +36,19 @@ public sealed class XadesOperations : IXadesOperations
             return ToResult(signed);
         }
 
+        if (options.RemoteSigner is { } remote)
+        {
+            var adapter = new RemoteSignerAdapter(remote);
+            var remoteBuilder = XadesSigner.Document(options.Content)
+                .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
+                .WithForm(form)
+                .WithLevel(profile);
+            if (options.Packaging == Abstractions.XadesPackaging.Detached)
+                remoteBuilder = remoteBuilder.WithDataUri(options.DataUri ?? "document.bin");
+            var remoteSigned = await remoteBuilder.SignWithDetailsAsync(cancellationToken);
+            return ToResult(remoteSigned);
+        }
+
         using var token = Pkcs11Signer.Open(ToPkcs11Options(options.Signer!));
         var tokenBuilder = XadesSigner.Document(options.Content)
             .WithExternalSigner(token.Certificate, token, token.Chain)
@@ -91,6 +104,16 @@ public sealed class XadesOperations : IXadesOperations
                 .WithLevel(AdesBaselineProfile.Basic())
                 .SignWithDetailsAsync(cancellationToken);
             return signed.SignedArtifact;
+        }
+
+        if (options.RemoteSigner is { } remote)
+        {
+            var adapter = new RemoteSignerAdapter(remote);
+            var remoteSigned = await XadesSigner.CounterSign(options.SignedXml, signatureId)
+                .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
+                .WithLevel(AdesBaselineProfile.Basic())
+                .SignWithDetailsAsync(cancellationToken);
+            return remoteSigned.SignedArtifact;
         }
 
         using var token = Pkcs11Signer.Open(ToPkcs11Options(options.Signer!));

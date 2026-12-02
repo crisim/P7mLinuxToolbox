@@ -107,6 +107,13 @@ Foundation (solution, projects, models)
 - Verify: CLI end-to-end tests.
 - Files: ~4. Scope: M.
 
+**Task 16 — External signature plugin host (ArubaSign first candidate, external repo)**
+- Host-only contracts in Core: `ISignaturePlugin`, `IRemoteSigner`, `RemoteSignRequest`, `PluginPromptHandler` (OTP/login), `ISignaturePluginViewProvider` (plugin-owned GUI), `PluginLoader`, `RemoteSignerAdapter`; accept `IRemoteSigner` in CAdES/PAdES/XAdES sign/countersign options.
+- No provider code in this repo; ArubaSign plugin lives in its own repository and consumes the host contract over HTTPS.
+- Acceptance: fake in-memory plugin signs all three formats; OTP-via-prompt flow covered by tests.
+- Verify: `PluginSystemTests`, `PluginOtpTests`.
+- Files: ~8. Scope: M.
+
 **Phase 2 Checkpoint**: all three formats in B-B, sign/verify/countersign working.
 
 ### Phase 3 ? Avalonia GUI
