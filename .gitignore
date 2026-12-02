@@ -41,6 +41,8 @@ appsettings.*.local.json
 *.p12
 *.pem
 *.key
+*.p8
+*.der
 *.pin
 *.secret
 *.snk
