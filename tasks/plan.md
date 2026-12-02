@@ -112,7 +112,7 @@ Foundation (solution, projects, models)
 - No provider code in this repo; ArubaSign plugin lives in its own repository and consumes the host contract over HTTPS.
 - Acceptance: fake in-memory plugin signs all three formats; OTP-via-prompt flow covered by tests.
 - Verify: `PluginSystemTests`, `PluginOtpTests`.
-- Files: ~8. Scope: M.
+- Files: ~8 (+ `templates/plugin/` skeleton). Scope: M.
 
 **Phase 2 Checkpoint**: all three formats in B-B, sign/verify/countersign working.
 

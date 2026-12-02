@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Product>P7mLinuxToolbox Plugin Template</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reference the host contracts. When you move this template to its own
+         repository, replace with a ProjectReference to a checked-out Core or,
+         once published, a PackageReference to the P7mLinuxToolbox.Core NuGet. -->
+    <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" />
+  </ItemGroup>
+
+</Project>

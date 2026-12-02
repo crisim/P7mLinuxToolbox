@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cristian Antonioli (crisim)
+
+// Optional plugin-owned GUI. Implement ONLY if your plugin needs its own login/config view
+// (the host GUI discovers this via PluginLoader and embeds the returned view).
+// Core stays UI-framework free, so this file is commented out on purpose: to use it,
+// add an Avalonia reference in your plugin repository and return a real Control.
+// See the host contract: P7mLinuxToolbox.Core.Abstractions.ISignaturePluginViewProvider.
+
+/*
+using P7mLinuxToolbox.Core.Abstractions;
+
+namespace P7mLinuxToolbox.Plugin.Template;
+
+public sealed class TemplatePluginViewProvider : ISignaturePluginViewProvider
+{
+    public string PluginId => "template-remote";
+
+    public object CreateConfigurationView()
+    {
+        // TODO: return your Avalonia Control, e.g. new TemplateLoginView().
+        throw new NotImplementedException("Return your Avalonia login/configuration view here.");
+    }
+}
+*/

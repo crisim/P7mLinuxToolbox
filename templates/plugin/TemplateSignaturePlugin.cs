@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cristian Antonioli (crisim)
+
+// Template for an external signature plugin (e.g., ArubaSign via HTTPS).
+// Copy this folder to a NEW repository, rename the classes/ids, and implement
+// the HTTPS calls to your provider. Nothing provider-specific lives in the host.
+
+using System.Security.Cryptography.X509Certificates;
+using P7mLinuxToolbox.Core.Abstractions;
+
+namespace P7mLinuxToolbox.Plugin.Template;
+
+/// <summary>Template plugin entry point. Discovered by <c>PluginLoader</c> via the parameterless constructor.</summary>
+public sealed class TemplateSignaturePlugin : ISignaturePlugin
+{
+    public string Id => "template-remote";
+
+    public string DisplayName => "Template Remote Plugin";
+
+    public string Description => "Template HTTPS remote signer (replace with your provider, e.g., ArubaSign).";
+
+    public async ValueTask<IRemoteSigner> ConnectAsync(
+        IReadOnlyDictionary<string, string?> options,
+        PluginPromptHandler? prompt = null,
+        CancellationToken cancellationToken = default)
+    {
+        // 1. Read static options (endpoint, credential id). Never log secrets.
+        options.TryGetValue("base-url", out var baseUrl);
+        options.TryGetValue("credential-id", out var credentialId);
+        if (string.IsNullOrWhiteSpace(baseUrl))
+            throw new ArgumentException("Missing required plugin option 'base-url'.", nameof(options));
+
+        // 2. Interactive login/OTP (Aruba-style): ask the host, which prompts via CLI/GUI.
+        //    Keep the SAD/session token inside the signer, never in logs.
+        string? otp = null;
+        if (prompt is not null)
+        {
+            otp = await prompt(
+                new PluginPromptRequest(
+                    "One-time code",
+                    "Enter the OTP sent to your device",
+                    IsSecret: false,
+                    Placeholder: "123456"),
+                cancellationToken);
+        }
+
+        if (string.IsNullOrWhiteSpace(otp))
+            throw new InvalidOperationException("OTP is required to complete remote login.");
+
+        // 3. TODO: call your provider here (e.g., Aruba CSC: credentials/authorize),
+        //    fetch the signing certificate + chain, and keep the session for SignAsync.
+        //    The stub below generates a throwaway local key so the template compiles
+        //    and the host tests pass. Replace it with the downloaded certificate.
+        var certificate = DownloadCertificateStub(baseUrl, credentialId);
+        return new TemplateRemoteSigner(certificate, baseUrl, credentialId);
+    }
+
+    private static X509Certificate2 DownloadCertificateStub(string? baseUrl, string? credentialId)
+    {
+        _ = baseUrl;
+        _ = credentialId;
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var req = new CertificateRequest(
+            "CN=Template Remote (replace me)",
+            rsa,
+            System.Security.Cryptography.HashAlgorithmName.SHA256,
+            System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+    }
+}
