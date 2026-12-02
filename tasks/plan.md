@@ -90,6 +90,7 @@ Fondazione (soluzione, progetti, modelli)
 
 **Task 8 — PAdES B-B**
 - `PadesOperations`: firma PDF con `PadesSigner`, verifica con `PdfSignatureValidator`, firme multiple per la controfirma.
+- Supportare firme visibili/invisibili: campi firma (pagina, posizione, dimensione, testo/immagine) da definire con l'utente.
 - Acceptance: PDF firmato valido; aggiunta di una seconda firma senza invalidare la prima.
 - Verify: test `PadesBasicTests`.
 - Files: ~4. Scope: M.
@@ -112,7 +113,8 @@ Fondazione (soluzione, progetti, modelli)
 
 **Task 11 — Shell GUI e selezione file/token**
 - Finestra Avalonia con picker file, campo libreria PKCS#11, PIN mascherato, scelta formato.
-- Acceptance: avvio su Windows e Linux; selezione file funzionante.
+- Per PAdES: viewer PDF integrato e UI per piazzare campi firma visibili (pagina/coordinate/dimensione).
+- Acceptance: avvio su Windows e Linux; selezione file funzionante; preview PDF con selezione campo firma.
 - Verify: `dotnet run --project src/P7mLinuxToolbox.Gui`.
 - Files: ~5. Scope: M.
 

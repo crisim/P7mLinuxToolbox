@@ -45,7 +45,7 @@ Legenda: `[ ]` da fare · `[x]` completato · ogni task rimanda a `tasks/plan.md
 
 ## Fase 2 — PAdES e XAdES B-B
 
-- [ ] **Task 8** — PAdES B-B (firma, verifica, firme multiple)
+- [ ] **Task 8** — PAdES B-B (firma, verifica, firme multiple, campi firma visibili/invisibili)
 - [ ] **Task 9** — XAdES B-B (firma, verifica, controfirma)
 - [ ] **Task 10** — Estensione CLI ai nuovi formati
 
@@ -54,7 +54,7 @@ Legenda: `[ ]` da fare · `[x]` completato · ogni task rimanda a `tasks/plan.md
 
 ## Fase 3 — GUI Avalonia
 
-- [ ] **Task 11** — Shell GUI, picker file/token, PIN mascherato
+- [ ] **Task 11** — Shell GUI, picker file/token, PIN mascherato, viewer PDF + posizionamento campi firma
 - [ ] **Task 12** — Azioni Firma/Verifica/Estrazione/Controfirma + report
 - [ ] **Task 13** — README e packaging Linux
 

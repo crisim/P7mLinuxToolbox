@@ -15,7 +15,7 @@ Risultato atteso: una libreria riutilizzabile + una CLI + una GUI Avalonia, con 
 3. Motore per CAdES/XAdES/PAdES: **SimpleSign 0.19.0** (MIT, net8/net10, ETSI EN 319 122/132/142).
 4. Accesso al token: pacchetto **`SimpleSign.Signers.Pkcs11`** (usa il driver PKCS#11 del vendor; niente Pkcs11Interop, scelta confermata).
 5. BouncyCastle.Cryptography resta come **layer di interoperabilità** per lettura/estrazione di `.p7m` legacy e ispezione CMS grezza (l'idea iniziale resta utile, ma non implementiamo da zero gli standard ETSI).
-6. GUI: **Avalonia 12.x** (Windows + Linux + macOS).
+6. GUI: **Avalonia 12.x** (Windows + Linux + macOS). PAdES richiede visualizzazione PDF e posizionamento campi firma visibili.
 7. Primo incremento: solo **CAdES B-B / P7M** (firma, verifica, estrazione, controfirma). Timestamp/LTV (B-T/B-LT/B-LTA) sono una fase successiva.
 8. In assenza di TSA configurato, le firme sono **B-B** (nessun timestamp): scelta conservativa e testabile offline.
 9. La controfirma PAdES è modellata come **firme successive nello stesso PDF** (semantica usuale del formato), non come attributo CMS `counterSignature`.
@@ -29,6 +29,7 @@ Risultato atteso: una libreria riutilizzabile + una CLI + una GUI Avalonia, con 
 | Token | `SimpleSign.Signers.Pkcs11` 0.19.0 | `IExternalSigner` pronto, cross-platform, no dipendenze native extra |
 | Interop P7M | `BouncyCastle.Cryptography` 2.7.0 | Estrazione contenuto e ispezione CMS legacy |
 | GUI | Avalonia 12.2.x + Avalonia.Desktop + Themes.Fluent | Target Linux reale |
+| PDF viewer (PAdES) | Da scegliere: WebView2+PDF.js o viewer nativo Avalonia | Necessario per visualizzare PDF e piazzare campi firma visibili |
 | Test | xUnit + Microsoft.NET.Test.Sdk | Standard .NET |
 | Dipendenze Linux runtime | `opensc`, `pcscd`, `libpcsclite1`, driver del token | Servono per PKCS#11 su Linux |
 
@@ -124,3 +125,4 @@ await File.WriteAllBytesAsync("documento.pdf.p7m", result.Signature);
 - Quali CA/ancore di fiducia considerare affidabili (system roots, bundle aziendale, eIDAS LOTL?).
 - Modelli di token da certificare (OpenSC, SafeNet, YubiKey, HSM).
 - Lingua GUI: italiano, inglese o bilingual.
+- PAdES: quali campi firma visibili servono (testo, grafica, immagine, posizione/pagina)? Serve preview PDF integrata in GUI con selezione area firma?
