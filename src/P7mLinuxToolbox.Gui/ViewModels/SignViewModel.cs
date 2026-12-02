@@ -37,7 +37,7 @@ public sealed class SignViewModel : ViewModelBase
         Strings = strings;
         _config = config;
         _preview = preview ?? new DocnetPdfPreviewService();
-        Formats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
+        AvailableFormats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
         Boxes = [];
         AvailableFields = [];
         PadStrokes = [];
@@ -51,7 +51,7 @@ public sealed class SignViewModel : ViewModelBase
 
     public UiStrings Strings { get; }
 
-    public IReadOnlyList<DocumentFormat> Formats { get; }
+    public IReadOnlyList<DocumentFormat> AvailableFormats { get; private set; }
 
     public ObservableCollection<SignatureBox> Boxes { get; }
 
@@ -103,6 +103,15 @@ public sealed class SignViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(content);
         InputPath = displayPath;
+        AvailableFormats = DetectFormat(content, displayPath) switch
+        {
+            DocumentFormat.Pades => [DocumentFormat.Pades, DocumentFormat.Cades],
+            DocumentFormat.Xades => [DocumentFormat.Xades, DocumentFormat.Cades],
+            _ => [DocumentFormat.Cades]
+        };
+        Raise(nameof(AvailableFormats));
+        if (!AvailableFormats.Contains(SelectedFormat))
+            SelectedFormat = AvailableFormats[0];
         _loadedPdf = SelectedFormat == DocumentFormat.Pades && IsPdf(content) ? content : null;
         Boxes.Clear();
         SelectedField = null;

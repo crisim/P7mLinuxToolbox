@@ -17,7 +17,11 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         // Default UI language is English regardless of OS locale; the shell language selector can change it later.
-        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en");
+        var english = System.Globalization.CultureInfo.GetCultureInfo("en");
+        System.Globalization.CultureInfo.CurrentCulture = english;
+        System.Globalization.CultureInfo.CurrentUICulture = english;
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = english;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = english;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow();

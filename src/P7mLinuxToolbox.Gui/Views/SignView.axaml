@@ -13,7 +13,7 @@
         <TextBox Text="{Binding InputPath}" IsReadOnly="True" />
         <Button Content="{Binding Strings.Browse}" x:Name="BrowseButton" />
         <TextBlock Text="{Binding Strings.FormatLabel}" />
-        <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
+        <ComboBox ItemsSource="{Binding AvailableFormats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
         <TextBlock Text="{Binding Strings.LibraryLabel}" />
         <TextBox Text="{Binding LibraryPath}" />
         <TextBlock Text="{Binding Strings.PinLabel}" />

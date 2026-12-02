@@ -124,6 +124,35 @@ public sealed class GuiViewModelTests
         Assert.Single(vm.Boxes);
     }
 
+    [Theory]
+    [InlineData("%PDF-1.4 test", "scan.pdf", DocumentFormat.Pades, DocumentFormat.Cades)]
+    [InlineData("<root/>", "data.xml", DocumentFormat.Xades, DocumentFormat.Cades)]
+    [InlineData("hello world", "data.bin", DocumentFormat.Cades)]
+    public async Task LoadDocument_limits_formats_to_detected_type(string text, string name, params DocumentFormat[] expected)
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+
+        await vm.LoadDocumentAsync(Encoding.ASCII.GetBytes(text), name);
+
+        Assert.Equal(expected, vm.AvailableFormats);
+    }
+
+    [Fact]
+    public async Task LoadDocument_coerces_incompatible_selected_format()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService())
+        {
+            SelectedFormat = DocumentFormat.Xades
+        };
+
+        await vm.LoadDocumentAsync(MakeMinimalPdf(), "scan.pdf");
+
+        Assert.Equal(DocumentFormat.Pades, vm.SelectedFormat);
+        Assert.DoesNotContain(DocumentFormat.Xades, vm.AvailableFormats);
+    }
+
     [Fact]
     public void Sign_pad_strokes_and_box_selection_work()
     {
