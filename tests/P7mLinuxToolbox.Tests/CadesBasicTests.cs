@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cristian Antonioli (crisim)
+
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using P7mLinuxToolbox.Core;

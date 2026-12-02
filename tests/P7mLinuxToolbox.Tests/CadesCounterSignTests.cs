@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cristian Antonioli (crisim)
+
 using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
 

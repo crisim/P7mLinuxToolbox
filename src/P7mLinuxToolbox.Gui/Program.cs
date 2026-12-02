@@ -1,4 +1,7 @@
-﻿using Avalonia;
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cristian Antonioli (crisim)
+
+using Avalonia;
 using System;
 
 namespace P7mLinuxToolbox.Gui;

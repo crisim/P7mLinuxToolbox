@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/P7mLinuxToolbox.Cli/P7mLinuxToolbox.Cli.csproj" />

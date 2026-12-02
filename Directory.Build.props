@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
 <Project>
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
@@ -5,6 +7,9 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Product>P7mLinuxToolbox</Product>
+    <Authors>Cristian Antonioli (crisim)</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/crisim/P7mLinuxToolbox</RepositoryUrl>
     <Company>P7mLinuxToolbox</Company>
     <Copyright>Copyright © P7mLinuxToolbox contributors</Copyright>
   </PropertyGroup>

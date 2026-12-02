@@ -106,3 +106,7 @@ dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 - Private keys never leave the PKCS#11 device; signing goes through `SimpleSign.Signers.Pkcs11`.
 - Do not commit PINs, private keys, or token config. `.gitignore` excludes common secret/key patterns.
 - Current implemented scope: CAdES B-B sign/verify (Task 3) + PKCS#11 token plumbing/tests gated by env (Task 5). Extraction/countersign/CLI/GUI follow plan tasks.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
