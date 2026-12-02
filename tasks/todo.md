@@ -26,10 +26,10 @@ Legenda: `[ ]` da fare · `[x]` completato · ogni task rimanda a `tasks/plan.md
   - Acceptance: byte-identico all'originale; errore chiaro se detached
   - Verify: `CadesExtractionTests`
   - Files: `P7mContentExtractor.cs`, test
-- [ ] **Task 5** — Firma con token PKCS#11 (SoftHSM2 opzionale)
+- [x] **Task 5** — Firma con token PKCS#11 (SoftHSM2 opzionale)
   - Acceptance: firma via `Pkcs11Signer` se `P7M_PKCS11_LIBRARY` è impostato
   - Verify: `dotnet test --filter Category=Token`
-  - Files: `Pkcs11TokenFactory.cs`, test
+  - Files: `Pkcs11TokenProvider.cs`, `Pkcs11TokenTests.cs`, `README.md`
 - [ ] **Task 6** — Controfirma CAdES
   - Acceptance: controfirma presente nel report SimpleSign
   - Verify: `CadesCounterSignTests`

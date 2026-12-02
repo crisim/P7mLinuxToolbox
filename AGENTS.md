@@ -28,7 +28,7 @@
 - I nomi e l'esempio in `docs/spec.md`/`tasks/plan.md` sono indicativi e in parte non compilabili. Il contratto vero è `src/P7mLinuxToolbox.Core/Abstractions/`: `CadesSignOptions(Content, Signer?, ContentType, Level, Certificate?)`, `CadesVerifyOptions(Signature, OriginalContent?, TrustSystemRoots, TrustAnchors?)`, `CadesSignResult(Signature, ContentType, AchievedLevel, HasSignatureTimestamp)`, `SignerValidationResult`.
 
 ## Test e segreti
-- I test token pianificati usano trait `Category=Token` e variabile `P7M_PKCS11_LIBRARY`; senza la variabile vanno saltati, non falliti.
+- I test token usano `[Trait("Category","Token")]` e variabili `P7M_PKCS11_LIBRARY` + `P7M_PKCS11_PIN`; senza variabili passano con messaggio esplicito (no fail).
 - PIN e chiavi private mai in log, test o commit. `.gitignore` esclude `*.pem`, `*.pfx`, `*.key`, `*.pin`, `samples/`.
 - Non esistono ancora CI, lockfile o README: la verifica è locale build+test.
 

@@ -67,9 +67,9 @@ Fondazione (soluzione, progetti, modelli)
 - Files: ~3. Scope: S.
 
 **Task 5 — Firma con token PKCS#11**
-- `Pkcs11TokenFactory` usando `Pkcs11Signer.Open` e `WithExternalSigner`; listing slot/certificati.
-- Acceptance: se `P7M_PKCS11_LIBRARY` è impostato firma via SoftHSM2; altrimenti test saltato.
-- Verify: `dotnet test --filter Category=Token` (con SoftHSM2) o skip controllato.
+- `Pkcs11TokenProvider` usando `Pkcs11Signer.ListTokens`; firma via `CadesOperations` + `Pkcs11SignerSpec`.
+- Acceptance: se `P7M_PKCS11_LIBRARY`/`PIN` sono impostati firma via SoftHSM2; altrimenti test passa con messaggio esplicito.
+- Verify: `dotnet test --filter Category=Token` (con SoftHSM2) o guard controllato.
 - Files: ~4. Scope: M.
 
 **Task 6 — Controfirma CAdES**

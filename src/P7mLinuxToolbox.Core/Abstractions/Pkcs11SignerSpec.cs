@@ -8,11 +8,13 @@ namespace P7mLinuxToolbox.Core.Abstractions;
 /// <param name="Pin">User PIN for the token.</param>
 /// <param name="CertificateLabel">Optional label used to select the certificate on the token.</param>
 /// <param name="SlotId">Optional slot id; when null the first available token is used.</param>
+/// <param name="KeyId">Optional private key CKA_ID bytes as hex; useful when multiple keys share a label.</param>
 public sealed record Pkcs11SignerSpec(
     string LibraryPath,
     string Pin,
     string? CertificateLabel = null,
-    ulong? SlotId = null)
+    ulong? SlotId = null,
+    string? KeyId = null)
 {
     public string LibraryPath { get; } = !string.IsNullOrWhiteSpace(LibraryPath)
         ? LibraryPath
