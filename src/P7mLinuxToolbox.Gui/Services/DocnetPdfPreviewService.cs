@@ -39,6 +39,23 @@ public sealed class DocnetPdfPreviewService : IPdfPreviewService
         var bytes = page.GetImage(RenderFlags.RenderAnnotations);
         if (bytes.Length != width * height * 4)
             throw new InvalidOperationException($"Unexpected PDFium image size {bytes.Length} for {width}x{height}.");
+        FlattenOnWhite(bytes);
         return new PdfBitmap(width, height, bytes, scaleFactor);
+    }
+
+    /// <summary>Composites PDFium's straight-alpha BGRA output onto white, so pages without a painted background look like paper.</summary>
+    private static void FlattenOnWhite(byte[] bgra)
+    {
+        for (var i = 0; i < bgra.Length; i += 4)
+        {
+            var alpha = bgra[i + 3];
+            if (alpha == 255)
+                continue;
+            var inverse = 255 - alpha;
+            bgra[i] = (byte)((bgra[i] * alpha + 255 * inverse + 127) / 255);
+            bgra[i + 1] = (byte)((bgra[i + 1] * alpha + 255 * inverse + 127) / 255);
+            bgra[i + 2] = (byte)((bgra[i + 2] * alpha + 255 * inverse + 127) / 255);
+            bgra[i + 3] = 255;
+        }
     }
 }

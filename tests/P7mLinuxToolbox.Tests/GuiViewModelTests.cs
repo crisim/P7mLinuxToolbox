@@ -423,6 +423,19 @@ public sealed class GuiViewModelTests
     }
 
     [Fact]
+    public async Task Rendered_preview_flattens_transparent_page_onto_white()
+    {
+        using var _ = new UiCultureScope("en");
+        var svc = new DocnetPdfPreviewService();
+        var bmp = await svc.RenderPageAsync(MakeMinimalPdf(), 0, 2.0);
+
+        Assert.Equal(255, bmp.BgraBytes[0]);
+        Assert.Equal(255, bmp.BgraBytes[1]);
+        Assert.Equal(255, bmp.BgraBytes[2]);
+        Assert.Equal(255, bmp.BgraBytes[3]);
+    }
+
+    [Fact]
     public async Task Rendered_preview_shows_visible_signature_appearance()
     {
         using var _ = new UiCultureScope("en");
