@@ -9,7 +9,8 @@
         mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
         x:Class="P7mLinuxToolbox.Gui.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="{Binding Strings.AppTitle}" Width="1100" Height="700">
+        Title="{Binding Strings.AppTitle}" Width="1100" Height="700"
+        DragDrop.AllowDrop="True">
   <DockPanel>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
       <Button Content="{Binding Strings.Back}" Command="{Binding ShowHomeCommand}" IsVisible="{Binding CanGoBack}" />

@@ -36,10 +36,9 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainWindowViewModel shell)
             return;
-        var file = e.DataTransfer.Items
-            .OfType<IStorageItem>()
-            .OfType<IStorageFile>()
-            .FirstOrDefault();
+        // Note: DataTransfer.Items holds IDataTransferItem wrappers, not files;
+        // TryGetFiles() performs the correct extraction.
+        var file = e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault();
         string? path = null;
         try
         {

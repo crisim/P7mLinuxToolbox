@@ -20,6 +20,8 @@ public partial class SignView : UserControl
     private SignViewModel? _vm;
     private Avalonia.Point? _boxStart;
     private Border? _boxPreview;
+    private Avalonia.Point? _panPointerStart;
+    private Vector _panScrollStart;
     private PadStroke? _activeStroke;
     private Polyline? _activePolyline;
 
@@ -52,13 +54,13 @@ public partial class SignView : UserControl
         if (pin is not null)
             pin.TextChanged += (_, _) => _vm.Pin = pin.Text ?? string.Empty;
 
-        var openInner = this.FindControl<Button>("OpenInnerButton");
-        if (openInner is not null)
-            openInner.Click += async (_, _) => await OpenInnerFileAsync();
-
         var boxes = this.FindControl<ListBox>("BoxesList");
         if (boxes is not null)
             boxes.SelectionChanged += (_, _) => _vm.SelectBox(boxes.SelectedItem as SignatureBox);
+
+        var openInner = this.FindControl<Button>("OpenInnerButton");
+        if (openInner is not null)
+            openInner.Click += async (_, _) => await OpenInnerFileAsync();
 
         var canvas = this.FindControl<Canvas>("BoxCanvas");
         if (canvas is not null)
@@ -181,40 +183,69 @@ public partial class SignView : UserControl
 
     private void OnBoxPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_vm is null || !_vm.IsPlacingBox || _vm.PageImage is null)
+        if (_vm is null || _vm.PageImage is null)
             return;
         var canvas = (Canvas)sender!;
-        _boxStart = e.GetPosition(canvas);
-        e.Pointer.Capture(canvas);
-        _boxPreview = new Border
+        if (_vm.IsPlacingBox)
         {
-            BorderBrush = Brushes.Red,
-            BorderThickness = new Thickness(2),
-            [Canvas.LeftProperty] = _boxStart.Value.X,
-            [Canvas.TopProperty] = _boxStart.Value.Y,
-            Width = 0,
-            Height = 0
-        };
-        RedrawBoxes();
+            _boxStart = e.GetPosition(canvas);
+            e.Pointer.Capture(canvas);
+            _boxPreview = new Border
+            {
+                BorderBrush = Brushes.Red,
+                BorderThickness = new Thickness(2),
+                [Canvas.LeftProperty] = _boxStart.Value.X,
+                [Canvas.TopProperty] = _boxStart.Value.Y,
+                Width = 0,
+                Height = 0
+            };
+            RedrawBoxes();
+            e.Handled = true;
+            return;
+        }
+        if (_vm.SelectedField is not null)
+            return;
+        var scroller = this.FindControl<ScrollViewer>("PreviewScroll");
+        if (scroller is null)
+            return;
+        _panPointerStart = e.GetPosition(scroller);
+        _panScrollStart = scroller.Offset;
+        e.Pointer.Capture(canvas);
         e.Handled = true;
     }
 
     private void OnBoxPointerMoved(object? sender, PointerEventArgs e)
     {
+        var canvas = (Canvas)sender!;
+        if (_panPointerStart is not null)
+        {
+            var scroller = this.FindControl<ScrollViewer>("PreviewScroll");
+            if (scroller is not null)
+            {
+                var viewPos = e.GetPosition(scroller);
+                scroller.Offset = _panScrollStart - (viewPos - _panPointerStart.Value);
+            }
+            return;
+        }
         if (_boxStart is null || _boxPreview is null)
             return;
-        var canvas = (Canvas)sender!;
-        var pos = e.GetPosition(canvas);
-        var x = Math.Min(_boxStart.Value.X, pos.X);
-        var y = Math.Min(_boxStart.Value.Y, pos.Y);
+        var boxPos = e.GetPosition(canvas);
+        var x = Math.Min(_boxStart.Value.X, boxPos.X);
+        var y = Math.Min(_boxStart.Value.Y, boxPos.Y);
         _boxPreview.SetValue(Canvas.LeftProperty, x);
         _boxPreview.SetValue(Canvas.TopProperty, y);
-        _boxPreview.Width = Math.Abs(pos.X - _boxStart.Value.X);
-        _boxPreview.Height = Math.Abs(pos.Y - _boxStart.Value.Y);
+        _boxPreview.Width = Math.Abs(boxPos.X - _boxStart.Value.X);
+        _boxPreview.Height = Math.Abs(boxPos.Y - _boxStart.Value.Y);
     }
 
     private void OnBoxPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_panPointerStart is not null)
+        {
+            _panPointerStart = null;
+            e.Handled = true;
+            return;
+        }
         if (_vm is null || _boxStart is null)
             return;
         var canvas = (Canvas)sender!;

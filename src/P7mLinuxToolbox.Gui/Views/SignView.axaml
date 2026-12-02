@@ -5,7 +5,7 @@
              xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
              x:Class="P7mLinuxToolbox.Gui.Views.SignView"
              x:DataType="vm:SignViewModel">
-  <Grid ColumnDefinitions="260,*,300">
+  <Grid ColumnDefinitions="260,*,300" DragDrop.AllowDrop="True">
     <ScrollViewer Grid.Column="0">
       <StackPanel Spacing="8" Margin="8">
         <TextBlock Text="{Binding Strings.SignTitle}" FontWeight="Bold" />
@@ -37,7 +37,7 @@
         </TextBlock>
         <Button Content="›" Command="{Binding GoNextPageCommand}" />
       </StackPanel>
-      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+      <ScrollViewer x:Name="PreviewScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <Grid x:Name="PreviewGrid">
           <Image x:Name="PageImageView" Stretch="None" />
           <Canvas x:Name="BoxCanvas" Background="Transparent" />
@@ -49,7 +49,10 @@
         <TextBlock Text="{Binding Strings.PlacementTitle}" FontWeight="Bold" />
         <ToggleButton Content="{Binding Strings.DrawBox}" IsChecked="{Binding IsPlacingBox}" />
         <TextBlock Text="{Binding Strings.FieldsLabel}" />
-        <ComboBox ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding SelectedField}" HorizontalAlignment="Stretch" />
+        <Grid ColumnDefinitions="*,Auto">
+          <ComboBox Grid.Column="0" ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding SelectedField}" HorizontalAlignment="Stretch" />
+          <Button Grid.Column="1" Content="{Binding Strings.ClearSelection}" x:Name="ClearFieldButton" Margin="4,0,0,0" />
+        </Grid>
         <TextBlock Text="{Binding Strings.CoordsHint}" TextWrapping="Wrap" />
         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto">
           <TextBlock Grid.Row="0" Grid.Column="0" Text="X" />
