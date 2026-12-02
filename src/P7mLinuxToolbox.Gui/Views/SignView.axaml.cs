@@ -106,7 +106,7 @@ public partial class SignView : UserControl
         await using var stream = await file.OpenReadAsync();
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
-        await _vm.LoadDocumentAsync(ms.ToArray(), file.Path.LocalPath);
+        await _vm.LoadDocumentAutoAsync(ms.ToArray(), file.Path.LocalPath);
     }
 
     private void RenderPageImage()
