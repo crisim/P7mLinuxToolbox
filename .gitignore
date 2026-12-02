@@ -35,6 +35,7 @@ packages/
 # ===== Secrets and key material (never commit) =====
 .env
 .env.*
+!.env.example
 appsettings.*.local.json
 *.pfx
 *.p12
