@@ -32,6 +32,7 @@ public sealed class SignViewModel : ViewModelBase
     private double _manualHeight = 60;
     private byte[]? _freehandPng;
     private byte[]? _loadedPdf;
+    private bool _pdfSigned;
 
     public SignViewModel(UiStrings strings, ToolConfig config, IPdfPreviewService? preview = null)
     {
@@ -114,8 +115,8 @@ public sealed class SignViewModel : ViewModelBase
 
     public bool HasExtractedInnerFile => IsCountersign && InnerContent is { Length: > 0 };
 
-    /// <summary>Visible boxes/images only apply to PAdES; a CAdES envelope (never the .p7m countersign path) has no visual layer.</summary>
-    public bool CanPlaceVisibleSignature => SelectedFormat == DocumentFormat.Pades && !IsCountersign;
+    /// <summary>Visible boxes/images apply to PAdES, and to CAdES only while the PDF is still unsigned.</summary>
+    public bool CanPlaceVisibleSignature => SelectedFormat == DocumentFormat.Pades || (SelectedFormat == DocumentFormat.Cades && !_pdfSigned);
 
     public bool HasFreehandImage => FreehandPng is { Length: > 0 };
 
@@ -134,6 +135,7 @@ public sealed class SignViewModel : ViewModelBase
         }
 
         IsCountersign = false;
+        _pdfSigned = false;
         InnerContent = null;
         InnerFileName = null;
         Raise(nameof(HasExtractedInnerFile));
@@ -146,7 +148,10 @@ public sealed class SignViewModel : ViewModelBase
         Raise(nameof(AvailableFormats));
         if (!AvailableFormats.Contains(SelectedFormat))
             SelectedFormat = AvailableFormats[0];
-        _loadedPdf = SelectedFormat == DocumentFormat.Pades && IsPdf(content) ? content : null;
+        var isPdf = IsPdf(content);
+        _pdfSigned = isPdf && await HasPdfSignaturesAsync(content, cancellationToken);
+        Raise(nameof(CanPlaceVisibleSignature));
+        _loadedPdf = SelectedFormat == DocumentFormat.Pades && isPdf ? content : null;
         Boxes.Clear();
         SelectedField = null;
 
@@ -256,6 +261,8 @@ public sealed class SignViewModel : ViewModelBase
     private async Task LoadCountersignAsync(byte[] content, string displayPath, CancellationToken cancellationToken)
     {
         IsCountersign = true;
+        _pdfSigned = true;
+        Raise(nameof(CanPlaceVisibleSignature));
         AvailableFormats = [DocumentFormat.Cades];
         Raise(nameof(AvailableFormats));
         SelectedFormat = DocumentFormat.Cades;
@@ -289,6 +296,19 @@ public sealed class SignViewModel : ViewModelBase
         PageImage = null;
         StatusMessage = Strings.CounterSignNotice;
         Raise(nameof(HasDocument));
+    }
+
+    private async Task<bool> HasPdfSignaturesAsync(byte[] content, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _pades.CountSignaturesAsync(content, cancellationToken) > 0;
+        }
+        catch (Exception)
+        {
+            // Unparseable content cannot proceed to signing; leave placement enabled.
+            return false;
+        }
     }
 
     private static bool IsP7mEnvelope(string displayPath)

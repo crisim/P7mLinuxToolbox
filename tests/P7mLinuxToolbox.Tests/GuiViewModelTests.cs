@@ -259,19 +259,42 @@ public sealed class GuiViewModelTests
     }
 
     [Fact]
-    public async Task Visible_placement_only_in_pades_mode()
+    public async Task Visible_placement_allowed_for_cades_only_while_pdf_unsigned()
+    {
+        using var _ = new UiCultureScope("en");
+        using var cert = TestCertificates.CreateSelfSigned("P7mLinuxToolbox GUI Signed PDF");
+        var pades = new PadesOperations();
+        var unsigned = MakeMinimalPdf();
+        var signed = await pades.SignAsync(new PadesSignOptions(
+            PdfDocument: unsigned,
+            Certificate: cert));
+
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+
+        await vm.LoadDocumentAsync(unsigned, "scan.pdf");
+        vm.SelectedFormat = DocumentFormat.Cades;
+        Assert.True(vm.CanPlaceVisibleSignature);
+
+        await vm.LoadDocumentAsync(signed.SignedPdf, "scan-signed.pdf");
+        Assert.Contains(DocumentFormat.Cades, vm.AvailableFormats);
+        vm.SelectedFormat = DocumentFormat.Cades;
+        Assert.False(vm.CanPlaceVisibleSignature);
+
+        vm.SelectedFormat = DocumentFormat.Pades;
+        Assert.True(vm.CanPlaceVisibleSignature);
+    }
+
+    [Fact]
+    public async Task Unsigned_pdf_allows_placement_in_pades_and_cades()
     {
         using var _ = new UiCultureScope("en");
         var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
         await vm.LoadDocumentAsync(MakeMinimalPdf(), "scan.pdf");
         Assert.Equal([DocumentFormat.Pades, DocumentFormat.Cades], vm.AvailableFormats);
-        Assert.False(vm.CanPlaceVisibleSignature);
+        Assert.True(vm.CanPlaceVisibleSignature);
 
         vm.SelectedFormat = DocumentFormat.Pades;
         Assert.True(vm.CanPlaceVisibleSignature);
-
-        vm.SelectedFormat = DocumentFormat.Cades;
-        Assert.False(vm.CanPlaceVisibleSignature);
     }
 
     private sealed class UiCultureScope : IDisposable

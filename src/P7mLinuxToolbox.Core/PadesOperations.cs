@@ -78,6 +78,17 @@ public sealed class PadesOperations : IPadesOperations
         return new ValidationReport(signers);
     }
 
+    public async ValueTask<int> CountSignaturesAsync(byte[] pdfDocument, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pdfDocument);
+        if (pdfDocument.Length == 0)
+            throw new ArgumentException("The PDF document cannot be empty.", nameof(pdfDocument));
+
+        await using var stream = new MemoryStream(pdfDocument, writable: false);
+        var fields = await PdfStructureReader.ReadSignatureFieldsAsync(stream, NullLogger.Instance, cancellationToken);
+        return fields.Count;
+    }
+
     public async ValueTask<IReadOnlyList<string>> ListEmptySignatureFieldsAsync(byte[] pdfDocument, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pdfDocument);

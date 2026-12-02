@@ -14,4 +14,7 @@ public interface IPadesOperations
 
     /// <summary>Lists empty (unsigned) AcroForm signature field names in the PDF document.</summary>
     ValueTask<IReadOnlyList<string>> ListEmptySignatureFieldsAsync(byte[] pdfDocument, CancellationToken cancellationToken = default);
+
+    /// <summary>Counts embedded (signed) PAdES signatures in the PDF document.</summary>
+    ValueTask<int> CountSignaturesAsync(byte[] pdfDocument, CancellationToken cancellationToken = default);
 }
