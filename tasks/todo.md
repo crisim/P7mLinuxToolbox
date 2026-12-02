@@ -14,7 +14,7 @@ Legenda: `[ ]` da fare · `[x]` completato · ogni task rimanda a `tasks/plan.md
   - Files: `src/P7mLinuxToolbox.Core/Abstractions/*`, `tests/.../CoreContractsTests.cs`
 
 ### Checkpoint Fondazione
-- [ ] Build + test verdi; Core indipendente dalla GUI
+- [x] Build + test verdi; Core indipendente dalla GUI
 
 ## Fase 1 — CAdES/P7M B-B
 
