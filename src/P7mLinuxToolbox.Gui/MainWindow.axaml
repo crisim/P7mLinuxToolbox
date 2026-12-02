@@ -5,80 +5,36 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
+        xmlns:views="clr-namespace:P7mLinuxToolbox.Gui.Views"
         mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
         x:Class="P7mLinuxToolbox.Gui.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Strings.AppTitle}" Width="1100" Height="700">
   <DockPanel>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
+      <Button Content="{Binding Strings.Back}" Command="{Binding ShowHomeCommand}" IsVisible="{Binding CanGoBack}" />
       <TextBlock Text="{Binding Strings.AppTitle}" FontWeight="Bold" VerticalAlignment="Center" />
       <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="80" />
     </StackPanel>
     <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Margin="8,4" />
-    <Grid ColumnDefinitions="260,*,300">
-      <ScrollViewer Grid.Column="0">
-        <StackPanel Spacing="8" Margin="8">
-          <TextBlock Text="{Binding Strings.FileLabel}" FontWeight="Bold" />
-          <TextBox Text="{Binding InputPath}" IsReadOnly="True" />
-          <Button Content="{Binding Strings.Browse}" x:Name="BrowseButton" />
-          <TextBlock Text="{Binding Strings.FormatLabel}" FontWeight="Bold" />
-          <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
-          <TextBlock Text="{Binding Strings.LibraryLabel}" FontWeight="Bold" />
-          <TextBox Text="{Binding LibraryPath}" />
-          <Button Content="{Binding Strings.Browse}" x:Name="BrowseLibraryButton" />
-          <TextBlock Text="{Binding Strings.PinLabel}" FontWeight="Bold" />
-          <TextBox x:Name="PinBox" PasswordChar="•" />
-        </StackPanel>
-      </ScrollViewer>
-      <DockPanel Grid.Column="1">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
-          <TextBlock Text="{Binding Strings.PreviewTitle}" FontWeight="Bold" VerticalAlignment="Center" />
-          <Button Content="‹" Command="{Binding GoPreviousPageCommand}" />
-          <TextBlock VerticalAlignment="Center">
-            <TextBlock.Text>
-              <MultiBinding StringFormat="{}{0} {1}/{2}">
-                <Binding Path="Strings.PageLabel" />
-                <Binding Path="CurrentPage" />
-                <Binding Path="PageCount" />
-              </MultiBinding>
-            </TextBlock.Text>
-          </TextBlock>
-          <Button Content="›" Command="{Binding GoNextPageCommand}" />
-        </StackPanel>
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-          <Grid x:Name="PreviewGrid">
-            <Image x:Name="PageImageView" Stretch="None" />
-            <Canvas x:Name="BoxCanvas" Background="Transparent" />
-          </Grid>
-        </ScrollViewer>
-      </DockPanel>
-      <ScrollViewer Grid.Column="2">
-        <StackPanel Spacing="8" Margin="8">
-          <TextBlock Text="{Binding Strings.PlacementTitle}" FontWeight="Bold" />
-          <ToggleButton Content="{Binding Strings.DrawBox}" IsChecked="{Binding IsPlacingBox}" />
-          <TextBlock Text="{Binding Strings.FieldsLabel}" />
-          <ComboBox ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding SelectedField}" HorizontalAlignment="Stretch" />
-          <TextBlock Text="{Binding Strings.CoordsHint}" TextWrapping="Wrap" />
-          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="X" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding ManualX}" Minimum="0" Increment="1" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding ManualY}" Minimum="0" Increment="1" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="W" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ManualWidth}" Minimum="1" Increment="1" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="H" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ManualHeight}" Minimum="1" Increment="1" />
-          </Grid>
-          <Button Content="{Binding Strings.AddBox}" Command="{Binding AddManualBoxCommand}" />
-          <TextBlock Text="{Binding Strings.BoxesLabel}" FontWeight="Bold" />
-          <ListBox x:Name="BoxesList" ItemsSource="{Binding Boxes}" Height="120" />
-          <TextBlock Text="{Binding Strings.PadTitle}" FontWeight="Bold" TextWrapping="Wrap" />
-          <Border BorderBrush="Gray" BorderThickness="1">
-            <Canvas x:Name="PadCanvas" Height="160" Background="White" />
-          </Border>
-          <Button Content="{Binding Strings.ClearPad}" Command="{Binding ClearPadCommand}" />
-        </StackPanel>
-      </ScrollViewer>
-    </Grid>
+    <ContentControl Content="{Binding CurrentView}">
+      <ContentControl.DataTemplates>
+        <DataTemplate DataType="vm:HomeViewModel">
+          <views:HomeView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:SignViewModel">
+          <views:SignView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:VerifyViewModel">
+          <views:VerifyView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ExtractViewModel">
+          <views:ExtractView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ConfigViewModel">
+          <views:ConfigView />
+        </DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
   </DockPanel>
 </Window>

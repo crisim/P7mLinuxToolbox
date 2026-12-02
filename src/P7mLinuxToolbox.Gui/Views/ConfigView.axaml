@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
+             x:Class="P7mLinuxToolbox.Gui.Views.ConfigView"
+             x:DataType="vm:ConfigViewModel">
+  <StackPanel Spacing="8" Margin="16" MaxWidth="600">
+    <TextBlock Text="{Binding Strings.ConfigTitle}" FontWeight="Bold" FontSize="16" />
+    <TextBlock Text="{Binding Strings.LibraryLabel}" />
+    <TextBox Text="{Binding Config.LibraryPath}" />
+    <Button Content="{Binding Strings.Browse}" x:Name="BrowseLibraryButton" />
+    <TextBlock Text="{Binding Strings.PinLabel}" />
+    <TextBox x:Name="PinBox" PasswordChar="•" />
+    <TextBlock Text="{Binding Strings.LanguageLabel}" />
+    <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="200" />
+  </StackPanel>
+</UserControl>

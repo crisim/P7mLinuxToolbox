@@ -31,6 +31,16 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string PadTitle => Strings.Get("Gui_PadTitle");
     public string ClearPad => Strings.Get("Gui_ClearPad");
     public string StatusReady => Strings.Get("Gui_StatusReady");
+    public string Sign => Strings.Get("Gui_Sign");
+    public string Verify => Strings.Get("Gui_Verify");
+    public string Extract => Strings.Get("Gui_Extract");
+    public string Config => Strings.Get("Gui_Config");
+    public string Back => Strings.Get("Gui_Back");
+    public string HomeTitle => Strings.Get("Gui_HomeTitle");
+    public string SignTitle => Strings.Get("Gui_SignTitle");
+    public string VerifyTitle => Strings.Get("Gui_VerifyTitle");
+    public string ExtractTitle => Strings.Get("Gui_ExtractTitle");
+    public string ConfigTitle => Strings.Get("Gui_ConfigTitle");
 
     public void Refresh()
     {
@@ -40,7 +50,7 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(PreviewTitle),
             nameof(PageLabel), nameof(PlacementTitle), nameof(DrawBox), nameof(FieldsLabel),
             nameof(CoordsHint), nameof(AddBox), nameof(BoxesLabel), nameof(PadTitle),
-            nameof(ClearPad), nameof(StatusReady)
+            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }

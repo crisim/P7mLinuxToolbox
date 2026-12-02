@@ -40,6 +40,16 @@
   <data name="Gui_PadTitle" xml:space="preserve"><value>Firma a mano (mouse/tocco)</value></data>
   <data name="Gui_ClearPad" xml:space="preserve"><value>Cancella</value></data>
   <data name="Gui_StatusReady" xml:space="preserve"><value>Pronto</value></data>
+  <data name="Gui_Sign" xml:space="preserve"><value>Firma</value></data>
+  <data name="Gui_Verify" xml:space="preserve"><value>Verifica</value></data>
+  <data name="Gui_Extract" xml:space="preserve"><value>Estrai</value></data>
+  <data name="Gui_Config" xml:space="preserve"><value>Configurazione</value></data>
+  <data name="Gui_Back" xml:space="preserve"><value>Indietro</value></data>
+  <data name="Gui_HomeTitle" xml:space="preserve"><value>Cosa vuoi fare?</value></data>
+  <data name="Gui_SignTitle" xml:space="preserve"><value>Firma un documento</value></data>
+  <data name="Gui_VerifyTitle" xml:space="preserve"><value>Verifica una firma</value></data>
+  <data name="Gui_ExtractTitle" xml:space="preserve"><value>Estrai il documento originale</value></data>
+  <data name="Gui_ConfigTitle" xml:space="preserve"><value>Configurazione</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Comando sconosciuto '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Opzione obbligatoria mancante --{0}.</value></data>
 </root>

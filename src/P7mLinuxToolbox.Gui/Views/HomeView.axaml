@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
+             x:Class="P7mLinuxToolbox.Gui.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+  <StackPanel Spacing="16" Margin="32" MaxWidth="420"
+              VerticalAlignment="Center" HorizontalAlignment="Center">
+    <TextBlock Text="{Binding Strings.HomeTitle}" FontSize="20" FontWeight="Bold"
+               HorizontalAlignment="Center" TextWrapping="Wrap" />
+    <Button Content="{Binding Strings.Sign}" Command="{Binding ShowSignCommand}"
+            HorizontalAlignment="Stretch" Padding="0,16" FontSize="16" />
+    <Button Content="{Binding Strings.Verify}" Command="{Binding ShowVerifyCommand}"
+            HorizontalAlignment="Stretch" Padding="0,16" FontSize="16" />
+    <Button Content="{Binding Strings.Extract}" Command="{Binding ShowExtractCommand}"
+            HorizontalAlignment="Stretch" Padding="0,16" FontSize="16" />
+    <Button Content="{Binding Strings.Config}" Command="{Binding ShowConfigCommand}"
+            HorizontalAlignment="Stretch" Padding="0,16" FontSize="16" />
+  </StackPanel>
+</UserControl>
