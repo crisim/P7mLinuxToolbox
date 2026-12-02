@@ -22,6 +22,24 @@
   <data name="Cli_Error_TooManyCredentials" xml:space="preserve"><value>Use only one credential: --pfx, --library, or --plugin.</value></data>
   <data name="Cli_Error_InvalidPackaging" xml:space="preserve"><value>Invalid packaging '{0}'. Use enveloped, enveloping, or detached.</value></data>
   <data name="Cli_Error_MissingVisibleRect" xml:space="preserve"><value>Visible signature box requires --x, --y, --width, and --height together.</value></data>
+  <data name="Gui_AppTitle" xml:space="preserve"><value>P7mLinuxToolbox</value></data>
+  <data name="Gui_FileLabel" xml:space="preserve"><value>File</value></data>
+  <data name="Gui_Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Gui_FormatLabel" xml:space="preserve"><value>Format</value></data>
+  <data name="Gui_LibraryLabel" xml:space="preserve"><value>PKCS#11 library</value></data>
+  <data name="Gui_PinLabel" xml:space="preserve"><value>PIN</value></data>
+  <data name="Gui_LanguageLabel" xml:space="preserve"><value>Language</value></data>
+  <data name="Gui_PreviewTitle" xml:space="preserve"><value>PDF preview</value></data>
+  <data name="Gui_PageLabel" xml:space="preserve"><value>Page</value></data>
+  <data name="Gui_PlacementTitle" xml:space="preserve"><value>Signature placement</value></data>
+  <data name="Gui_DrawBox" xml:space="preserve"><value>Draw box</value></data>
+  <data name="Gui_FieldsLabel" xml:space="preserve"><value>Existing field</value></data>
+  <data name="Gui_CoordsHint" xml:space="preserve"><value>Coordinates (points): X, Y, width, height, page from the box or the fields below.</value></data>
+  <data name="Gui_AddBox" xml:space="preserve"><value>Add box</value></data>
+  <data name="Gui_BoxesLabel" xml:space="preserve"><value>Boxes</value></data>
+  <data name="Gui_PadTitle" xml:space="preserve"><value>Handwritten signature (mouse/touch)</value></data>
+  <data name="Gui_ClearPad" xml:space="preserve"><value>Clear</value></data>
+  <data name="Gui_StatusReady" xml:space="preserve"><value>Ready</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Unknown command '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Missing required option --{0}.</value></data>
 </root>

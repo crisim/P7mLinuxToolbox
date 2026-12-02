@@ -1,14 +1,252 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
+using P7mLinuxToolbox.Gui.ViewModels;
 
 namespace P7mLinuxToolbox.Gui;
 
 public partial class MainWindow : Window
 {
+    private readonly MainWindowViewModel _vm = new();
+    private Avalonia.Point? _boxStart;
+    private Border? _boxPreview;
+    private PadStroke? _activeStroke;
+    private Polyline? _activePolyline;
+
     public MainWindow()
     {
         InitializeComponent();
+        DataContext = _vm;
+        _vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.PageImage))
+                RenderPageImage();
+            if (e.PropertyName is nameof(MainWindowViewModel.Boxes)
+                or nameof(MainWindowViewModel.CurrentPage)
+                or nameof(MainWindowViewModel.PageImage))
+                RedrawBoxes();
+        };
+        _vm.Boxes.CollectionChanged += (_, _) => RedrawBoxes();
+
+        var browse = this.FindControl<Button>("BrowseButton");
+        if (browse is not null)
+            browse.Click += async (_, _) => await BrowseDocumentAsync();
+
+        var browseLib = this.FindControl<Button>("BrowseLibraryButton");
+        if (browseLib is not null)
+            browseLib.Click += async (_, _) => await BrowseLibraryAsync();
+
+        var pin = this.FindControl<TextBox>("PinBox");
+        if (pin is not null)
+            pin.TextChanged += (_, _) => _vm.Pin = pin.Text ?? string.Empty;
+
+        var boxes = this.FindControl<ListBox>("BoxesList");
+        if (boxes is not null)
+            boxes.SelectionChanged += (_, _) => _vm.SelectBox(boxes.SelectedItem as SignatureBox);
+
+        var canvas = this.FindControl<Canvas>("BoxCanvas");
+        if (canvas is not null)
+        {
+            canvas.PointerPressed += OnBoxPointerPressed;
+            canvas.PointerMoved += OnBoxPointerMoved;
+            canvas.PointerReleased += OnBoxPointerReleased;
+        }
+
+        var pad = this.FindControl<Canvas>("PadCanvas");
+        if (pad is not null)
+        {
+            pad.PointerPressed += OnPadPointerPressed;
+            pad.PointerMoved += OnPadPointerMoved;
+            pad.PointerReleased += async (_, _) => await ExportPadAsync();
+        }
+    }
+
+    private async Task BrowseDocumentAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = _vm.Strings["Gui_FileLabel"],
+            AllowMultiple = false
+        });
+        var file = files.Count > 0 ? files[0] : null;
+        if (file is null)
+            return;
+        await using var stream = await file.OpenReadAsync();
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        await _vm.LoadDocumentAsync(ms.ToArray(), file.Path.LocalPath);
+    }
+
+    private async Task BrowseLibraryAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = _vm.Strings["Gui_LibraryLabel"],
+            AllowMultiple = false
+        });
+        if (files.Count > 0)
+            _vm.LibraryPath = files[0].Path.LocalPath;
+    }
+
+    private void RenderPageImage()
+    {
+        var view = this.FindControl<Image>("PageImageView");
+        var canvas = this.FindControl<Canvas>("BoxCanvas");
+        if (view is null || canvas is null)
+            return;
+        var bitmap = _vm.PageImage;
+        if (bitmap is null)
+        {
+            view.Source = null;
+            return;
+        }
+        var wb = new WriteableBitmap(
+            new PixelSize(bitmap.WidthPixels, bitmap.HeightPixels),
+            new Vector(96, 96),
+            PixelFormat.Bgra8888,
+            AlphaFormat.Unpremul);
+        using (var locked = wb.Lock())
+            Marshal.Copy(bitmap.BgraBytes, 0, locked.Address, bitmap.BgraBytes.Length);
+        view.Source = wb;
+        canvas.Width = bitmap.WidthPixels;
+        canvas.Height = bitmap.HeightPixels;
+    }
+
+    private void RedrawBoxes()
+    {
+        var canvas = this.FindControl<Canvas>("BoxCanvas");
+        if (canvas is null)
+            return;
+        canvas.Children.Clear();
+        if (_boxPreview is not null)
+            canvas.Children.Add(_boxPreview);
+        foreach (var box in _vm.Boxes)
+        {
+            if (box.Page != _vm.CurrentPage)
+                continue;
+            var (left, top, width, height) = _vm.PointsToCanvasPixels(box);
+            canvas.Children.Add(new Border
+            {
+                Width = width,
+                Height = height,
+                BorderBrush = box.IsSelected ? Brushes.Red : Brushes.DodgerBlue,
+                BorderThickness = new Thickness(2),
+                [Canvas.LeftProperty] = left,
+                [Canvas.TopProperty] = top
+            });
+        }
+    }
+
+    private void OnBoxPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!_vm.IsPlacingBox || _vm.PageImage is null)
+            return;
+        var canvas = (Canvas)sender!;
+        _boxStart = e.GetPosition(canvas);
+        e.Pointer.Capture(canvas);
+        _boxPreview = new Border
+        {
+            BorderBrush = Brushes.Red,
+            BorderThickness = new Thickness(2),
+            [Canvas.LeftProperty] = _boxStart.Value.X,
+            [Canvas.TopProperty] = _boxStart.Value.Y,
+            Width = 0,
+            Height = 0
+        };
+        RedrawBoxes();
+        e.Handled = true;
+    }
+
+    private void OnBoxPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_boxStart is null || _boxPreview is null)
+            return;
+        var canvas = (Canvas)sender!;
+        var pos = e.GetPosition(canvas);
+        var x = Math.Min(_boxStart.Value.X, pos.X);
+        var y = Math.Min(_boxStart.Value.Y, pos.Y);
+        _boxPreview.SetValue(Canvas.LeftProperty, x);
+        _boxPreview.SetValue(Canvas.TopProperty, y);
+        _boxPreview.Width = Math.Abs(pos.X - _boxStart.Value.X);
+        _boxPreview.Height = Math.Abs(pos.Y - _boxStart.Value.Y);
+    }
+
+    private void OnBoxPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_boxStart is null)
+            return;
+        var canvas = (Canvas)sender!;
+        var pos = e.GetPosition(canvas);
+        var x = Math.Min(_boxStart.Value.X, pos.X);
+        var y = Math.Min(_boxStart.Value.Y, pos.Y);
+        var (pdfX, pdfTop) = _vm.CanvasPixelsToPoints(x, y);
+        var (pdfX2, pdfBottom) = _vm.CanvasPixelsToPoints(
+            Math.Max(_boxStart.Value.X, pos.X),
+            Math.Max(_boxStart.Value.Y, pos.Y));
+        _boxStart = null;
+        _boxPreview = null;
+        var width = Math.Max(0, pdfX2 - pdfX);
+        var height = Math.Max(0, pdfTop - pdfBottom);
+        if (width > 0 && height > 0)
+            _vm.AddBox(pdfX, pdfBottom, width, height);
+        _vm.IsPlacingBox = false;
+        RedrawBoxes();
+        e.Handled = true;
+    }
+
+    private void OnPadPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var canvas = (Canvas)sender!;
+        var pos = e.GetPosition(canvas);
+        e.Pointer.Capture(canvas);
+        _activeStroke = new PadStroke();
+        _activeStroke.Points.Add(new StrokePoint(pos.X, pos.Y));
+        _vm.PadStrokes.Add(_activeStroke);
+        _activePolyline = new Polyline
+        {
+            Stroke = Brushes.Black,
+            StrokeThickness = 2,
+            Points = [new Avalonia.Point(pos.X, pos.Y)]
+        };
+        canvas.Children.Add(_activePolyline);
+        e.Handled = true;
+    }
+
+    private void OnPadPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_activeStroke is null || _activePolyline is null)
+            return;
+        var canvas = (Canvas)sender!;
+        var pos = e.GetPosition(canvas);
+        _activeStroke.Points.Add(new StrokePoint(pos.X, pos.Y));
+        _activePolyline.Points.Add(new Avalonia.Point(pos.X, pos.Y));
+    }
+
+    private async Task ExportPadAsync()
+    {
+        _activeStroke = null;
+        _activePolyline = null;
+        var pad = this.FindControl<Canvas>("PadCanvas");
+        if (pad is null || _vm.PadStrokes.Count == 0)
+        {
+            _vm.FreehandPng = null;
+            return;
+        }
+        var pixelSize = new PixelSize((int)Math.Max(1, pad.Bounds.Width), (int)Math.Max(1, pad.Bounds.Height));
+        using var target = new RenderTargetBitmap(pixelSize, new Vector(96, 96));
+        target.Render(pad);
+        using var ms = new MemoryStream();
+        target.Save(ms);
+        _vm.FreehandPng = ms.ToArray();
+        await Task.CompletedTask;
     }
 }

@@ -22,6 +22,24 @@
   <data name="Cli_Error_TooManyCredentials" xml:space="preserve"><value>Usa una sola credenziale: --pfx, --library o --plugin.</value></data>
   <data name="Cli_Error_InvalidPackaging" xml:space="preserve"><value>Packaging non valido '{0}'. Usa enveloped, enveloping o detached.</value></data>
   <data name="Cli_Error_MissingVisibleRect" xml:space="preserve"><value>Il riquadro di firma visibile richiede --x, --y, --width e --height insieme.</value></data>
+  <data name="Gui_AppTitle" xml:space="preserve"><value>P7mLinuxToolbox</value></data>
+  <data name="Gui_FileLabel" xml:space="preserve"><value>File</value></data>
+  <data name="Gui_Browse" xml:space="preserve"><value>Sfoglia…</value></data>
+  <data name="Gui_FormatLabel" xml:space="preserve"><value>Formato</value></data>
+  <data name="Gui_LibraryLabel" xml:space="preserve"><value>Libreria PKCS#11</value></data>
+  <data name="Gui_PinLabel" xml:space="preserve"><value>PIN</value></data>
+  <data name="Gui_LanguageLabel" xml:space="preserve"><value>Lingua</value></data>
+  <data name="Gui_PreviewTitle" xml:space="preserve"><value>Anteprima PDF</value></data>
+  <data name="Gui_PageLabel" xml:space="preserve"><value>Pagina</value></data>
+  <data name="Gui_PlacementTitle" xml:space="preserve"><value>Posizionamento firma</value></data>
+  <data name="Gui_DrawBox" xml:space="preserve"><value>Disegna riquadro</value></data>
+  <data name="Gui_FieldsLabel" xml:space="preserve"><value>Campo esistente</value></data>
+  <data name="Gui_CoordsHint" xml:space="preserve"><value>Coordinate (punti): X, Y, larghezza, altezza, pagina dal riquadro o dai campi sotto.</value></data>
+  <data name="Gui_AddBox" xml:space="preserve"><value>Aggiungi riquadro</value></data>
+  <data name="Gui_BoxesLabel" xml:space="preserve"><value>Riquadri</value></data>
+  <data name="Gui_PadTitle" xml:space="preserve"><value>Firma a mano (mouse/tocco)</value></data>
+  <data name="Gui_ClearPad" xml:space="preserve"><value>Cancella</value></data>
+  <data name="Gui_StatusReady" xml:space="preserve"><value>Pronto</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Comando sconosciuto '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Opzione obbligatoria mancante --{0}.</value></data>
 </root>

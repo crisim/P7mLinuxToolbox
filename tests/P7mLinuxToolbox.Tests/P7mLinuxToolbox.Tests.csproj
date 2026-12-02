@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" />
     <ProjectReference Include="..\..\src\P7mLinuxToolbox.Cli\P7mLinuxToolbox.Cli.csproj" />
+    <ProjectReference Include="..\..\src\P7mLinuxToolbox.Gui\P7mLinuxToolbox.Gui.csproj" />
   </ItemGroup>
 
 </Project>

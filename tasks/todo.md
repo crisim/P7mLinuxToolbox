@@ -55,7 +55,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 
 ## Phase 3 ? Avalonia GUI
 
-- [ ] **Task 11** — GUI shell, file/token picker, masked PIN, native bitmap PDF viewer + Canvas box placement + freehand mouse/touch signature pad
+- [x] **Task 11** — GUI shell, file/token picker, masked PIN, native bitmap PDF viewer + Canvas box placement + freehand mouse/touch signature pad
 - [ ] **Task 12** ? Sign/Verify/Extract/Countersign actions + report
 - [ ] **Task 13** ? README and Linux packaging
 
