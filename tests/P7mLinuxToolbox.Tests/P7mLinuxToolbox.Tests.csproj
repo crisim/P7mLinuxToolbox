@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" />
+    <ProjectReference Include="..\..\src\P7mLinuxToolbox.Cli\P7mLinuxToolbox.Cli.csproj" />
   </ItemGroup>
 
 </Project>

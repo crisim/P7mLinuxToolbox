@@ -6,6 +6,9 @@
 - Se il grafo è `repo_loading` o stale, usare `workspace({operation:"index"})` per lo stato e, se serve, `workspace_admin({operation:"reindex"})`; non avviare daemon, non ritrackare il repo.
 - `output:{format:"gcx"}` mantiene compatte le risposte Gortex.
 
+## Workflow
+- Fare **commit incrementali per task**: ogni task completato e verificato va committato separatamente, con `tasks/todo.md` aggiornato nello stesso commit o in commit docs strettamente collegato.
+
 ## Comandi verificati
 - `dotnet build P7mLinuxToolbox.slnx -c Release`
 - `dotnet test P7mLinuxToolbox.slnx -c Release`
@@ -14,18 +17,18 @@
 - La soluzione è `P7mLinuxToolbox.slnx` (XML di SDK 11): non usare il nome `.sln`.
 
 ## Struttura reale
-- `src/P7mLinuxToolbox.Core/Abstractions/` sono i contratti; `CadesOperations.cs` è la facade reale su SimpleSign. CLI e GUI referenziano Core, mai il contrario.
-- `src/P7mLinuxToolbox.Cli/Program.cs` è ancora `Hello, World!`: i comandi `sign/verify/extract/countersign/tokens` sono pianificati, non esistenti.
+- `src/P7mLinuxToolbox.Core/Abstractions/` sono i contratti; `CadesOperations.cs` è la facade reale su SimpleSign (sign/verify/extract/countersign). CLI e GUI referenziano Core, mai il contrario.
+- CLI implementata in `src/P7mLinuxToolbox.Cli/Program.cs`: comandi `sign/verify/extract/countersign/tokens`, supporto `--pfx` per test/offline e `--library/--pin` per token PKCS#11.
 - GUI Avalonia 12.0.4: bootstrap in `src/P7mLinuxToolbox.Gui/Program.cs` (`UsePlatformDetect`, `WithInterFont`, compiled bindings). Il `WinExe` è cross-platform.
 
 ## Decisioni da non ridevidere
 - TFM `net10.0` con SDK 11.0.100; SimpleSign 0.19.0 supporta net8/net10, non passare a net11 senza verifica.
 - SimpleSign è il motore ETSI per CAdES/XAdES/PAdES; BouncyCastle 2.7.0 solo per estrazione/ispezione `.p7m`. Non reimplementare gli standard a mano.
-- Token via `SimpleSign.Signers.Pkcs11` (`IExternalSigner`), non con un adattatore Pkcs11Interop. `CadesOperations.SignAsync` firma in memoria con `CadesSignOptions.Certificate`; il ramo token è presente ma ancora senza test hardware. Solo `AdesLevel.BasicB` è implementato: gli altri livelli lanciano `NotSupportedException`.
+- Token via `SimpleSign.Signers.Pkcs11` (`IExternalSigner`), non con un adattatore Pkcs11Interop. `CadesOperations` supporta certificato in memoria o token PKCS#11 per sign/verify/extract/countersign; `Pkcs11TokenProvider` lista token/certificati. Solo `AdesLevel.BasicB` è implementato: gli altri livelli lanciano `NotSupportedException`.
 - Prima di aggiungere/aggiornare pacchetti NuGet o cambiare policy di firma/validazione, chiedere (`docs/spec.md` → Boundaries).
 
 ## Documenti vs codice
-- I nomi e l'esempio in `docs/spec.md`/`tasks/plan.md` sono indicativi e in parte non compilabili. Il contratto vero è `src/P7mLinuxToolbox.Core/Abstractions/`: `CadesSignOptions(Content, Signer?, ContentType, Level, Certificate?)`, `CadesVerifyOptions(Signature, OriginalContent?, TrustSystemRoots, TrustAnchors?)`, `CadesSignResult(Signature, ContentType, AchievedLevel, HasSignatureTimestamp)`, `SignerValidationResult`.
+- I nomi e l'esempio in `docs/spec.md`/`tasks/plan.md` sono indicativi e in parte non compilabili. Contratti veri in `src/P7mLinuxToolbox.Core/Abstractions/`: `CadesSignOptions(..., Certificate?)`, `CadesVerifyOptions(..., TrustAnchors?)`, `CadesCounterSignOptions(Signature, Signer?, SignerIndex, Certificate?)`, `CadesSignResult(...)`, `ExtractionResult(Content, WasEnveloped)`.
 
 ## Test e segreti
 - I test token usano `[Trait("Category","Token")]` e variabili `P7M_PKCS11_LIBRARY` + `P7M_PKCS11_PIN`; senza variabili passano con messaggio esplicito (no fail).

@@ -37,11 +37,11 @@ Legenda: `[ ]` da fare Â· `[x]` completato Â· ogni task rimanda a `tasks/pla
 - [ ] **Task 7** â€” CLI end-to-end
   - Acceptance: `sign â†’ verify â†’ extract â†’ countersign` da riga di comando
   - Verify: script manuale + test parsing
-  - Files: `Program.cs`, comandi, test
+  - Files: `Program.cs`, `CadesCliTests.cs`
 
 ### Checkpoint Fase 1
-- [ ] Ciclo CAdES completo e verde
-- [ ] Prova manuale su Linux/WSL con SoftHSM2 o OpenSC
+- [x] Ciclo CAdES completo e verde
+- [ ] Prova manuale su Linux/WSL con SoftHSM2 o OpenSC (richiede ambiente/token reale)
 
 ## Fase 2 â€” PAdES e XAdES B-B
 
