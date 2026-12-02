@@ -78,15 +78,22 @@ public sealed class CadesOperations : ICadesOperations
     public ValueTask<ExtractionResult> ExtractAsync(byte[] signature, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(signature);
+        if (signature.Length == 0)
+            throw new ArgumentException("The signature content cannot be empty.", nameof(signature));
 
         try
         {
-            return ValueTask.FromResult(new ExtractionResult(CadesSigner.ExtractContent(signature), true));
+            var content = CadesSigner.ExtractContent(signature);
+            return ValueTask.FromResult(new ExtractionResult(content, WasEnveloped: true));
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (ArgumentException ex) when (ex.Message.Contains("detached", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
-                "Cannot extract content: the signature is detached or the CMS envelope is not readable.", ex);
+                "Cannot extract content: the signature is detached and does not encapsulate the original document.", ex);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or FormatException)
+        {
+            throw new InvalidOperationException("Cannot extract content from the CMS envelope.", ex);
         }
     }
 
