@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cristian Antonioli (crisim)
+
+using System.Text;
+using P7mLinuxToolbox.Core;
+using P7mLinuxToolbox.Core.Abstractions;
+
+namespace P7mLinuxToolbox.Tests;
+
+public sealed class XadesBasicTests
+{
+    [Fact]
+    public async Task Sign_and_verify_enveloped_xades_basic_passes()
+    {
+        using var cert = TestCertificates.CreateSelfSigned();
+        using var trustAnchor = TestCertificates.PublicCopy(cert);
+        var operations = new XadesOperations();
+        var xml = "<invoice><id>INV-42</id><amount>100.00</amount></invoice>"u8.ToArray();
+
+        var signed = await operations.SignAsync(new XadesSignOptions(
+            Content: xml,
+            Certificate: cert,
+            Packaging: XadesPackaging.Enveloped));
+
+        Assert.NotEmpty(signed.SignedXml);
+        Assert.False(signed.HasSignatureTimestamp);
+        Assert.Equal("Basic", signed.AchievedLevel);
+
+        var report = await operations.VerifyAsync(new XadesVerifyOptions(
+            SignedXml: signed.SignedXml,
+            TrustAnchors: [trustAnchor]));
+
+        var signer = Assert.Single(report.Signers);
+        Assert.Equal(ValidationIndication.TotalPassed, signer.Indication);
+        Assert.True(signer.IsSignatureValid);
+        Assert.True(signer.IsChainTrusted);
+    }
+
+    [Fact]
+    public async Task Sign_and_verify_enveloping_and_detached_xades_passes()
+    {
+        using var cert = TestCertificates.CreateSelfSigned();
+        using var trustAnchor = TestCertificates.PublicCopy(cert);
+        var operations = new XadesOperations();
+        var xml = "<doc><item>payload</item></doc>"u8.ToArray();
+
+        var enveloping = await operations.SignAsync(new XadesSignOptions(
+            Content: xml,
+            Certificate: cert,
+            Packaging: XadesPackaging.Enveloping));
+
+        var envelopingReport = await operations.VerifyAsync(new XadesVerifyOptions(
+            SignedXml: enveloping.SignedXml,
+            TrustAnchors: [trustAnchor]));
+        Assert.Equal(ValidationIndication.TotalPassed, Assert.Single(envelopingReport.Signers).Indication);
+
+        var detached = await operations.SignAsync(new XadesSignOptions(
+            Content: xml,
+            Certificate: cert,
+            Packaging: XadesPackaging.Detached));
+
+        var detachedReport = await operations.VerifyAsync(new XadesVerifyOptions(
+            SignedXml: detached.SignedXml,
+            OriginalContent: xml,
+            TrustAnchors: [trustAnchor]));
+        Assert.Equal(ValidationIndication.TotalPassed, Assert.Single(detachedReport.Signers).Indication);
+    }
+
+    [Fact]
+    public async Task CounterSign_xades_adds_countersignature_to_report()
+    {
+        using var cert1 = TestCertificates.CreateSelfSigned();
+        using var cert2 = TestCertificates.CreateSelfSigned();
+        using var anchor1 = TestCertificates.PublicCopy(cert1);
+        using var anchor2 = TestCertificates.PublicCopy(cert2);
+        var operations = new XadesOperations();
+        var xml = "<contract><clause>1</clause></contract>"u8.ToArray();
+
+        var signed = await operations.SignAsync(new XadesSignOptions(
+            Content: xml,
+            Certificate: cert1,
+            Packaging: XadesPackaging.Enveloped));
+
+        var counterSigned = await operations.CounterSignAsync(new XadesCounterSignOptions(
+            SignedXml: signed.SignedXml,
+            Certificate: cert2,
+            SignerIndex: 0));
+
+        var report = await operations.VerifyAsync(new XadesVerifyOptions(
+            SignedXml: counterSigned,
+            TrustAnchors: [anchor1, anchor2]));
+
+        var signer = Assert.Single(report.Signers);
+        Assert.Equal(ValidationIndication.TotalPassed, signer.Indication);
+        var counter = Assert.Single(signer.CounterSignatures);
+        Assert.Equal(ValidationIndication.TotalPassed, counter.Indication);
+        Assert.True(counter.IsSignatureValid);
+    }
+
+    [Fact]
+    public async Task Verify_tampered_xades_fails()
+    {
+        using var cert = TestCertificates.CreateSelfSigned();
+        using var trustAnchor = TestCertificates.PublicCopy(cert);
+        var operations = new XadesOperations();
+        var xml = "<doc><value>ORIGINAL</value></doc>"u8.ToArray();
+
+        var signed = await operations.SignAsync(new XadesSignOptions(
+            Content: xml,
+            Certificate: cert));
+
+        var tamperedXml = Encoding.UTF8.GetString(signed.SignedXml).Replace("ORIGINAL", "TAMPERED");
+        var report = await operations.VerifyAsync(new XadesVerifyOptions(
+            SignedXml: Encoding.UTF8.GetBytes(tamperedXml),
+            TrustAnchors: [trustAnchor]));
+
+        var signer = Assert.Single(report.Signers);
+        Assert.Equal(ValidationIndication.TotalFailed, signer.Indication);
+        Assert.False(signer.IsSignatureValid);
+    }
+
+    [Fact]
+    public async Task Non_basic_level_throws_not_supported()
+    {
+        using var cert = TestCertificates.CreateSelfSigned();
+        var operations = new XadesOperations();
+        var xml = "<doc/>"u8.ToArray();
+
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            operations.SignAsync(new XadesSignOptions(xml, Certificate: cert, Level: AdesLevel.TimestampedT)).AsTask());
+    }
+}

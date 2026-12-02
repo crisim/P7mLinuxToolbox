@@ -46,7 +46,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 ## Phase 2 ? PAdES and XAdES B-B
 
 - [x] **Task 8** — PAdES B-B (sign, verify, sequential signatures, visible text+image/invisible, coordinates & existing AcroForm fields)
-- [ ] **Task 9** — XAdES B-B (sign, verify, countersign)
+- [x] **Task 9** — XAdES B-B (sign, verify, countersign)
 - [ ] **Task 10** — Extend CLI to PAdES/XAdES (including coordinate/field/image flags)
 
 ### Phase 2 Checkpoint
