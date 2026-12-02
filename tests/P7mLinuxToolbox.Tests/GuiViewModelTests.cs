@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Text;
 using P7mLinuxToolbox.Gui.Services;
 using P7mLinuxToolbox.Gui.ViewModels;
-using P7mLinuxToolbox.Gui.ViewModels;
 
 namespace P7mLinuxToolbox.Tests;
 
@@ -32,11 +31,40 @@ internal sealed class FakePreviewService : IPdfPreviewService
 public sealed class GuiViewModelTests
 {
     [Fact]
-    public async Task Load_pdf_renders_first_page_and_lists_fields()
+    public void Shell_starts_on_home_and_navigates()
     {
         using var _ = new UiCultureScope("en");
-        var vm = new MainWindowViewModel(new FakePreviewService()) { SelectedFormat = DocumentFormat.Pades };
-        Assert.Equal("en", vm.SelectedLanguage);
+        var shell = new MainWindowViewModel(new FakePreviewService());
+
+        Assert.IsType<HomeViewModel>(shell.CurrentView);
+        Assert.False(shell.CanGoBack);
+
+        shell.ShowSign();
+        Assert.IsType<SignViewModel>(shell.CurrentView);
+        Assert.True(shell.CanGoBack);
+
+        shell.ShowVerify();
+        Assert.IsType<VerifyViewModel>(shell.CurrentView);
+
+        shell.ShowExtract();
+        Assert.IsType<ExtractViewModel>(shell.CurrentView);
+
+        shell.ShowConfig();
+        Assert.IsType<ConfigViewModel>(shell.CurrentView);
+
+        shell.ShowHome();
+        Assert.IsType<HomeViewModel>(shell.CurrentView);
+        Assert.False(shell.CanGoBack);
+    }
+
+    [Fact]
+    public async Task Sign_loads_pdf_renders_first_page_and_lists_fields()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService())
+        {
+            SelectedFormat = DocumentFormat.Pades
+        };
         Assert.Empty(vm.Boxes);
 
         await vm.LoadDocumentAsync(MakePdfWithEmptySigField("FormA"), "form.pdf");
@@ -50,26 +78,30 @@ public sealed class GuiViewModelTests
     }
 
     [Fact]
-    public async Task Language_switch_refreshes_labels()
+    public void Shell_language_switch_refreshes_labels()
     {
         using var _ = new UiCultureScope("en");
-        var vm = new MainWindowViewModel(new FakePreviewService());
-        Assert.Equal("Language", vm.Strings.LanguageLabel);
+        var shell = new MainWindowViewModel();
+        Assert.Equal("Language", shell.Strings.LanguageLabel);
 
-        vm.SelectedLanguage = "it";
+        shell.SelectedLanguage = "it";
 
         Assert.Equal(CultureInfo.GetCultureInfo("it"), CultureInfo.CurrentUICulture);
-        Assert.Equal("Lingua", vm.Strings.LanguageLabel);
+        Assert.Equal("Lingua", shell.Strings.LanguageLabel);
+        Assert.Equal("it", shell.ConfigView.SelectedLanguage);
 
-        vm.SelectedLanguage = "en";
-        Assert.Equal("Language", vm.Strings.LanguageLabel);
+        shell.SelectedLanguage = "en";
+        Assert.Equal("Language", shell.Strings.LanguageLabel);
     }
 
     [Fact]
-    public async Task Box_placement_converts_coordinates_with_y_flip()
+    public async Task Sign_box_placement_converts_coordinates_with_y_flip()
     {
         using var _ = new UiCultureScope("en");
-        var vm = new MainWindowViewModel(new FakePreviewService()) { SelectedFormat = DocumentFormat.Pades };
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService())
+        {
+            SelectedFormat = DocumentFormat.Pades
+        };
         await vm.LoadDocumentAsync(MakeMinimalPdf(), "doc.pdf");
 
         // Canvas pixels -> PDF points (scale 2.0, height 140px).
@@ -93,9 +125,10 @@ public sealed class GuiViewModelTests
     }
 
     [Fact]
-    public void Pad_strokes_and_box_selection_work()
+    public void Sign_pad_strokes_and_box_selection_work()
     {
-        var vm = new MainWindowViewModel(new FakePreviewService());
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
         var stroke = new PadStroke();
         stroke.Points.Add(new StrokePoint(1, 2));
         stroke.Points.Add(new StrokePoint(3, 4));
@@ -110,6 +143,42 @@ public sealed class GuiViewModelTests
         Assert.False(box.IsSelected);
         Assert.True(vm.RemoveBox(box));
         Assert.Empty(vm.Boxes);
+    }
+
+    [Theory]
+    [InlineData("%PDF-1.4 test", "doc.bin", DocumentFormat.Pades)]
+    [InlineData("<root/>", "doc.bin", DocumentFormat.Xades)]
+    [InlineData("<?xml version=\"1.0\"?><a/>", "doc.bin", DocumentFormat.Xades)]
+    [InlineData("hello world", "doc.pdf", DocumentFormat.Pades)]
+    [InlineData("hello world", "doc.xml", DocumentFormat.Xades)]
+    [InlineData("hello world", "doc.txt", DocumentFormat.Cades)]
+    [InlineData("hello world", "doc.p7m", DocumentFormat.Cades)]
+    public void DetectFormat_sniffs_content_then_extension(string text, string name, DocumentFormat expected)
+    {
+        Assert.Equal(expected, SignViewModel.DetectFormat(Encoding.ASCII.GetBytes(text), name));
+    }
+
+    [Fact]
+    public async Task LoadDocumentAuto_selects_format_and_previews_pdf()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+
+        await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "scan.pdf");
+        Assert.Equal(DocumentFormat.Pades, vm.SelectedFormat);
+        Assert.True(vm.HasDocument);
+
+        await vm.LoadDocumentAutoAsync("<doc/>"u8.ToArray(), "data.xml");
+        Assert.Equal(DocumentFormat.Xades, vm.SelectedFormat);
+        Assert.False(vm.HasDocument);
+
+        await vm.LoadDocumentAutoAsync("opaque"u8.ToArray(), "data.bin");
+        Assert.Equal(DocumentFormat.Cades, vm.SelectedFormat);
+
+        // User can still switch afterwards (e.g., PDF to CAdES/P7M).
+        vm.SelectedFormat = DocumentFormat.Cades;
+        await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "scan.pdf");
+        Assert.Equal(DocumentFormat.Pades, vm.SelectedFormat);
     }
 
     private sealed class UiCultureScope : IDisposable
