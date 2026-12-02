@@ -53,6 +53,13 @@
   <data name="Gui_CountersignNotice" xml:space="preserve"><value>Il file è già firmato. Il salvataggio aggiungerà una controfirma CAdES.</value></data>
   <data name="Gui_OpenInnerFile" xml:space="preserve"><value>Apri file interno</value></data>
   <data name="Gui_ClearSelection" xml:space="preserve"><value>Azzera selezione</value></data>
+  <data name="Gui_PfxLabel" xml:space="preserve"><value>File certificato (.pfx)</value></data>
+  <data name="Gui_PfxPassword" xml:space="preserve"><value>Password PFX</value></data>
+  <data name="Gui_PackagingLabel" xml:space="preserve"><value>Packaging</value></data>
+  <data name="Gui_SignAction" xml:space="preserve"><value>Firma documento</value></data>
+  <data name="Gui_NeedCredential" xml:space="preserve"><value>Seleziona prima un file di certificato PFX o una libreria PKCS#11.</value></data>
+  <data name="Gui_SignedOk" xml:space="preserve"><value>Firmato: {0} ({1})</value></data>
+  <data name="Gui_TrustAnchor" xml:space="preserve"><value>Anchor di fiducia (opzionale)</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Comando sconosciuto '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Opzione obbligatoria mancante --{0}.</value></data>
 </root>

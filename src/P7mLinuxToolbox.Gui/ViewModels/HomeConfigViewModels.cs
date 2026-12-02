@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using System.Collections.ObjectModel;
+using System.Security.Cryptography.X509Certificates;
+using P7mLinuxToolbox.Core;
+using P7mLinuxToolbox.Core.Abstractions;
+
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
 /// <summary>Home chooser: Sign, Verify, Extract, Config.</summary>
@@ -23,28 +28,132 @@ public sealed class HomeViewModel : ViewModelBase
     public RelayCommand ShowConfigCommand { get; }
 }
 
-/// <summary>Verify placeholder (report UI arrives in Task 12).</summary>
+/// <summary>Verify view: validates a signature and shows the ETSI report.</summary>
 public sealed class VerifyViewModel : ViewModelBase
 {
     private string _inputPath = string.Empty;
+    private DocumentFormat _selectedFormat = DocumentFormat.Cades;
+    private string _trustAnchorPath = string.Empty;
+    private string _overallIndication = string.Empty;
+    private string _statusMessage = string.Empty;
 
-    public VerifyViewModel(UiStrings strings) => Strings = strings ?? throw new ArgumentNullException(nameof(strings));
+    private readonly CadesOperations _cades = new();
+    private readonly PadesOperations _pades = new();
+    private readonly XadesOperations _xades = new();
+
+    public VerifyViewModel(UiStrings strings)
+    {
+        Strings = strings ?? throw new ArgumentNullException(nameof(strings));
+        Formats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
+        ReportLines = [];
+        StatusMessage = Strings.StatusReady;
+    }
 
     public UiStrings Strings { get; }
 
+    public IReadOnlyList<DocumentFormat> Formats { get; }
+
+    public ObservableCollection<string> ReportLines { get; }
+
     public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
+    public DocumentFormat SelectedFormat { get => _selectedFormat; set => Set(ref _selectedFormat, value); }
+    public string TrustAnchorPath { get => _trustAnchorPath; set => Set(ref _trustAnchorPath, value); }
+    public string OverallIndication { get => _overallIndication; private set => Set(ref _overallIndication, value); }
+    public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
+
+    public async Task VerifyAsync(string inputPath, CancellationToken cancellationToken = default)
+    {
+        ReportLines.Clear();
+        try
+        {
+            var document = await File.ReadAllBytesAsync(inputPath, cancellationToken);
+            var anchors = LoadTrustAnchor();
+            var report = SelectedFormat switch
+            {
+                DocumentFormat.Cades => await _cades.VerifyAsync(new CadesVerifyOptions(document, null, false, anchors), cancellationToken),
+                DocumentFormat.Pades => await _pades.VerifyAsync(new PadesVerifyOptions(document, false, anchors), cancellationToken),
+                DocumentFormat.Xades => await _xades.VerifyAsync(new XadesVerifyOptions(document, null, false, anchors), cancellationToken),
+                _ => throw new ArgumentOutOfRangeException(nameof(SelectedFormat))
+            };
+            OverallIndication = Overall(report).ToString();
+            ReportLines.Add(OverallIndication);
+            foreach (var signer in report.Signers)
+            {
+                ReportLines.Add($"[{signer.Index}] {signer.Indication} {signer.SignerSubject}");
+                ReportLines.Add($"  signature valid: {signer.IsSignatureValid}, chain trusted: {signer.IsChainTrusted}");
+                if (signer.SigningTime is { } time)
+                    ReportLines.Add($"  signing time: {time:u}");
+                if (!string.IsNullOrWhiteSpace(signer.SubIndication))
+                    ReportLines.Add($"  sub-indication: {signer.SubIndication}");
+                foreach (var error in signer.Errors)
+                    ReportLines.Add($"  ! {error}");
+                foreach (var warning in signer.Warnings)
+                    ReportLines.Add($"  ~ {warning}");
+                foreach (var counter in signer.CounterSignatures)
+                    ReportLines.Add($"  counter [{counter.Index}] {counter.Indication} {counter.SignerSubject}");
+            }
+            StatusMessage = OverallIndication;
+        }
+        catch (Exception ex)
+        {
+            OverallIndication = string.Empty;
+            ReportLines.Add($"Error: {ex.Message}");
+            StatusMessage = ex.Message;
+        }
+    }
+
+    private IReadOnlyList<X509Certificate2>? LoadTrustAnchor()
+    {
+        if (string.IsNullOrWhiteSpace(TrustAnchorPath))
+            return null;
+        return [X509CertificateLoader.LoadCertificate(File.ReadAllBytes(TrustAnchorPath))];
+    }
+
+    private static ValidationIndication Overall(ValidationReport report)
+    {
+        if (report.Signers.Count == 0)
+            return ValidationIndication.Indeterminate;
+        if (report.Signers.Any(s => s.Indication == ValidationIndication.TotalFailed))
+            return ValidationIndication.TotalFailed;
+        if (report.Signers.All(s => s.Indication == ValidationIndication.TotalPassed))
+            return ValidationIndication.TotalPassed;
+        return ValidationIndication.Indeterminate;
+    }
 }
 
-/// <summary>Extract placeholder (extraction action arrives in Task 12).</summary>
+/// <summary>Extract view: extracts the original document from an enveloped CAdES signature.</summary>
 public sealed class ExtractViewModel : ViewModelBase
 {
     private string _inputPath = string.Empty;
+    private string _statusMessage = string.Empty;
 
-    public ExtractViewModel(UiStrings strings) => Strings = strings ?? throw new ArgumentNullException(nameof(strings));
+    private readonly CadesOperations _cades = new();
+
+    public ExtractViewModel(UiStrings strings)
+    {
+        Strings = strings ?? throw new ArgumentNullException(nameof(strings));
+        StatusMessage = Strings.StatusReady;
+    }
 
     public UiStrings Strings { get; }
 
     public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
+    public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
+
+    public async Task ExtractAsync(string inputPath, string outputPath, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var signature = await File.ReadAllBytesAsync(inputPath, cancellationToken);
+            var result = await _cades.ExtractAsync(signature, cancellationToken);
+            await File.WriteAllBytesAsync(outputPath, result.Content, cancellationToken);
+            StatusMessage = outputPath;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = ex.Message;
+        }
+    }
 }
 
 /// <summary>Config: token library, PIN, language.</summary>

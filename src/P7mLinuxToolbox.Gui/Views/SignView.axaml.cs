@@ -73,6 +73,18 @@ public partial class SignView : UserControl
         if (pin is not null)
             pin.TextChanged += (_, _) => _vm.Pin = pin.Text ?? string.Empty;
 
+        var browsePfx = this.FindControl<Button>("BrowsePfxButton");
+        if (browsePfx is not null)
+            browsePfx.Click += async (_, _) => await BrowsePfxAsync();
+
+        var pfxPassword = this.FindControl<TextBox>("PfxPasswordBox");
+        if (pfxPassword is not null)
+            pfxPassword.TextChanged += (_, _) => _vm.PfxPassword = pfxPassword.Text ?? string.Empty;
+
+        var sign = this.FindControl<Button>("SignButton");
+        if (sign is not null)
+            sign.Click += async (_, _) => await SignAsync();
+
         var boxes = this.FindControl<ListBox>("BoxesList");
         if (boxes is not null)
             boxes.SelectionChanged += (_, _) => _vm.SelectBox(boxes.SelectedItem as SignatureBox);
@@ -149,6 +161,40 @@ public partial class SignView : UserControl
         var file = await top.StorageProvider.TryGetFileFromPathAsync(tempPath);
         if (file is not null)
             await top.Launcher.LaunchFileAsync(file);
+    }
+
+    private async Task BrowsePfxAsync()
+    {
+        if (_vm is null)
+            return;
+        var provider = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (provider is null)
+            return;
+        var files = await provider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = _vm.Strings.PfxLabel,
+            AllowMultiple = false
+        });
+        if (files.Count > 0)
+            _vm.PfxPath = files[0].Path.LocalPath;
+    }
+
+    private async Task SignAsync()
+    {
+        if (_vm is null || string.IsNullOrWhiteSpace(_vm.InputPath))
+            return;
+        var top = TopLevel.GetTopLevel(this);
+        if (top is null)
+            return;
+        var suggested = _vm.SuggestOutputName(_vm.InputPath);
+        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = _vm.Strings.SignAction,
+            SuggestedFileName = suggested
+        });
+        if (file is null)
+            return;
+        await _vm.SignAsync(_vm.InputPath, file.Path.LocalPath);
     }
 
     private void RenderPageImage()

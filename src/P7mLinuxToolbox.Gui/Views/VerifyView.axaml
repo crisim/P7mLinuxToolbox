@@ -10,5 +10,14 @@
     <TextBlock Text="{Binding Strings.FileLabel}" />
     <TextBox Text="{Binding InputPath}" IsReadOnly="True" />
     <Button Content="{Binding Strings.Browse}" x:Name="BrowseButton" />
+    <TextBlock Text="{Binding Strings.FormatLabel}" />
+    <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
+    <TextBlock Text="{Binding Strings.TrustAnchor}" />
+    <TextBox Text="{Binding TrustAnchorPath}" IsReadOnly="True" />
+    <Button Content="{Binding Strings.Browse}" x:Name="BrowseTrustButton" />
+    <Button Content="{Binding Strings.Verify}" x:Name="VerifyButton" Margin="0,8,0,0" />
+    <TextBlock Text="{Binding OverallIndication}" FontWeight="Bold" />
+    <ListBox ItemsSource="{Binding ReportLines}" Height="220" />
+    <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
   </StackPanel>
 </UserControl>

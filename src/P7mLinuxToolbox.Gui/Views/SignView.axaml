@@ -18,6 +18,16 @@
         <TextBox Text="{Binding LibraryPath}" />
         <TextBlock Text="{Binding Strings.PinLabel}" />
         <TextBox x:Name="PinBox" PasswordChar="•" />
+        <TextBlock Text="{Binding Strings.PfxLabel}" />
+        <TextBox Text="{Binding PfxPath}" />
+        <Button Content="{Binding Strings.Browse}" x:Name="BrowsePfxButton" />
+        <TextBlock Text="{Binding Strings.PfxPassword}" />
+        <TextBox x:Name="PfxPasswordBox" PasswordChar="•" />
+        <StackPanel IsVisible="{Binding IsXadesFormat}">
+          <TextBlock Text="{Binding Strings.PackagingLabel}" />
+          <ComboBox ItemsSource="{Binding PackagingOptions}" SelectedItem="{Binding XadesPackagingOption}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <Button Content="{Binding Strings.SignAction}" x:Name="SignButton" Margin="0,8,0,0" />
       </StackPanel>
     </ScrollViewer>
     <DockPanel Grid.Column="1">

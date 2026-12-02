@@ -10,5 +10,7 @@
     <TextBlock Text="{Binding Strings.FileLabel}" />
     <TextBox Text="{Binding InputPath}" IsReadOnly="True" />
     <Button Content="{Binding Strings.Browse}" x:Name="BrowseButton" />
+    <Button Content="{Binding Strings.Extract}" x:Name="ExtractButton" Margin="0,8,0,0" />
+    <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
   </StackPanel>
 </UserControl>

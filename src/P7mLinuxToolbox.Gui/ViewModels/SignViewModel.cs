@@ -3,6 +3,7 @@
 
 using System.Collections.ObjectModel;
 using P7mLinuxToolbox.Core;
+using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
 
 namespace P7mLinuxToolbox.Gui.ViewModels;
@@ -33,6 +34,9 @@ public sealed class SignViewModel : ViewModelBase
     private byte[]? _freehandPng;
     private byte[]? _loadedPdf;
     private bool _pdfSigned;
+    private string _pfxPath = string.Empty;
+    private string _pfxPassword = string.Empty;
+    private XadesPackaging _packaging = XadesPackaging.Enveloped;
 
     public SignViewModel(UiStrings strings, ToolConfig config, IPdfPreviewService? preview = null)
     {
@@ -76,7 +80,10 @@ public sealed class SignViewModel : ViewModelBase
         set
         {
             if (Set(ref _selectedFormat, value))
+            {
                 Raise(nameof(CanPlaceVisibleSignature));
+                Raise(nameof(IsXadesFormat));
+            }
         }
     }
 
@@ -147,6 +154,150 @@ public sealed class SignViewModel : ViewModelBase
     public bool CanPlaceVisibleSignature => SelectedFormat == DocumentFormat.Pades || (SelectedFormat == DocumentFormat.Cades && !_pdfSigned);
 
     public bool HasFreehandImage => FreehandPng is { Length: > 0 };
+
+    public string PfxPath { get => _pfxPath; set => Set(ref _pfxPath, value); }
+
+    public string PfxPassword { get => _pfxPassword; set => Set(ref _pfxPassword, value); }
+
+    public IReadOnlyList<XadesPackaging> PackagingOptions { get; } =
+        [XadesPackaging.Enveloped, XadesPackaging.Enveloping, XadesPackaging.Detached];
+
+    public XadesPackaging XadesPackagingOption { get => _packaging; set => Set(ref _packaging, value); }
+
+    public bool IsXadesFormat => SelectedFormat == DocumentFormat.Xades;
+
+    /// <summary>Signs (or countersigns) <paramref name="inputPath"/> into <paramref name="outputPath"/> using the configured credential.</summary>
+    public async Task SignAsync(string inputPath, string outputPath, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var content = await File.ReadAllBytesAsync(inputPath, cancellationToken);
+            var (certificate, signer) = LoadCredential();
+            string achievedLevel;
+
+            switch (SelectedFormat)
+            {
+                case DocumentFormat.Cades:
+                {
+                    var operations = new CadesOperations();
+                    if (IsCountersign)
+                    {
+                        var counterSigned = await operations.CounterSignAsync(new CadesCounterSignOptions(
+                            Signature: content,
+                            Signer: signer,
+                            SignerIndex: 0,
+                            Certificate: certificate,
+                            RemoteSigner: null), cancellationToken);
+                        await File.WriteAllBytesAsync(outputPath, counterSigned, cancellationToken);
+                        achievedLevel = AdesLevel.BasicB.ToString();
+                    }
+                    else
+                    {
+                        var signed = await operations.SignAsync(new CadesSignOptions(
+                            Content: content,
+                            Signer: signer,
+                            ContentType: CadesContentType.Enveloped,
+                            Level: AdesLevel.BasicB,
+                            Certificate: certificate,
+                            RemoteSigner: null), cancellationToken);
+                        await File.WriteAllBytesAsync(outputPath, signed.Signature, cancellationToken);
+                        achievedLevel = signed.AchievedLevel;
+                    }
+                    break;
+                }
+                case DocumentFormat.Pades:
+                {
+                    var operations = new PadesOperations();
+                    var signed = await operations.SignAsync(new PadesSignOptions(
+                        PdfDocument: content,
+                        Signer: signer,
+                        Level: AdesLevel.BasicB,
+                        Certificate: certificate,
+                        VisibleSignature: BuildVisibleSignature(),
+                        RemoteSigner: null), cancellationToken);
+                    await File.WriteAllBytesAsync(outputPath, signed.SignedPdf, cancellationToken);
+                    achievedLevel = signed.AchievedLevel;
+                    break;
+                }
+                case DocumentFormat.Xades:
+                {
+                    var operations = new XadesOperations();
+                    if (IsCountersign)
+                    {
+                        var counterSigned = await operations.CounterSignAsync(new XadesCounterSignOptions(
+                            SignedXml: content,
+                            Signer: signer,
+                            SignatureId: null,
+                            SignerIndex: 0,
+                            Certificate: certificate,
+                            RemoteSigner: null), cancellationToken);
+                        await File.WriteAllBytesAsync(outputPath, counterSigned, cancellationToken);
+                        achievedLevel = AdesLevel.BasicB.ToString();
+                    }
+                    else
+                    {
+                        var signed = await operations.SignAsync(new XadesSignOptions(
+                            Content: content,
+                            Signer: signer,
+                            Packaging: XadesPackagingOption,
+                            Level: AdesLevel.BasicB,
+                            Certificate: certificate,
+                            RemoteSigner: null), cancellationToken);
+                        await File.WriteAllBytesAsync(outputPath, signed.SignedXml, cancellationToken);
+                        achievedLevel = signed.AchievedLevel;
+                    }
+                    break;
+                }
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(SelectedFormat));
+            }
+
+            StatusMessage = Strings.SignedOk(outputPath, achievedLevel);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = Sanitize(ex.Message);
+        }
+    }
+
+    private PadesVisibleSignatureOptions? BuildVisibleSignature()
+    {
+        var box = Boxes.FirstOrDefault(b => b.IsSelected) ?? Boxes.FirstOrDefault();
+        if (box is null && SelectedField is null && FreehandPng is not { Length: > 0 })
+            return null;
+        return new PadesVisibleSignatureOptions(
+            Placement: box is null ? null : new PadesSignatureRect(box.Page, (float)box.X, (float)box.Y, (float)box.Width, (float)box.Height),
+            ExistingFieldName: SelectedField,
+            Reason: null,
+            Location: null,
+            ImagePng: FreehandPng,
+            ShowDate: true);
+    }
+
+    private (System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate, Pkcs11SignerSpec? Signer) LoadCredential()
+    {
+        if (!string.IsNullOrWhiteSpace(PfxPath))
+        {
+            var password = string.IsNullOrEmpty(PfxPassword) ? null : PfxPassword;
+            var certificate = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12(
+                File.ReadAllBytes(PfxPath), password,
+                System.Security.Cryptography.X509Certificates.X509KeyStorageFlags.EphemeralKeySet);
+            return (certificate, null);
+        }
+        if (!string.IsNullOrWhiteSpace(_config.LibraryPath))
+            return (null, new Pkcs11SignerSpec(_config.LibraryPath, _config.Pin));
+        throw new InvalidOperationException(Strings.NeedCredential);
+    }
+
+
+    private string Sanitize(string message)
+    {
+        if (!string.IsNullOrEmpty(PfxPassword))
+            message = message.Replace(PfxPassword, "***", StringComparison.Ordinal);
+        if (!string.IsNullOrEmpty(_config.Pin))
+            message = message.Replace(_config.Pin, "***", StringComparison.Ordinal);
+        return message;
+    }
 
     /// <summary>Loads a document: counts PDF pages and renders page 1; for other formats just records the path.</summary>
     public async Task LoadDocumentAsync(byte[] content, string displayPath, CancellationToken cancellationToken = default)
@@ -239,6 +390,22 @@ public sealed class SignViewModel : ViewModelBase
     }
 
     public bool RemoveBox(SignatureBox box) => Boxes.Remove(box);
+
+    /// <summary>Suggests an output file name for the Sign save dialog (never overwrites a .p7m input).</summary>
+    public string SuggestOutputName(string inputPath)
+    {
+        var stem = Path.GetFileNameWithoutExtension(inputPath);
+        var ext = SelectedFormat switch
+        {
+            DocumentFormat.Cades => ".p7m",
+            DocumentFormat.Pades => ".signed.pdf",
+            DocumentFormat.Xades => ".signed.xml",
+            _ => ".signed.bin"
+        };
+        if (IsCountersign)
+            stem += ".counter";
+        return stem + ext;
+    }
 
     /// <summary>Clears all document state (Back navigation): file, preview, boxes, fields, pad and manual values.</summary>
     public void Reset()

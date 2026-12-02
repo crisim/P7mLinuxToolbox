@@ -16,6 +16,30 @@ public partial class ExtractView : UserControl
         var browse = this.FindControl<Button>("BrowseButton");
         if (browse is not null)
             browse.Click += async (_, _) => await BrowseAsync();
+
+        var extract = this.FindControl<Button>("ExtractButton");
+        if (extract is not null)
+            extract.Click += async (_, _) => await ExtractAsync();
+    }
+
+    private async Task ExtractAsync()
+    {
+        if (DataContext is not ExtractViewModel vm || string.IsNullOrWhiteSpace(vm.InputPath))
+            return;
+        var top = TopLevel.GetTopLevel(this);
+        if (top is null)
+            return;
+        var suggested = System.IO.Path.GetFileNameWithoutExtension(vm.InputPath);
+        if (string.IsNullOrWhiteSpace(suggested))
+            suggested = "extracted";
+        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = vm.Strings.Extract,
+            SuggestedFileName = suggested
+        });
+        if (file is null)
+            return;
+        await vm.ExtractAsync(vm.InputPath, file.Path.LocalPath);
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);

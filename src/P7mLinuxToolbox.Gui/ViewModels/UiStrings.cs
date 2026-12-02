@@ -44,6 +44,13 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string CounterSignNotice => Strings.Get("Gui_CountersignNotice");
     public string OpenInnerFile => Strings.Get("Gui_OpenInnerFile");
     public string ClearSelection => Strings.Get("Gui_ClearSelection");
+    public string PfxLabel => Strings.Get("Gui_PfxLabel");
+    public string PfxPassword => Strings.Get("Gui_PfxPassword");
+    public string PackagingLabel => Strings.Get("Gui_PackagingLabel");
+    public string SignAction => Strings.Get("Gui_SignAction");
+    public string NeedCredential => Strings.Get("Gui_NeedCredential");
+    public string TrustAnchor => Strings.Get("Gui_TrustAnchor");
+    public string SignedOk(string path, string level) => Strings.Format("Gui_SignedOk", path, level);
 
     public void Refresh()
     {
@@ -53,7 +60,7 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(PreviewTitle),
             nameof(PageLabel), nameof(PlacementTitle), nameof(DrawBox), nameof(FieldsLabel),
             nameof(CoordsHint), nameof(AddBox), nameof(BoxesLabel), nameof(PadTitle),
-            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(ClearSelection)
+            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(ClearSelection), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
