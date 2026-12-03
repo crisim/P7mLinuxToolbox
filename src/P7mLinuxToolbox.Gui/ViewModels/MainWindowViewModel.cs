@@ -90,7 +90,11 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     public void ShowHome() => CurrentView = Home;
 
-    public void ShowSign() => CurrentView = Sign;
+    public void ShowSign()
+    {
+        Sign.RefreshTsas();
+        CurrentView = Sign;
+    }
 
     public void ShowVerify() => CurrentView = Verify;
 
@@ -104,6 +108,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
         Strings.Refresh();
         ConfigView.SyncLanguage(language);
+        Sign.RefreshLevels();
         Raise(nameof(SelectedLanguage));
         Raise(nameof(StatusMessage));
     }

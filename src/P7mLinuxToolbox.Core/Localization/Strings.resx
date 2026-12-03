@@ -91,4 +91,10 @@
   <data name="Gui_TsaId" xml:space="preserve"><value>Id</value></data>
   <data name="Gui_TsaQualifiedClaim" xml:space="preserve"><value>Qualified claim (informational only)</value></data>
   <data name="Gui_TsaStatus" xml:space="preserve"><value>TSA catalog saved.</value></data>
+  <data name="Gui_LevelDesc_BB" xml:space="preserve"><value>Basic signature, no timestamp</value></data>
+  <data name="Gui_LevelDesc_BT" xml:space="preserve"><value>Timestamped signature (requires TSA)</value></data>
+  <data name="Gui_LevelDesc_BLT" xml:space="preserve"><value>Long-term with revocation info (requires TSA)</value></data>
+  <data name="Gui_LevelDesc_BLTA" xml:space="preserve"><value>Archival with archive timestamp (requires TSA)</value></data>
+  <data name="Gui_TsaHint" xml:space="preserve"><value>Timestamp provider used when the level requires it.</value></data>
+  <data name="Gui_TsaMissingWarning" xml:space="preserve"><value>No TSA configured. Add one in Config to sign with timestamps.</value></data>
 </root>

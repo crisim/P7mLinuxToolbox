@@ -190,17 +190,34 @@ public sealed class TsaCatalogTests
     public void Sign_view_model_exposes_selected_level_and_tsa()
     {
         using var culture = new UiCultureScope("en");
-        var config = new ToolConfig();
-        var vm = new SignViewModel(new UiStrings(), config, new FakePreviewService());
+        var path = TempPath();
+        try
+        {
+            var config = new ToolConfig();
+            var vm = new SignViewModel(new UiStrings(), config, new FakePreviewService(), path);
 
-        Assert.Equal("B-B", vm.SelectedLevel);
-        Assert.Equal("None (B-B)", vm.ConfiguredTsa);
+            Assert.NotNull(vm.SelectedLevel);
+            Assert.Equal("B-B", vm.SelectedLevel.Code);
+            Assert.Contains("Basic", vm.SelectedLevel.Description, StringComparison.OrdinalIgnoreCase);
+            Assert.False(vm.IsTsaSelectionEnabled);
+            Assert.False(vm.IsTsaMissing);
 
-        vm.SelectedLevel = "B-LT";
-        config.TsaUrl = "https://freetsa.org/tsr";
+            vm.SelectedLevel = Assert.Single(vm.AvailableLevels, l => l.Level == AdesLevel.LongTermLt);
+            Assert.Equal(AdesLevel.LongTermLt, config.SignLevel);
+            Assert.True(vm.IsTsaSelectionEnabled);
 
-        Assert.Equal(AdesLevel.LongTermLt, config.SignLevel);
-        Assert.Equal("https://freetsa.org/tsr", vm.ConfiguredTsa);
+            Assert.NotNull(vm.SelectedTsa);
+            Assert.Equal("https://freetsa.org/tsr", vm.SelectedTsa.Url);
+            Assert.Equal("https://freetsa.org/tsr", config.TsaUrl);
+            Assert.Equal("https://freetsa.org/tsr", vm.ConfiguredTsa);
+
+            vm.SelectedTsa = null;
+            Assert.True(vm.IsTsaMissing);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
     }
 
     private static string TempPath()

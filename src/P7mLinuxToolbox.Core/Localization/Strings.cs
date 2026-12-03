@@ -60,4 +60,10 @@ public static class Strings
     public static string Gui_TsaId => Get(nameof(Gui_TsaId));
     public static string Gui_TsaQualifiedClaim => Get(nameof(Gui_TsaQualifiedClaim));
     public static string Gui_TsaStatus => Get(nameof(Gui_TsaStatus));
+    public static string Gui_LevelDesc_BB => Get(nameof(Gui_LevelDesc_BB));
+    public static string Gui_LevelDesc_BT => Get(nameof(Gui_LevelDesc_BT));
+    public static string Gui_LevelDesc_BLT => Get(nameof(Gui_LevelDesc_BLT));
+    public static string Gui_LevelDesc_BLTA => Get(nameof(Gui_LevelDesc_BLTA));
+    public static string Gui_TsaHint => Get(nameof(Gui_TsaHint));
+    public static string Gui_TsaMissingWarning => Get(nameof(Gui_TsaMissingWarning));
 }

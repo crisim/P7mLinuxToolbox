@@ -90,5 +90,11 @@
   <data name="Gui_TsaId" xml:space="preserve"><value>Id</value></data>
   <data name="Gui_TsaQualifiedClaim" xml:space="preserve"><value>Dichiarazione qualificata (solo informativa)</value></data>
   <data name="Gui_TsaStatus" xml:space="preserve"><value>Catalogo TSA salvato.</value></data>
+  <data name="Gui_LevelDesc_BB" xml:space="preserve"><value>Firma base, senza marca temporale</value></data>
+  <data name="Gui_LevelDesc_BT" xml:space="preserve"><value>Firma con marca temporale (richiede TSA)</value></data>
+  <data name="Gui_LevelDesc_BLT" xml:space="preserve"><value>Lungo termine con info di revoca (richiede TSA)</value></data>
+  <data name="Gui_LevelDesc_BLTA" xml:space="preserve"><value>Archivio con marca temporale di archivio (richiede TSA)</value></data>
+  <data name="Gui_TsaHint" xml:space="preserve"><value>Provider di marche temporali usato quando il livello lo richiede.</value></data>
+  <data name="Gui_TsaMissingWarning" xml:space="preserve"><value>Nessuna TSA configurata. Aggiungine una in Config per firmare con marche temporali.</value></data>
   <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Report di verifica salvato in '{0}'.</value></data>
 </root>

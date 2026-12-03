@@ -72,6 +72,12 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string TsaId => Strings.Get("Gui_TsaId");
     public string TsaQualifiedClaim => Strings.Get("Gui_TsaQualifiedClaim");
     public string TsaStatus => Strings.Get("Gui_TsaStatus");
+    public string LevelDescBB => Strings.Get("Gui_LevelDesc_BB");
+    public string LevelDescBT => Strings.Get("Gui_LevelDesc_BT");
+    public string LevelDescBLT => Strings.Get("Gui_LevelDesc_BLT");
+    public string LevelDescBLTA => Strings.Get("Gui_LevelDesc_BLTA");
+    public string TsaHint => Strings.Get("Gui_TsaHint");
+    public string TsaMissingWarning => Strings.Get("Gui_TsaMissingWarning");
 
     public void Refresh()
     {
@@ -85,7 +91,8 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(TsaLabel), nameof(TsaNone), nameof(TsaAdd), nameof(TsaRemove), nameof(TsaSave),
             nameof(TsaName), nameof(TsaUrl), nameof(TsaDescription), nameof(TsaWarning), nameof(TsaSelected),
             nameof(LevelLabel), nameof(SelectedTsaLabel), nameof(TsaProviders), nameof(TsaId),
-            nameof(TsaQualifiedClaim), nameof(TsaStatus)
+            nameof(TsaQualifiedClaim), nameof(TsaStatus), nameof(LevelDescBB), nameof(LevelDescBT),
+            nameof(LevelDescBLT), nameof(LevelDescBLTA), nameof(TsaHint), nameof(TsaMissingWarning)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }

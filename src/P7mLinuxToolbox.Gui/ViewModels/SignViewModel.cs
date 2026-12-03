@@ -30,12 +30,14 @@ public sealed class SignViewModel : ViewModelBase
 {
     public const double DefaultPreviewScale = 2.0;
 
-    private static readonly string[] LevelLabels = ["B-B", "B-T", "B-LT", "B-LTA"];
-
     private readonly IPdfPreviewService _preview;
     private readonly PadesOperations _pades = new();
     private readonly CadesOperations _cades = new();
     private readonly ToolConfig _config;
+    private readonly string? _catalogPath;
+    private List<SignLevelOption> _levels = [];
+    private SignLevelOption? _selectedLevel;
+    private TsaProvider? _selectedTsa;
 
     private string _inputPath = string.Empty;
     private DocumentFormat _selectedFormat = DocumentFormat.Cades;
@@ -57,15 +59,19 @@ public sealed class SignViewModel : ViewModelBase
     private XadesPackaging _packaging = XadesPackaging.Enveloped;
     private SignDocumentKind _documentKind = SignDocumentKind.None;
 
-    public SignViewModel(UiStrings strings, ToolConfig config, IPdfPreviewService? preview = null)
+    public SignViewModel(UiStrings strings, ToolConfig config, IPdfPreviewService? preview = null, string? catalogPath = null)
     {
         Strings = strings;
         _config = config;
+        _catalogPath = catalogPath;
         _preview = preview ?? new DocnetPdfPreviewService();
         AvailableFormats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
         Boxes = [];
         AvailableFields = [];
+        AvailableTsas = [];
         PadStrokes = [];
+        RefreshLevels();
+        RefreshTsas();
         StatusMessage = Strings.StatusReady;
 
         GoPreviousPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage - 1, ct));
@@ -93,22 +99,78 @@ public sealed class SignViewModel : ViewModelBase
 
     public IReadOnlyList<DocumentFormat> AvailableFormats { get; private set; }
 
-    public IReadOnlyList<string> AvailableLevels => LevelLabels;
+    public IReadOnlyList<SignLevelOption> AvailableLevels => _levels;
 
-    public string SelectedLevel
+    public SignLevelOption? SelectedLevel
     {
-        get => ToLevelLabel(_config.SignLevel);
+        get => _selectedLevel;
         set
         {
-            var level = FromLevelLabel(value);
-            if (_config.SignLevel == level)
+            if (!Set(ref _selectedLevel, value) || value is null)
                 return;
-            _config.SignLevel = level;
-            Raise();
+            _config.SignLevel = value.Level;
+            Raise(nameof(IsTsaSelectionEnabled));
+            Raise(nameof(IsTsaMissing));
+        }
+    }
+
+    public ObservableCollection<TsaProvider> AvailableTsas { get; }
+
+    public TsaProvider? SelectedTsa
+    {
+        get => _selectedTsa;
+        set
+        {
+            if (!Set(ref _selectedTsa, value))
+                return;
+            _config.TsaUrl = value?.Url;
+            Raise(nameof(ConfiguredTsa));
+            Raise(nameof(IsTsaMissing));
         }
     }
 
     public string ConfiguredTsa => _config.TsaUrl ?? Strings.TsaNone;
+
+    /// <summary>TSA selection is only meaningful for levels that embed timestamps.</summary>
+    public bool IsTsaSelectionEnabled => (_selectedLevel?.Level ?? AdesLevel.BasicB) != AdesLevel.BasicB;
+
+    public bool IsTsaMissing => IsTsaSelectionEnabled && SelectedTsa is null;
+
+    /// <summary>Rebuilds the level options (e.g., after a language change), preserving the selected level.</summary>
+    public void RefreshLevels()
+    {
+        _levels =
+        [
+            new SignLevelOption(AdesLevel.BasicB, "B-B", "Gui_LevelDesc_BB", Strings),
+            new SignLevelOption(AdesLevel.TimestampedT, "B-T", "Gui_LevelDesc_BT", Strings),
+            new SignLevelOption(AdesLevel.LongTermLt, "B-LT", "Gui_LevelDesc_BLT", Strings),
+            new SignLevelOption(AdesLevel.ArchiveLta, "B-LTA", "Gui_LevelDesc_BLTA", Strings),
+        ];
+        _selectedLevel = _levels.First(l => l.Level == _config.SignLevel);
+        Raise(nameof(AvailableLevels));
+        Raise(nameof(SelectedLevel));
+        Raise(nameof(IsTsaSelectionEnabled));
+        Raise(nameof(IsTsaMissing));
+    }
+
+    /// <summary>Reloads the TSA catalog (e.g., when navigating to this page after Config edits).</summary>
+    public void RefreshTsas()
+    {
+        var catalog = TsaCatalogStore.LoadOrCreate(_catalogPath);
+        AvailableTsas.Clear();
+        foreach (var provider in catalog.Providers)
+            AvailableTsas.Add(provider);
+        var current = AvailableTsas.FirstOrDefault(p => string.Equals(p.Url, _config.TsaUrl, StringComparison.OrdinalIgnoreCase));
+        if (current is null && catalog.SelectedProvider is { } selected)
+            current = AvailableTsas.FirstOrDefault(p => string.Equals(p.Id, selected.Id, StringComparison.OrdinalIgnoreCase));
+        current ??= AvailableTsas.FirstOrDefault();
+        _selectedTsa = current;
+        if (current is not null)
+            _config.TsaUrl = current.Url;
+        Raise(nameof(SelectedTsa));
+        Raise(nameof(ConfiguredTsa));
+        Raise(nameof(IsTsaMissing));
+    }
 
     public ObservableCollection<SignatureBox> Boxes { get; }
 
@@ -333,22 +395,6 @@ public sealed class SignViewModel : ViewModelBase
             StatusMessage = Sanitize(ex.Message);
         }
     }
-
-    private static string ToLevelLabel(AdesLevel level) => level switch
-    {
-        AdesLevel.TimestampedT => "B-T",
-        AdesLevel.LongTermLt => "B-LT",
-        AdesLevel.ArchiveLta => "B-LTA",
-        _ => "B-B"
-    };
-
-    private static AdesLevel FromLevelLabel(string label) => label switch
-    {
-        "B-T" => AdesLevel.TimestampedT,
-        "B-LT" => AdesLevel.LongTermLt,
-        "B-LTA" => AdesLevel.ArchiveLta,
-        _ => AdesLevel.BasicB
-    };
 
     private PadesVisibleSignatureOptions? BuildVisibleSignature()
     {
