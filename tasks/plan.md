@@ -157,11 +157,15 @@ Foundation (solution, projects, models)
 
 ### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)
 
-**Task 14 ? Timestamp and LTV**
-- TSA config, `AdesBaselineProfile.Timestamped/LongTerm/Archive`, augmenter.
-- Acceptance: B-T/LT/LTA signatures validated with revocation data.
-- Verify: tests with user-provided test TSA.
-- Files: ~5. Scope: M.
+**Task 14 — B-T/LT/LTA timestamps and user-configurable TSA catalog**
+- Add a TSA catalog persisted as JSON under `%APPDATA%/P7mLinuxToolbox` (Windows) or `~/.config/P7mLinuxToolbox` (Linux); seed it with FreeTSA and a clear statement that it is not eIDAS-qualified and gives no legal presumption.
+- Add TSA options to CAdES/PAdES/XAdES sign/countersign contracts and map `AdesLevel.TimestampedT/LongTermLt/ArchiveLta` to `AdesBaselineProfile.Timestamped/LongTerm/Archive` via `TimestampOptions(Uri)`.
+- CLI: `--tsa <id-or-url>` plus a `tsa list` command; GUI Config page: add/edit/remove/select TSAs with localized non-qualified warning.
+- Network-dependent TSA tests use `[Trait("Category","Tsa")]` and require `P7M_TSA_URL`; default CI/dev filter excludes them like Token tests.
+- Acceptance: B-T/LT/LTA signatures validated; default offline suite green; opt-in real-TSA smoke test passes; no PIN/API secret logged.
+- Verify: `dotnet test --filter "Category!=Token&Category!=Tsa"` offline; opt-in `Category=Tsa` with `P7M_TSA_URL`.
+- Files: ~10. Scope: L.
+- Deferred: paid/eIDAS-qualified TSA authentication is separate plugin territory, not the `ISignaturePlugin` signing contract.
 
 **Task 15 ? Trust anchors and policy**
 - Configurable trust anchors, JSON policy, report export.

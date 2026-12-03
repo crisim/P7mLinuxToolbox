@@ -129,9 +129,14 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
 6. With `P7M_PKCS11_LIBRARY` configured, signing happens via token and the private key never leaves the device.
 7. The Avalonia GUI opens a file, shows the validation report, and performs sign/extract.
 
+## Resolved Decisions
+
+- TSA selection is user-configurable via a JSON catalog under `%APPDATA%/P7mLinuxToolbox` (Windows) or `~/.config/P7mLinuxToolbox` (Linux), seeded with FreeTSA and an explicit non-qualified warning.
+- Network-dependent TSA tests are opt-in via `P7M_TSA_URL` and the `Category=Tsa` trait; default CI/dev filters exclude them.
+- Paid/eIDAS-qualified TSA authentication is deferred as separate plugin territory; it is not the signing plugin (`ISignaturePlugin`) contract.
+
 ## Open Questions
 
-- TSA URL to use for B-T/LT/LTA (only needed from LTV phase).
 - Which CA/trust anchors to trust (system roots, corporate bundle, eIDAS LOTL?).
 - Token models to certify (OpenSC, SafeNet, YubiKey, HSM).
 - GUI languages/locales to ship beyond English (and Italian sample).
