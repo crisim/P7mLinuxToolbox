@@ -35,9 +35,14 @@ public sealed class SignViewModel : ViewModelBase
     private readonly CadesOperations _cades = new();
     private readonly ToolConfig _config;
     private readonly string? _catalogPath;
+    private readonly Func<IReadOnlyList<ISignaturePlugin>>? _pluginSource;
+    private readonly string? _pluginsDir;
     private List<SignLevelOption> _levels = [];
     private SignLevelOption? _selectedLevel;
     private TsaProvider? _selectedTsa;
+    private IReadOnlyList<ISignaturePlugin> _plugins = [];
+    private CredentialMethodOption? _selectedMethod;
+    private object? _pluginView;
 
     private string _inputPath = string.Empty;
     private DocumentFormat _selectedFormat = DocumentFormat.Cades;
@@ -59,19 +64,29 @@ public sealed class SignViewModel : ViewModelBase
     private XadesPackaging _packaging = XadesPackaging.Enveloped;
     private SignDocumentKind _documentKind = SignDocumentKind.None;
 
-    public SignViewModel(UiStrings strings, ToolConfig config, IPdfPreviewService? preview = null, string? catalogPath = null)
+    public SignViewModel(
+        UiStrings strings,
+        ToolConfig config,
+        IPdfPreviewService? preview = null,
+        string? catalogPath = null,
+        Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null,
+        string? pluginsDir = null)
     {
         Strings = strings;
         _config = config;
         _catalogPath = catalogPath;
+        _pluginSource = pluginSource;
+        _pluginsDir = pluginsDir;
         _preview = preview ?? new DocnetPdfPreviewService();
         AvailableFormats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
         Boxes = [];
         AvailableFields = [];
         AvailableTsas = [];
+        AvailableMethods = [];
         PadStrokes = [];
         RefreshLevels();
         RefreshTsas();
+        RefreshMethods();
         StatusMessage = Strings.StatusReady;
 
         GoPreviousPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage - 1, ct));
@@ -115,6 +130,103 @@ public sealed class SignViewModel : ViewModelBase
     }
 
     public ObservableCollection<TsaProvider> AvailableTsas { get; }
+
+    public ObservableCollection<CredentialMethodOption> AvailableMethods { get; }
+
+    public CredentialMethodOption? SelectedMethod
+    {
+        get => _selectedMethod;
+        set
+        {
+            if (!Set(ref _selectedMethod, value))
+                return;
+            UpdatePluginView();
+            Raise(nameof(IsPfxMethod));
+            Raise(nameof(IsPkcs11Method));
+            Raise(nameof(IsPluginMethod));
+        }
+    }
+
+    public bool IsPfxMethod => _selectedMethod?.Id == CredentialMethodOption.CertificateFileId;
+
+    public bool IsPkcs11Method => _selectedMethod is null || _selectedMethod.Id == CredentialMethodOption.Pkcs11Id;
+
+    public bool IsPluginMethod => _selectedMethod?.IsPlugin == true;
+
+    /// <summary>Configuration/login view supplied by the selected plugin's DLL (null when it provides none).</summary>
+    public object? PluginView
+    {
+        get => _pluginView;
+        private set => Set(ref _pluginView, value);
+    }
+
+    /// <summary>Host dialog for plugin login/OTP prompts. Set by the view; null skips interactive prompts.</summary>
+    public PluginPromptHandler? PluginPrompt { get; set; }
+
+    /// <summary>Discovers signature plugins and rebuilds the method selector, preserving the selection.</summary>
+    public void RefreshMethods()
+    {
+        IReadOnlyList<ISignaturePlugin> plugins = _pluginSource is not null
+            ? _pluginSource()
+            : PluginLoader.LoadFromDirectory(_pluginsDir ?? Path.Combine(AppContext.BaseDirectory, "plugins"));
+        _plugins = plugins;
+
+        var previousId = _selectedMethod?.Id;
+        AvailableMethods.Clear();
+        AvailableMethods.Add(new CredentialMethodOption(CredentialMethodOption.Pkcs11Id, Strings.MethodPkcs11));
+        AvailableMethods.Add(new CredentialMethodOption(CredentialMethodOption.CertificateFileId, Strings.MethodPfx));
+        foreach (var plugin in plugins)
+            AvailableMethods.Add(new CredentialMethodOption(plugin.Id, plugin.DisplayName, isPlugin: true));
+
+        _selectedMethod = AvailableMethods.FirstOrDefault(m => string.Equals(m.Id, previousId, StringComparison.OrdinalIgnoreCase))
+            ?? AvailableMethods[0];
+        UpdatePluginView();
+        Raise(nameof(SelectedMethod));
+        Raise(nameof(IsPfxMethod));
+        Raise(nameof(IsPkcs11Method));
+        Raise(nameof(IsPluginMethod));
+    }
+
+    private void UpdatePluginView()
+    {
+        if (_selectedMethod?.IsPlugin != true)
+        {
+            PluginView = null;
+            return;
+        }
+
+        var plugin = _plugins.FirstOrDefault(p => string.Equals(p.Id, _selectedMethod.Id, StringComparison.OrdinalIgnoreCase));
+        if (plugin is null)
+        {
+            PluginView = null;
+            return;
+        }
+
+        // A plugin-supplied view (from its own DLL) always wins when present.
+        if (plugin is ISignaturePluginViewProvider provider)
+        {
+            try
+            {
+                PluginView = provider.CreateConfigurationView() is Avalonia.Controls.Control control ? control : null;
+            }
+            catch (Exception ex)
+            {
+                PluginView = null;
+                StatusMessage = Sanitize(ex.Message);
+            }
+            return;
+        }
+
+        // Otherwise the host offers a standard auth control, unless the plugin opts out.
+        if (plugin is IPluginAuthRequirements requirements && requirements.AuthKind == PluginAuthKind.Custom)
+        {
+            PluginView = null;
+            return;
+        }
+
+        var showOtp = plugin is IPluginAuthRequirements withOtp && withOtp.AuthKind == PluginAuthKind.UsernamePasswordOtp;
+        PluginView = new PluginStandardAuthViewModel(Strings, showOtp);
+    }
 
     public TsaProvider? SelectedTsa
     {
@@ -301,7 +413,7 @@ public sealed class SignViewModel : ViewModelBase
         try
         {
             var content = await File.ReadAllBytesAsync(inputPath, cancellationToken);
-            var (certificate, signer) = LoadCredential();
+            var (certificate, signer, remote) = await LoadCredentialAsync(cancellationToken);
             string achievedLevel;
 
             switch (SelectedFormat)
@@ -316,7 +428,7 @@ public sealed class SignViewModel : ViewModelBase
                             Signer: signer,
                             SignerIndex: 0,
                             Certificate: certificate,
-                            RemoteSigner: null,
+                            RemoteSigner: remote,
                             Level: _config.SignLevel,
                             TsaUrl: _config.TsaUrl), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, counterSigned, cancellationToken);
@@ -330,7 +442,7 @@ public sealed class SignViewModel : ViewModelBase
                             ContentType: CadesContentType.Enveloped,
                             Level: _config.SignLevel,
                             Certificate: certificate,
-                            RemoteSigner: null,
+                            RemoteSigner: remote,
                             TsaUrl: _config.TsaUrl), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, signed.Signature, cancellationToken);
                         achievedLevel = signed.AchievedLevel;
@@ -346,7 +458,7 @@ public sealed class SignViewModel : ViewModelBase
                         Level: _config.SignLevel,
                         Certificate: certificate,
                         VisibleSignature: BuildVisibleSignature(),
-                        RemoteSigner: null,
+                        RemoteSigner: remote,
                         TsaUrl: _config.TsaUrl), cancellationToken);
                     await File.WriteAllBytesAsync(outputPath, signed.SignedPdf, cancellationToken);
                     achievedLevel = signed.AchievedLevel;
@@ -363,7 +475,7 @@ public sealed class SignViewModel : ViewModelBase
                             SignatureId: null,
                             SignerIndex: 0,
                             Certificate: certificate,
-                            RemoteSigner: null,
+                            RemoteSigner: remote,
                             Level: _config.SignLevel,
                             TsaUrl: _config.TsaUrl), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, counterSigned, cancellationToken);
@@ -377,7 +489,7 @@ public sealed class SignViewModel : ViewModelBase
                             Packaging: XadesPackagingOption,
                             Level: _config.SignLevel,
                             Certificate: certificate,
-                            RemoteSigner: null,
+                            RemoteSigner: remote,
                             TsaUrl: _config.TsaUrl), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, signed.SignedXml, cancellationToken);
                         achievedLevel = signed.AchievedLevel;
@@ -410,19 +522,31 @@ public sealed class SignViewModel : ViewModelBase
             ShowDate: true);
     }
 
-    private (System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate, Pkcs11SignerSpec? Signer) LoadCredential()
+    private async Task<(System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate, Pkcs11SignerSpec? Signer, IRemoteSigner? Remote)> LoadCredentialAsync(CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(PfxPath))
+        if (IsPluginMethod && _selectedMethod is not null)
         {
+            var plugin = _plugins.FirstOrDefault(p => string.Equals(p.Id, _selectedMethod.Id, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException(Strings.PluginNotFound(_selectedMethod.Id));
+            var options = PluginView is IPluginOptionsSource source
+                ? source.GetOptions()
+                : new Dictionary<string, string?>();
+            var remote = await plugin.ConnectAsync(options, PluginPrompt, cancellationToken);
+            return (null, null, remote);
+        }
+        if (IsPfxMethod)
+        {
+            if (string.IsNullOrWhiteSpace(PfxPath))
+                throw new InvalidOperationException(Strings.NeedCredential);
             var password = string.IsNullOrEmpty(PfxPassword) ? null : PfxPassword;
             var certificate = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12(
                 File.ReadAllBytes(PfxPath), password,
                 System.Security.Cryptography.X509Certificates.X509KeyStorageFlags.EphemeralKeySet);
-            return (certificate, null);
+            return (certificate, null, null);
         }
-        if (!string.IsNullOrWhiteSpace(_config.LibraryPath))
-            return (null, new Pkcs11SignerSpec(_config.LibraryPath, _config.Pin));
-        throw new InvalidOperationException(Strings.NeedCredential);
+        if (string.IsNullOrWhiteSpace(_config.LibraryPath))
+            throw new InvalidOperationException(Strings.NeedCredential);
+        return (null, new Pkcs11SignerSpec(_config.LibraryPath, _config.Pin), null);
     }
 
 

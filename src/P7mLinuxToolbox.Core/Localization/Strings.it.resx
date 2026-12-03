@@ -96,5 +96,13 @@
   <data name="Gui_LevelDesc_BLTA" xml:space="preserve"><value>Archivio con marca temporale di archivio (richiede TSA)</value></data>
   <data name="Gui_TsaHint" xml:space="preserve"><value>Provider di marche temporali usato quando il livello lo richiede.</value></data>
   <data name="Gui_TsaMissingWarning" xml:space="preserve"><value>Nessuna TSA configurata. Aggiungine una in Config per firmare con marche temporali.</value></data>
+  <data name="Gui_MethodPkcs11" xml:space="preserve"><value>Token hardware (PKCS#11)</value></data>
+  <data name="Gui_MethodPfx" xml:space="preserve"><value>File certificato (.pfx)</value></data>
+  <data name="Gui_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Gui_Cancel" xml:space="preserve"><value>Annulla</value></data>
+  <data name="Gui_PluginNotFound" xml:space="preserve"><value>Plugin di firma sconosciuto '{0}'.</value></data>
+  <data name="Gui_PluginUsername" xml:space="preserve"><value>Nome utente</value></data>
+  <data name="Gui_PluginPassword" xml:space="preserve"><value>Password</value></data>
+  <data name="Gui_PluginOtp" xml:space="preserve"><value>Password monouso (OTP)</value></data>
   <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Report di verifica salvato in '{0}'.</value></data>
 </root>

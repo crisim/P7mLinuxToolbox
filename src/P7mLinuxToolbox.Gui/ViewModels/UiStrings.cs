@@ -78,6 +78,14 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string LevelDescBLTA => Strings.Get("Gui_LevelDesc_BLTA");
     public string TsaHint => Strings.Get("Gui_TsaHint");
     public string TsaMissingWarning => Strings.Get("Gui_TsaMissingWarning");
+    public string MethodPkcs11 => Strings.Get("Gui_MethodPkcs11");
+    public string MethodPfx => Strings.Get("Gui_MethodPfx");
+    public string Ok => Strings.Get("Gui_Ok");
+    public string Cancel => Strings.Get("Gui_Cancel");
+    public string PluginNotFound(string id) => Strings.Format("Gui_PluginNotFound", id);
+    public string PluginUsername => Strings.Get("Gui_PluginUsername");
+    public string PluginPassword => Strings.Get("Gui_PluginPassword");
+    public string PluginOtp => Strings.Get("Gui_PluginOtp");
 
     public void Refresh()
     {
@@ -92,7 +100,9 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(TsaName), nameof(TsaUrl), nameof(TsaDescription), nameof(TsaWarning), nameof(TsaSelected),
             nameof(LevelLabel), nameof(SelectedTsaLabel), nameof(TsaProviders), nameof(TsaId),
             nameof(TsaQualifiedClaim), nameof(TsaStatus), nameof(LevelDescBB), nameof(LevelDescBT),
-            nameof(LevelDescBLT), nameof(LevelDescBLTA), nameof(TsaHint), nameof(TsaMissingWarning)
+            nameof(LevelDescBLT), nameof(LevelDescBLTA), nameof(TsaHint), nameof(TsaMissingWarning),
+            nameof(MethodPkcs11), nameof(MethodPfx), nameof(Ok), nameof(Cancel),
+            nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }

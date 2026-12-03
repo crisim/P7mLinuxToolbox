@@ -89,6 +89,8 @@ public partial class SignView : UserControl
         if (sign is not null)
             sign.Click += async (_, _) => await SignAsync();
 
+        _vm.PluginPrompt = ShowPromptDialogAsync;
+
         var boxes = this.FindControl<ListBox>("BoxesList");
         if (boxes is not null)
             boxes.SelectionChanged += (_, _) => _vm.SelectBox(boxes.SelectedItem as SignatureBox);
@@ -205,6 +207,61 @@ public partial class SignView : UserControl
         });
         if (files.Count > 0)
             _vm.PfxPath = files[0].Path.LocalPath;
+    }
+
+    /// <summary>Host dialog for plugin login/OTP prompts (Aruba-style step-up authentication).</summary>
+    private async ValueTask<string?> ShowPromptDialogAsync(P7mLinuxToolbox.Core.Abstractions.PluginPromptRequest request, CancellationToken cancellationToken)
+    {
+        if (_vm is null)
+            return null;
+        var top = TopLevel.GetTopLevel(this);
+        if (top is null)
+            return null;
+
+        var input = new TextBox
+        {
+            Width = 280,
+            PasswordChar = request.IsSecret ? '•' : '\0',
+            PlaceholderText = request.Placeholder
+        };
+        var dialog = new Window
+        {
+            Title = request.Title,
+            Width = 320,
+            Height = 180,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Spacing = 8,
+                Margin = new Thickness(16),
+                Children =
+                {
+                    new TextBlock { Text = request.Message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                    input,
+                    new StackPanel
+                    {
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        Spacing = 8,
+                        Children =
+                        {
+                            new Button { Content = _vm.Strings.Ok, IsDefault = true, Tag = "ok" },
+                            new Button { Content = _vm.Strings.Cancel, IsCancel = true, Tag = "cancel" }
+                        }
+                    }
+                }
+            }
+        };
+
+        string? result = null;
+        foreach (var button in ((StackPanel)((StackPanel)dialog.Content!).Children[2]).Children.OfType<Button>())
+            button.Click += (_, _) =>
+            {
+                result = (string?)button.Tag == "ok" ? input.Text : null;
+                dialog.Close();
+            };
+
+        await dialog.ShowDialog((Window)top);
+        return result;
     }
 
     private async Task SignAsync()

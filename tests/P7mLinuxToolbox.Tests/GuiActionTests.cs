@@ -32,6 +32,7 @@ public sealed class GuiActionTests
             await File.WriteAllBytesAsync(input, "gui payload"u8.ToArray());
 
             var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreview());
+            vm.SelectedMethod = vm.AvailableMethods.First(m => m.Id == CredentialMethodOption.CertificateFileId);
             vm.PfxPath = pfx;
             vm.PfxPassword = "test";
             await vm.SignAsync(input, output);
@@ -72,6 +73,7 @@ public sealed class GuiActionTests
             {
                 SelectedFormat = DocumentFormat.Pades
             };
+            vm.SelectedMethod = vm.AvailableMethods.First(m => m.Id == CredentialMethodOption.CertificateFileId);
             vm.PfxPath = pfx;
             vm.PfxPassword = "test";
             await vm.LoadDocumentAsync(await File.ReadAllBytesAsync(input), input);
@@ -111,6 +113,7 @@ public sealed class GuiActionTests
             {
                 SelectedFormat = DocumentFormat.Xades
             };
+            vm.SelectedMethod = vm.AvailableMethods.First(m => m.Id == CredentialMethodOption.CertificateFileId);
             vm.PfxPath = pfx;
             vm.PfxPassword = "test";
             await vm.SignAsync(input, output);
@@ -151,6 +154,7 @@ public sealed class GuiActionTests
             var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreview());
             await vm.LoadDocumentAsync(first.Signature, input);
             Assert.True(vm.IsCountersign);
+            vm.SelectedMethod = vm.AvailableMethods.First(m => m.Id == CredentialMethodOption.CertificateFileId);
             vm.PfxPath = pfx2;
             vm.PfxPassword = "test";
             await vm.SignAsync(input, output);

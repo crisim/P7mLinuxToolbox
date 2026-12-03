@@ -3,8 +3,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
+             xmlns:views="clr-namespace:P7mLinuxToolbox.Gui.Views"
              x:Class="P7mLinuxToolbox.Gui.Views.SignView"
              x:DataType="vm:SignViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="vm:PluginStandardAuthViewModel">
+      <views:PluginStandardAuthView />
+    </DataTemplate>
+  </UserControl.DataTemplates>
   <Grid ColumnDefinitions="260,*,300" DragDrop.AllowDrop="True">
     <ScrollViewer Grid.Column="0">
       <StackPanel Spacing="8" Margin="8">
@@ -27,26 +33,37 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <TextBlock Text="{Binding Strings.SelectedTsaLabel}" />
-          <ComboBox ItemsSource="{Binding AvailableTsas}" SelectedItem="{Binding SelectedTsa}" IsEnabled="{Binding IsTsaSelectionEnabled}" HorizontalAlignment="Stretch">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding Name}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock Text="{Binding ConfiguredTsa}" TextWrapping="Wrap" Opacity="0.75" />
-          <TextBlock Text="{Binding Strings.TsaHint}" TextWrapping="Wrap" Opacity="0.75" IsVisible="{Binding IsTsaSelectionEnabled}" />
-          <TextBlock Text="{Binding Strings.TsaMissingWarning}" TextWrapping="Wrap" Foreground="DarkOrange" IsVisible="{Binding IsTsaMissing}" />
-          <TextBlock Text="{Binding Strings.LibraryLabel}" />
-          <TextBox Text="{Binding LibraryPath}" />
-          <TextBlock Text="{Binding Strings.PinLabel}" />
-          <TextBox x:Name="PinBox" PasswordChar="•" />
-          <TextBlock Text="{Binding Strings.PfxLabel}" />
-          <TextBox Text="{Binding PfxPath}" />
-          <Button Content="{Binding Strings.Browse}" x:Name="BrowsePfxButton" />
-          <TextBlock Text="{Binding Strings.PfxPassword}" />
-          <TextBox x:Name="PfxPasswordBox" PasswordChar="•" />
+          <StackPanel Spacing="8" IsVisible="{Binding IsTsaSelectionEnabled}">
+            <TextBlock Text="{Binding Strings.SelectedTsaLabel}" />
+            <ComboBox ItemsSource="{Binding AvailableTsas}" SelectedItem="{Binding SelectedTsa}" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="{Binding ConfiguredTsa}" TextWrapping="Wrap" Opacity="0.75" />
+            <TextBlock Text="{Binding Strings.TsaHint}" TextWrapping="Wrap" Opacity="0.75" />
+            <TextBlock Text="{Binding Strings.TsaMissingWarning}" TextWrapping="Wrap" Foreground="DarkOrange" IsVisible="{Binding IsTsaMissing}" />
+          </StackPanel>
+          <TextBlock Text="{Binding Strings.MethodLabel}" />
+          <ComboBox ItemsSource="{Binding AvailableMethods}" SelectedItem="{Binding SelectedMethod}" HorizontalAlignment="Stretch" />
+          <StackPanel Spacing="8" IsVisible="{Binding IsPkcs11Method}">
+            <TextBlock Text="{Binding Strings.LibraryLabel}" />
+            <TextBox Text="{Binding LibraryPath}" />
+            <TextBlock Text="{Binding Strings.PinLabel}" />
+            <TextBox x:Name="PinBox" PasswordChar="•" />
+          </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding IsPfxMethod}">
+            <TextBlock Text="{Binding Strings.PfxLabel}" />
+            <TextBox Text="{Binding PfxPath}" />
+            <Button Content="{Binding Strings.Browse}" x:Name="BrowsePfxButton" />
+            <TextBlock Text="{Binding Strings.PfxPassword}" />
+            <TextBox x:Name="PfxPasswordBox" PasswordChar="•" />
+          </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding IsPluginMethod}">
+            <ContentControl Content="{Binding PluginView}" />
+          </StackPanel>
           <StackPanel IsVisible="{Binding IsXadesFormat}">
             <TextBlock Text="{Binding Strings.PackagingLabel}" />
             <ComboBox ItemsSource="{Binding PackagingOptions}" SelectedItem="{Binding XadesPackagingOption}" HorizontalAlignment="Stretch" />

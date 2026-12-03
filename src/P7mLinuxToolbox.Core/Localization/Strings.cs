@@ -66,4 +66,12 @@ public static class Strings
     public static string Gui_LevelDesc_BLTA => Get(nameof(Gui_LevelDesc_BLTA));
     public static string Gui_TsaHint => Get(nameof(Gui_TsaHint));
     public static string Gui_TsaMissingWarning => Get(nameof(Gui_TsaMissingWarning));
+    public static string Gui_MethodPkcs11 => Get(nameof(Gui_MethodPkcs11));
+    public static string Gui_MethodPfx => Get(nameof(Gui_MethodPfx));
+    public static string Gui_Ok => Get(nameof(Gui_Ok));
+    public static string Gui_Cancel => Get(nameof(Gui_Cancel));
+    public static string Gui_PluginNotFound(string id) => Format(nameof(Gui_PluginNotFound), id);
+    public static string Gui_PluginUsername => Get(nameof(Gui_PluginUsername));
+    public static string Gui_PluginPassword => Get(nameof(Gui_PluginPassword));
+    public static string Gui_PluginOtp => Get(nameof(Gui_PluginOtp));
 }

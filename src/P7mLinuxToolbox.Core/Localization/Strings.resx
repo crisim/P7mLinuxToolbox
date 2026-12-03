@@ -97,4 +97,12 @@
   <data name="Gui_LevelDesc_BLTA" xml:space="preserve"><value>Archival with archive timestamp (requires TSA)</value></data>
   <data name="Gui_TsaHint" xml:space="preserve"><value>Timestamp provider used when the level requires it.</value></data>
   <data name="Gui_TsaMissingWarning" xml:space="preserve"><value>No TSA configured. Add one in Config to sign with timestamps.</value></data>
+  <data name="Gui_MethodPkcs11" xml:space="preserve"><value>Hardware token (PKCS#11)</value></data>
+  <data name="Gui_MethodPfx" xml:space="preserve"><value>Certificate file (.pfx)</value></data>
+  <data name="Gui_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Gui_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Gui_PluginNotFound" xml:space="preserve"><value>Unknown signature plugin '{0}'.</value></data>
+  <data name="Gui_PluginUsername" xml:space="preserve"><value>Username</value></data>
+  <data name="Gui_PluginPassword" xml:space="preserve"><value>Password</value></data>
+  <data name="Gui_PluginOtp" xml:space="preserve"><value>One-time password (OTP)</value></data>
 </root>
