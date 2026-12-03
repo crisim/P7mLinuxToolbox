@@ -270,7 +270,7 @@ public partial class SignView : UserControl
         {
             Title = title,
             Width = 380,
-            Height = 180,
+            SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Content = new StackPanel
             {
@@ -282,6 +282,7 @@ public partial class SignView : UserControl
                     new StackPanel
                     {
                         Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                         Spacing = 8,
                         Children =
                         {
