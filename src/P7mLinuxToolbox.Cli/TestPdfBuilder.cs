@@ -36,6 +36,33 @@ internal static class TestPdfBuilder
         return Finish(sb, offsets);
     }
 
+    /// <summary>Multi-page PDF with one empty signature field per listed page (1-based).</summary>
+    public static byte[] WithEmptySignatureFieldsOnPages(IReadOnlyList<(int Page, string Name)> fields, int pageCount)
+    {
+        if (pageCount < 1)
+            throw new ArgumentException("At least one page is required.", nameof(pageCount));
+
+        var sb = new StringBuilder();
+        var offsets = new List<int>();
+        sb.Append("%PDF-1.4\n");
+        var kids = string.Join(" ", Enumerable.Range(3, pageCount).Select(id => $"{id} 0 R"));
+        var fieldIds = new Dictionary<int, int>();
+        var nextId = 3 + pageCount;
+        foreach (var (page, _) in fields)
+            fieldIds.TryAdd(page, nextId++);
+        var fieldRefs = string.Join(" ", fieldIds.Values.Select(id => $"{id} 0 R"));
+        Obj(sb, offsets, 1, $"<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [{fieldRefs}] /SigFlags 3 >> >>");
+        Obj(sb, offsets, 2, $"<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>");
+        for (var page = 1; page <= pageCount; page++)
+        {
+            var annots = fieldIds.TryGetValue(page, out var fieldId) ? $" /Annots [{fieldId} 0 R]" : string.Empty;
+            Obj(sb, offsets, 2 + page, $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]{annots} >>");
+        }
+        foreach (var (page, name) in fields)
+            Obj(sb, offsets, fieldIds[page], $"<< /Type /Annot /Subtype /Widget /FT /Sig /T ({name}) /Rect [50 {50 + (page - 1) * 40} 250 {120 + (page - 1) * 40}] /P {2 + page} 0 R >>");
+        return Finish(sb, offsets);
+    }
+
     private static void Obj(StringBuilder sb, List<int> offsets, int id, string body)
     {
         offsets.Add(sb.Length);

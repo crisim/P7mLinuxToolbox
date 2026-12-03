@@ -262,6 +262,15 @@ public static class Program
         await File.WriteAllBytesAsync(fields, TestPdfBuilder.WithEmptySignatureFields("Signature1", "Signature2"));
         stdout.WriteLine(fields);
 
+        var multipage = Path.Combine(dir, "fields-multipage.pdf");
+        await File.WriteAllBytesAsync(multipage, TestPdfBuilder.WithEmptySignatureFieldsOnPages(
+        [
+            (1, "Sign_Page1"),
+            (2, "Sign_Page2"),
+            (3, "Sign_Page3")
+        ], 3));
+        stdout.WriteLine(multipage);
+
         using var rsa = System.Security.Cryptography.RSA.Create(2048);
         var req = new System.Security.Cryptography.X509Certificates.CertificateRequest(
             "CN=P7mLinuxToolbox Manual Test", rsa,
