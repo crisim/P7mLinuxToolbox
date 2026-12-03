@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
-// Code-behind for the example plugin-owned login view.
-// To use it: rename to .axaml.cs (next to the renamed .axaml) and add an
-// Avalonia reference in your plugin repository.
-
-/*
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 
@@ -20,4 +15,3 @@ public partial class TemplateLoginView : UserControl
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 }
-*/

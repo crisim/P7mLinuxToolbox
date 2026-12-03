@@ -18,7 +18,7 @@ namespace P7mLinuxToolbox.Plugin.Template;
 /// <see cref="PluginAuthKind.UsernamePasswordOtp"/> (or <see cref="PluginAuthKind.UsernamePassword"/>)
 /// instead and the host shows its own standard control.
 /// </remarks>
-public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequirements
+public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequirements, ISignaturePluginViewProvider
 {
     public string Id => "template-remote";
 
@@ -27,6 +27,13 @@ public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequi
     public string Description => "Template HTTPS remote signer (replace with your provider, e.g., ArubaSign).";
 
     public PluginAuthKind AuthKind => PluginAuthKind.Custom;
+
+    public string PluginId => Id;
+
+    public object CreateConfigurationView() => new TemplateLoginView
+    {
+        DataContext = new TemplateLoginViewModel()
+    };
 
     public async ValueTask<IRemoteSigner> ConnectAsync(
         IReadOnlyDictionary<string, string?> options,

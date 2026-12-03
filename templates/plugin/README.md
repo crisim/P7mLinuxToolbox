@@ -20,9 +20,10 @@ and uncomment the `ProjectReference` fallback.
 1. Copy `templates/plugin/` to your new repo, rename the project/classes/ids
    (e.g., `template-remote` → `aruba-sign`).
 2. Declare what the GUI should collect via `IPluginAuthRequirements`:
-   the template uses `Custom` and ships its own login view (a copy of the host
-   standard form: `TemplateLoginView*.*.example` — rename to real files, restyle
-   freely). If you delete the custom view, declare `UsernamePassword` or
+   the template uses `Custom` and ships its own working login view
+   (`TemplateLoginView*` — a copy of the host standard form, restyle freely).
+   If you delete the custom view (and the `ISignaturePluginViewProvider`
+   implementation on the plugin class), declare `UsernamePassword` or
    `UsernamePasswordOtp` instead and the host shows its own standard control.
    Both paths pass `username`, `password`, and `otp` options (same keys work
    from CLI `--plugin-opt`).
@@ -32,14 +33,13 @@ and uncomment the `ProjectReference` fallback.
    - certificate/chain download.
 4. Implement in `TemplateRemoteSigner.SignAsync`: the HTTPS `signHash` call
    returning raw signature bytes. Never log secrets, PINs, OTPs, or tokens.
-5. Optional GUI: see `TemplatePluginViewProvider.cs.example` — implement
-   `ISignaturePluginViewProvider` **on the plugin class** (a separate provider
-   class is never discovered) and return your login/config `Control` from your
-   own repo. Add `<PackageReference Include="Avalonia" Version="12.0.4" />`
-   there (never in the host), matching the host version exactly, or the host
-   will not recognize your view as a `Control`. If that view implements
-   `IPluginOptionsSource`, its `GetOptions()` dictionary is passed
-   to `ConnectAsync`.
+5. Custom GUI view: `TemplateLoginView*` is live — the plugin class implements
+   `ISignaturePluginViewProvider` (a separate provider class is never
+   discovered) and returns it. It implements `IPluginOptionsSource`, so its
+   `GetOptions()` dictionary is passed to `ConnectAsync`. The template
+   references `<PackageReference Include="Avalonia" Version="12.0.4" />`
+   (matching the host exactly, or the host will not recognize your view as a
+   `Control`); no `Avalonia.Desktop` or theme package is needed.
 6. Ship the plugin DLL: the host loads `*.dll` from its `plugins/` folder via
    `PluginLoader.LoadFromDirectory` and calls `ConnectAsync`. CLI/GUI select it
    by `Id` (`--plugin <id> --plugin-opt key=value`).

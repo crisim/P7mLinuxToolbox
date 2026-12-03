@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
-// Example plugin-owned login view: a copy of the host standard username/password/OTP
-// form you can restyle freely (add your logo, help links, extra fields).
-// To use it: rename to .cs, add an Avalonia reference in your plugin repository,
-// and return it from your plugin's ISignaturePluginViewProvider.CreateConfigurationView().
-// If its values use the same "username"/"password"/"otp" keys, CLI --plugin-opt stays compatible.
+// Plugin-owned login view: a copy of the host standard username/password/OTP form,
+// restyle freely (add your logo, help links, extra fields). Values use the same
+// "username"/"password"/"otp" keys so CLI --plugin-opt stays compatible.
 
-/*
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using P7mLinuxToolbox.Core.Abstractions;
@@ -44,4 +41,3 @@ public sealed class TemplateLoginViewModel : INotifyPropertyChanged, IPluginOpti
         return true;
     }
 }
-*/

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using System.Reflection;
 using System.Runtime.Loader;
 using P7mLinuxToolbox.Core.Abstractions;
 
@@ -48,7 +49,18 @@ public static class PluginLoader
     {
         var result = new List<ISignaturePlugin>();
         Type pluginType = typeof(ISignaturePlugin);
-        foreach (var type in assembly.GetTypes())
+        // Tolerate assemblies with unloadable types (e.g., a plugin view needing Avalonia
+        // in a host that does not reference it): skip what cannot load, keep what can.
+        Type[] types;
+        try
+        {
+            types = assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            types = ex.Types.Where(t => t is not null).ToArray()!;
+        }
+        foreach (var type in types)
         {
             if (type.IsAbstract || type.IsInterface)
                 continue;

@@ -1,14 +1,12 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
 
-<!-- Example plugin-owned login view (copy of the host standard auth form).
-     To use it: rename to .axaml, add an Avalonia reference in your plugin
-     repository, and set it as your view's content with TemplateLoginViewModel
-     as the DataContext. -->
-<!--
+<!-- Plugin-owned login view (copy of the host standard auth form). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="P7mLinuxToolbox.Plugin.Template.TemplateLoginView">
+             xmlns:vm="clr-namespace:P7mLinuxToolbox.Plugin.Template"
+             x:Class="P7mLinuxToolbox.Plugin.Template.TemplateLoginView"
+             x:DataType="vm:TemplateLoginViewModel">
   <StackPanel Spacing="8">
     <TextBlock Text="Username" />
     <TextBox Text="{Binding Username}" />
@@ -18,4 +16,3 @@
     <TextBox Text="{Binding Otp}" />
   </StackPanel>
 </UserControl>
--->

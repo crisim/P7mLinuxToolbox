@@ -16,11 +16,11 @@
          uncomment the ProjectReference for local development. -->
     <PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0" />
     <!-- <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" /> -->
-    <!-- Uncomment to build a plugin-owned view (see TemplatePluginViewProvider.cs.example).
-         The version MUST match the host (currently Avalonia 12.0.4): a different version
-         loads a second copy of the Avalonia types and the host ignores your view.
-         No Avalonia.Desktop or theme package is needed; the host provides them. -->
-    <!-- <PackageReference Include="Avalonia" Version="12.0.4" /> -->
+    <!-- Plugin-owned view (see TemplateLoginView*): the version MUST match the host
+         (currently Avalonia 12.0.4): a different version loads a second copy of the
+         Avalonia types and the host ignores your view. No Avalonia.Desktop or theme
+         package is needed; the host provides the window and the Fluent theme. -->
+    <PackageReference Include="Avalonia" Version="12.0.4" />
   </ItemGroup>
 
 </Project>
