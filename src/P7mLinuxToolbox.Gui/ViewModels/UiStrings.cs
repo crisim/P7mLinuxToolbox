@@ -86,6 +86,8 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string PluginUsername => Strings.Get("Gui_PluginUsername");
     public string PluginPassword => Strings.Get("Gui_PluginPassword");
     public string PluginOtp => Strings.Get("Gui_PluginOtp");
+    public string PluginSettings => Strings.Get("Gui_PluginSettings");
+    public string PluginSettingsNone => Strings.Get("Gui_PluginSettingsNone");
     public string RemoveBox => Strings.Get("Gui_RemoveBox");
     public string ShowManualBoxControls => Strings.Get("Gui_ShowManualBoxControls");
     public string InvalidRectangle => Strings.Get("Gui_InvalidRectangle");
@@ -115,7 +117,8 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(TsaQualifiedClaim), nameof(TsaStatus), nameof(LevelDescBB), nameof(LevelDescBT),
             nameof(LevelDescBLT), nameof(LevelDescBLTA), nameof(TsaHint), nameof(TsaMissingWarning),
             nameof(MethodPkcs11), nameof(MethodPfx), nameof(Ok), nameof(Cancel),
-            nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp), nameof(RemoveBox),
+            nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp),
+            nameof(PluginSettings), nameof(PluginSettingsNone), nameof(RemoveBox),
             nameof(ShowManualBoxControls), nameof(InvalidRectangle), nameof(ImageLabel),
             nameof(ImageNone), nameof(ImageFromFile), nameof(ImageHandwritten),
             nameof(FitWidth), nameof(FitPage), nameof(SignCancelled), nameof(ImageMissing),

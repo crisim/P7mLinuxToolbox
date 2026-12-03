@@ -17,6 +17,28 @@
     <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="200" />
     <CheckBox Content="{Binding Strings.ShowManualBoxControls}" IsChecked="{Binding Config.ShowManualBoxControls}" />
 
+    <TextBlock Text="{Binding Strings.PluginSettings}" FontWeight="Bold" Margin="0,12,0,0" />
+    <ItemsControl ItemsSource="{Binding PluginSettings}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:PluginSettingsEntry">
+          <Border BorderBrush="#33888888" BorderThickness="0,1,0,0" Padding="0,8,0,8">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+              <ContentControl Content="{Binding View}" />
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <TextBlock Text="{Binding Strings.PluginSettingsNone}"
+               IsVisible="{Binding !HasPluginSettings}"
+               Opacity="0.7"
+               TextWrapping="Wrap" />
+    <TextBlock Text="{Binding PluginSettingsStatusMessage}"
+               IsVisible="{Binding HasPluginSettingsError}"
+               Foreground="#C62828"
+               TextWrapping="Wrap" />
+
     <TextBlock Text="{Binding Strings.TsaProviders}" FontWeight="Bold" Margin="0,12,0,0" />
     <ComboBox ItemsSource="{Binding Tsas}" SelectedItem="{Binding SelectedTsa}" Width="320">
       <ComboBox.ItemTemplate>

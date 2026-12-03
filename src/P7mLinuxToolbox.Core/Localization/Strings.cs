@@ -75,6 +75,8 @@ public static class Strings
     public static string Gui_PluginUsername => Get(nameof(Gui_PluginUsername));
     public static string Gui_PluginPassword => Get(nameof(Gui_PluginPassword));
     public static string Gui_PluginOtp => Get(nameof(Gui_PluginOtp));
+    public static string Gui_PluginSettings => Get(nameof(Gui_PluginSettings));
+    public static string Gui_PluginSettingsNone => Get(nameof(Gui_PluginSettingsNone));
     public static string Gui_RemoveBox => Get(nameof(Gui_RemoveBox));
     public static string Gui_ShowManualBoxControls => Get(nameof(Gui_ShowManualBoxControls));
     public static string Gui_InvalidRectangle => Get(nameof(Gui_InvalidRectangle));

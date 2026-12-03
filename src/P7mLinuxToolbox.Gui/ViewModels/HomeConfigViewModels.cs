@@ -198,13 +198,18 @@ public sealed class ExtractViewModel : ViewModelBase
     }
 }
 
-/// <summary>Config: token library, PIN, language, and the persisted TSA catalog.</summary>
+/// <summary>Config: token library, PIN, language, the persisted TSA catalog and plugin settings views.</summary>
+/// <remarks>Plugin settings (endpoint, tenant/domain, certificate id) belong here, not on the sign
+/// form: signing only needs credentials, and the OTP is collected at sign time. Plugins persist
+/// these values themselves; the host only renders the view they expose.</remarks>
 public sealed class ConfigViewModel : ViewModelBase
 {
     private string _selectedLanguage;
     private readonly Action<string> _applyLanguage;
     private readonly string? _catalogPath;
     private readonly Action<TsaCatalog>? _saveCatalog;
+    private readonly Func<IReadOnlyList<ISignaturePlugin>>? _pluginSource;
+    private readonly string? _pluginsDir;
     private readonly TsaCatalog _catalog;
     private TsaProvider? _selectedTsa;
     private string _tsaName = string.Empty;
@@ -212,6 +217,7 @@ public sealed class ConfigViewModel : ViewModelBase
     private string _tsaDescription = string.Empty;
     private bool _tsaQualifiedClaim;
     private string _tsaStatusMessage = string.Empty;
+    private string _pluginSettingsStatusMessage = string.Empty;
 
     public ConfigViewModel(
         UiStrings strings,
@@ -219,7 +225,9 @@ public sealed class ConfigViewModel : ViewModelBase
         IReadOnlyList<string> languages,
         Action<string> applyLanguage,
         string? catalogPath = null,
-        Action<TsaCatalog>? saveCatalog = null)
+        Action<TsaCatalog>? saveCatalog = null,
+        Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null,
+        string? pluginsDir = null)
     {
         Strings = strings ?? throw new ArgumentNullException(nameof(strings));
         Config = config ?? throw new ArgumentNullException(nameof(config));
@@ -228,11 +236,15 @@ public sealed class ConfigViewModel : ViewModelBase
         _applyLanguage = applyLanguage;
         _catalogPath = catalogPath;
         _saveCatalog = saveCatalog;
+        _pluginSource = pluginSource;
+        _pluginsDir = pluginsDir;
         _catalog = TsaCatalogStore.LoadOrCreate(catalogPath);
         Tsas = new ObservableCollection<TsaProvider>(_catalog.Providers);
+        PluginSettings = [];
         _selectedTsa = _catalog.SelectedProvider;
         LoadEditor(_selectedTsa);
         ApplyConfigTsa();
+        LoadPluginSettings();
 
         AddTsaCommand = new RelayCommand(_ => AddTsa());
         SaveTsaCommand = new RelayCommand(_ => SaveTsa());
@@ -248,6 +260,23 @@ public sealed class ConfigViewModel : ViewModelBase
     public TsaCatalog Catalog => _catalog;
 
     public ObservableCollection<TsaProvider> Tsas { get; }
+
+    /// <summary>Plugin-provided settings sections, in plugin discovery order.</summary>
+    public ObservableCollection<PluginSettingsEntry> PluginSettings { get; }
+
+    public bool HasPluginSettings => PluginSettings.Count > 0;
+
+    public string PluginSettingsStatusMessage
+    {
+        get => _pluginSettingsStatusMessage;
+        private set
+        {
+            if (Set(ref _pluginSettingsStatusMessage, value))
+                Raise(nameof(HasPluginSettingsError));
+        }
+    }
+
+    public bool HasPluginSettingsError => !string.IsNullOrWhiteSpace(PluginSettingsStatusMessage);
 
     public RelayCommand AddTsaCommand { get; }
 
@@ -288,6 +317,43 @@ public sealed class ConfigViewModel : ViewModelBase
     public string TsaStatusMessage { get => _tsaStatusMessage; private set => Set(ref _tsaStatusMessage, value); }
 
     internal void SyncLanguage(string language) => Set(ref _selectedLanguage, language);
+
+    /// <summary>Discovers plugins once and keeps only those that expose a settings view.</summary>
+    private void LoadPluginSettings()
+    {
+        IReadOnlyList<ISignaturePlugin> plugins;
+        try
+        {
+            plugins = _pluginSource is not null
+                ? _pluginSource()
+                : PluginLoader.LoadFromDirectory(_pluginsDir ?? Path.Combine(AppContext.BaseDirectory, "plugins"));
+        }
+        catch (Exception ex)
+        {
+            PluginSettingsStatusMessage = ex.Message;
+            return;
+        }
+
+        foreach (var plugin in plugins)
+        {
+            if (plugin is not IPluginSettingsViewProvider provider)
+                continue;
+
+            try
+            {
+                PluginSettings.Add(new PluginSettingsEntry(
+                    plugin.Id,
+                    plugin.DisplayName,
+                    provider.CreateSettingsView()));
+            }
+            catch (Exception ex)
+            {
+                PluginSettingsStatusMessage = $"{plugin.DisplayName}: {ex.Message}";
+            }
+        }
+
+        Raise(nameof(HasPluginSettings));
+    }
 
     private void LoadEditor(TsaProvider? provider)
     {
@@ -386,4 +452,22 @@ public sealed class ConfigViewModel : ViewModelBase
         else
             TsaCatalogStore.Save(_catalog, _catalogPath);
     }
+}
+
+/// <summary>One plugin-owned settings section shown on the host Config page.</summary>
+public sealed class PluginSettingsEntry
+{
+    public PluginSettingsEntry(string id, string displayName, object view)
+    {
+        Id = id ?? throw new ArgumentNullException(nameof(id));
+        DisplayName = displayName ?? throw new ArgumentNullException(nameof(displayName));
+        View = view ?? throw new ArgumentNullException(nameof(view));
+    }
+
+    public string Id { get; }
+
+    public string DisplayName { get; }
+
+    /// <summary>Plugin-created view; the host only places it in a <c>ContentControl</c>.</summary>
+    public object View { get; }
 }

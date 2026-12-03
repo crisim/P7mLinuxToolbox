@@ -177,24 +177,28 @@ Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `
 
 - Private keys never leave the PKCS#11 device; signing goes through `SimpleSign.Signers.Pkcs11`.
 - Do not commit PINs, private keys, or token config. `.gitignore` excludes common secret/key patterns.
-- Current implemented scope: CAdES B-B/B-T/B-LT/B-LTA (sign/verify/extract/countersign), PAdES B-B/B-T/B-LT/B-LTA (invisible, coordinate/field placement, visible text/image/handwriting, sequential signatures), XAdES B-B/B-T/B-LT/B-LTA (sign/verify/countersign), external signature plugin host (login/OTP prompt and optional plugin-owned Avalonia view), CLI for all formats, Avalonia GUI (sign/verify/extract/countersign with ETSI report, level/TSA selection and trust-anchor input), and `.resx` localization infrastructure. Trust policy is intentionally minimal: `--trust-system` is opt-in and `--report` exports JSON, but revocation checking is not implemented.
+- Current implemented scope: CAdES B-B/B-T/B-LT/B-LTA (sign/verify/extract/countersign), PAdES B-B/B-T/B-LT/B-LTA (invisible, coordinate/field placement, visible text/image/handwriting, sequential signatures), XAdES B-B/B-T/B-LT/B-LTA (sign/verify/countersign), external signature plugin host (login/OTP prompt, optional plugin-owned Avalonia view, and plugin settings on the Config page), CLI for all formats, Avalonia GUI (sign/verify/extract/countersign with ETSI report, level/TSA selection and trust-anchor input), and `.resx` localization infrastructure. Trust policy is intentionally minimal: `--trust-system` is opt-in and `--report` exports JSON, but revocation checking is not implemented.
 
 ## NuGet package
 
-The plugin host contracts ship as **P7mLinuxToolbox.Core `0.1.0`** (target `net10.0`, MIT, symbols included) on nuget.org; `0.1.0-alpha` is the earlier pre-release.
+The plugin host contracts ship as **P7mLinuxToolbox.Core `0.2.0`** (target `net10.0`, MIT, symbols included) on nuget.org; `0.1.0` is the first stable release and `0.1.0-alpha` the earlier pre-release.
+
+`0.2.0` adds `IPluginSettingsViewProvider`: a plugin can contribute a non-secret settings view
+(endpoint, tenant/domain, certificate id) to the host **Config** page, while the sign form keeps only
+the credentials and the OTP is collected at sign time.
 
 ```bash
 # build the package locally
 dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release -o ./artifacts/packages
 
 # publish to nuget.org (CI does this on a v* tag; manual push needs a nuget.org API key)
-dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.1.0.nupkg --source https://api.nuget.org/v3/index.json
+dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.2.0.nupkg --source https://api.nuget.org/v3/index.json
 ```
 
 External plugins (see `templates/plugin/`) reference the released package:
 
 ```xml
-<PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0" />
+<PackageReference Include="P7mLinuxToolbox.Core" Version="0.2.0" />
 ```
 
 To develop against an unreleased checkout, point the template at the project via the commented `ProjectReference` fallback, or restore against a local feed:

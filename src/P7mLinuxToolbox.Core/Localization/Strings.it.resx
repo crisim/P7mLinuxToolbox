@@ -105,6 +105,8 @@
   <data name="Gui_PluginUsername" xml:space="preserve"><value>Nome utente</value></data>
   <data name="Gui_PluginPassword" xml:space="preserve"><value>Password</value></data>
   <data name="Gui_PluginOtp" xml:space="preserve"><value>Password monouso (OTP)</value></data>
+  <data name="Gui_PluginSettings" xml:space="preserve"><value>Impostazioni plugin</value></data>
+  <data name="Gui_PluginSettingsNone" xml:space="preserve"><value>Nessun plugin installato espone impostazioni di configurazione.</value></data>
   <data name="Gui_RemoveBox" xml:space="preserve"><value>Rimuovi riquadro selezionato</value></data>
   <data name="Gui_ShowManualBoxControls" xml:space="preserve"><value>Mostra controlli manuali delle coordinate per i riquadri di firma</value></data>
   <data name="Gui_InvalidRectangle" xml:space="preserve"><value>Rettangolo non valido</value></data>

@@ -106,6 +106,8 @@
   <data name="Gui_PluginUsername" xml:space="preserve"><value>Username</value></data>
   <data name="Gui_PluginPassword" xml:space="preserve"><value>Password</value></data>
   <data name="Gui_PluginOtp" xml:space="preserve"><value>One-time password (OTP)</value></data>
+  <data name="Gui_PluginSettings" xml:space="preserve"><value>Plugin settings</value></data>
+  <data name="Gui_PluginSettingsNone" xml:space="preserve"><value>No installed plugin exposes configuration settings.</value></data>
   <data name="Gui_RemoveBox" xml:space="preserve"><value>Remove selected box</value></data>
   <data name="Gui_ShowManualBoxControls" xml:space="preserve"><value>Show manual coordinate controls for signature boxes</value></data>
   <data name="Gui_InvalidRectangle" xml:space="preserve"><value>Invalid rectangle</value></data>

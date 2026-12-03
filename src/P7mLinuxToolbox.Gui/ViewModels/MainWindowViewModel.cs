@@ -3,6 +3,7 @@
 
 using System.ComponentModel;
 using System.Globalization;
+using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
 
 namespace P7mLinuxToolbox.Gui.ViewModels;
@@ -13,7 +14,10 @@ public sealed class MainWindowViewModel : ViewModelBase
     private ViewModelBase _currentView;
     private string _selectedLanguage = "en";
 
-    public MainWindowViewModel(IPdfPreviewService? preview = null)
+    public MainWindowViewModel(
+        IPdfPreviewService? preview = null,
+        string? pluginsDir = null,
+        Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null)
     {
         var culture = CultureInfo.GetCultureInfo(_selectedLanguage);
         CultureInfo.CurrentCulture = culture;
@@ -24,10 +28,16 @@ public sealed class MainWindowViewModel : ViewModelBase
         Config = new ToolConfig();
         Languages = ["en", "it"];
         Home = new HomeViewModel(Strings, ShowSign, ShowVerify, ShowExtract, ShowConfig);
-        Sign = new SignViewModel(Strings, Config, preview);
+        Sign = new SignViewModel(Strings, Config, preview, pluginSource: pluginSource, pluginsDir: pluginsDir);
         Verify = new VerifyViewModel(Strings);
         Extract = new ExtractViewModel(Strings);
-        ConfigView = new ConfigViewModel(Strings, Config, Languages, ApplyLanguage);
+        ConfigView = new ConfigViewModel(
+            Strings,
+            Config,
+            Languages,
+            ApplyLanguage,
+            pluginSource: pluginSource,
+            pluginsDir: pluginsDir);
         ShowHomeCommand = new RelayCommand(_ => ShowHome());
         _currentView = Home;
     }

@@ -5,10 +5,10 @@ Copy this folder to a **new repository** — provider code must not live in the 
 
 ## Reference the host contracts
 
-Default: NuGet package (requires published `P7mLinuxToolbox.Core 0.1.0` or later on nuget.org):
+Default: NuGet package (requires published `P7mLinuxToolbox.Core 0.2.0` or later on nuget.org):
 
 ```xml
-<PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0" />
+<PackageReference Include="P7mLinuxToolbox.Core" Version="0.2.0" />
 ```
 
 Local development before first publish (or against an unreleased checkout):
@@ -40,6 +40,11 @@ and uncomment the `ProjectReference` fallback.
    references `<PackageReference Include="Avalonia" Version="12.0.4" />`
    (matching the host exactly, or the host will not recognize your view as a
    `Control`); no `Avalonia.Desktop` or theme package is needed.
+   Alternatively (or additionally), implement `IPluginSettingsViewProvider`
+   on the plugin class to contribute a **Config-page** settings view for
+   non-secret connection options (endpoint, tenant/domain, certificate id).
+   Keep credentials and OTP on the sign-time view; the plugin persists its
+   own settings and the host never reads or stores them.
 6. Ship the plugin DLL: the host loads `*.dll` from its `plugins/` folder via
    `PluginLoader.LoadFromDirectory` and calls `ConnectAsync`. CLI/GUI select it
    by `Id` (`--plugin <id> --plugin-opt key=value`).
