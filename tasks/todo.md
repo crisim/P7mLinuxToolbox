@@ -57,10 +57,19 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 
 - [x] **Task 11** — GUI shell, file/token picker, masked PIN, native bitmap PDF viewer + Canvas box placement + freehand mouse/touch signature pad
 - [x] **Task 12** ? Sign/Verify/Extract/Countersign actions + report
-- [ ] **Task 13** ? README and Linux packaging
+- [x] **Task 13** ? README and Linux packaging
+
+- [ ] **Task 17** — GUI polish and UX hardening (after functional consolidation)
+  - Acceptance: coherent layout/status/errors on Windows/Linux; keyboard/focus/accessibility pass; new strings localized
+  - Verify: GUI/ViewModel tests green + manual smoke test on Windows and Linux
+  - Files: `src/P7mLinuxToolbox.Gui/**`, `src/P7mLinuxToolbox.Core/Localization/*`
+- [ ] **Task 18** — ArubaSignService Support (first external signature plugin, CLI + GUI)
+  - Acceptance: plugin discovered from CLI and GUI; login/OTP prompt works in both; sign/countersign via `IRemoteSigner` for CAdES/PAdES/XAdES; GUI adds its own dialog/controls to the current UI; secrets never logged
+  - Verify: `PluginSystemTests`, `PluginOtpTests`, CLI end-to-end + GUI smoke test
+  - Files: host wiring in `src/P7mLinuxToolbox.Cli/**`, `src/P7mLinuxToolbox.Gui/**`, external ArubaSign plugin repo + `templates/plugin/` docs
 
 ### Phase 3 Checkpoint
-- [ ] GUI usable and documented
+- [ ] GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI
 
 ## Phase 4 ? B-T / B-LT / B-LTA
 

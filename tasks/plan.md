@@ -137,7 +137,23 @@ Foundation (solution, projects, models)
 - Verify: README review + local publish.
 - Files: ~3. Scope: S.
 
-**Phase 3 Checkpoint**: usable GUI; documentation ready.
+**Task 17 — GUI polish and UX hardening**
+- Start after functional consolidation (CAdES visible-image semantics, PKCS#11 slot/cert selection, and sign/verify/extract/countersign edge cases from Linux testing).
+- Pass over the Avalonia UI: layout/spacing/typography, empty/loading/error states, file-type and status messaging, keyboard/focus/accessibility, preview/placement ergonomics.
+- All new user-facing strings via `.resx`; default English, Italian sample maintained.
+- Acceptance: coherent GUI on Windows and Linux; no functional regressions; key actions have clear status/errors.
+- Verify: existing GUI/ViewModel tests green + manual smoke test on Windows and Linux.
+- Files: ~6. Scope: M.
+
+**Task 18 — ArubaSignService Support (first external signature plugin)**
+- Build the first concrete provider plugin on the Task 16 host contract (`IRemoteSigner`, `PluginPromptHandler`, `ISignaturePluginViewProvider`) in a separate repository/package; keep provider secrets out of this repo.
+- CLI: plugin discovery/selection, console login/OTP prompt, and `sign`/`countersign` through `IRemoteSigner` for CAdES/PAdES/XAdES; endpoint/config supplied via CLI/config/env, never logged.
+- GUI: plugin contributes dialog/controls to the existing window via `ISignaturePluginViewProvider` (no wholesale UI rewrite); login/OTP prompt shown in-host; plugin status/errors surfaced in the shell status bar.
+- Acceptance: plugin discovered and usable from both CLI and GUI; fake Aruba-like service signs all three formats in tests; GUI controls open/close cleanly; no PIN/OTP in logs.
+- Verify: `PluginSystemTests`, `PluginOtpTests`, CLI end-to-end test, GUI smoke test.
+- Files: ~8 host/CLI/GUI + external plugin repo; `templates/plugin/` docs updated. Scope: L.
+
+**Phase 3 Checkpoint**: GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI.
 
 ### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)
 
