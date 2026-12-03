@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
+
+<!-- Plugin-owned Config-page settings view. One field is enough to show the pattern:
+     add the rest of your non-secret connection options (tenant/domain, certificate id)
+     next to it. Credentials and OTP stay on the sign-time login view. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:P7mLinuxToolbox.Plugin.Template"
+             x:Class="P7mLinuxToolbox.Plugin.Template.TemplateSettingsView"
+             x:DataType="vm:TemplateSettingsViewModel">
+  <StackPanel Spacing="8">
+    <TextBlock Text="Endpoint" />
+    <TextBox Text="{Binding Endpoint}" PlaceholderText="https://example.test/sign" />
+    <TextBlock Text="Shown on the host Config page. The plugin persists this value itself."
+               Opacity="0.7"
+               TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

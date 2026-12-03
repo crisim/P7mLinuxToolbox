@@ -12,13 +12,15 @@ namespace P7mLinuxToolbox.Plugin.Template;
 
 /// <summary>Template plugin entry point. Discovered by <c>PluginLoader</c> via the parameterless constructor.</summary>
 /// <remarks>
-/// Declares <see cref="PluginAuthKind.Custom"/> and ships its own login view (see
-/// <c>TemplateLoginView*.*.example</c>, a copy of the host standard auth form you can
-/// restyle freely). If you delete the custom view, declare
+/// Declares <see cref="PluginAuthKind.Custom"/> and ships its own sign-time login view (see
+/// <c>TemplateLoginView*</c>, a copy of the host standard auth form you can restyle freely).
+/// If you delete the custom view, declare
 /// <see cref="PluginAuthKind.UsernamePasswordOtp"/> (or <see cref="PluginAuthKind.UsernamePassword"/>)
-/// instead and the host shows its own standard control.
+/// instead and the host shows its own standard control. Non-secret connection settings
+/// (endpoint, tenant/domain, certificate id) live on the host Config page via
+/// <see cref="IPluginSettingsViewProvider"/>; <c>TemplateSettingsView*</c> is a one-field sample.
 /// </remarks>
-public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequirements, ISignaturePluginViewProvider
+public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequirements, ISignaturePluginViewProvider, IPluginSettingsViewProvider
 {
     public string Id => "template-remote";
 
@@ -33,6 +35,12 @@ public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequi
     public object CreateConfigurationView() => new TemplateLoginView
     {
         DataContext = new TemplateLoginViewModel()
+    };
+
+    /// <summary>Non-secret settings shown on the host Config page (one-field sample).</summary>
+    public object CreateSettingsView() => new TemplateSettingsView
+    {
+        DataContext = new TemplateSettingsViewModel()
     };
 
     public async ValueTask<IRemoteSigner> ConnectAsync(
