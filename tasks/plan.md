@@ -167,11 +167,12 @@ Foundation (solution, projects, models)
 - Files: ~10. Scope: L.
 - Deferred: paid/eIDAS-qualified TSA authentication is separate plugin territory, not the `ISignaturePlugin` signing contract.
 
-**Task 15 ? Trust anchors and policy**
-- Configurable trust anchors, JSON policy, report export.
-- Acceptance: validation with custom trust.
-- Verify: `TrustTests`.
-- Files: ~5. Scope: M.
+**Task 15 — Trust anchors and policy (minimal, offline)**
+- Core `ValidationPolicy.Name` (`basic-signatures; revocation=off`) reported as `ValidationReport.PolicyName` by all verify operations; no revocation/validation-policy change.
+- CLI: `--trust-system` opt-in flag (default off) plus `--report <file.json>` export for all three `verify` commands; JSON includes indication, policy, trust flags, and anchor count.
+- Acceptance: custom anchor trusts self-signed cert; without anchor the chain is untrusted; system roots off by default.
+- Verify: `TrustPolicyTests` (offline).
+- Files: ~8. Scope: M.
 
 ## Risks and Mitigations
 

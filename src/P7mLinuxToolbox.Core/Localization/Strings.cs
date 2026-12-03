@@ -43,6 +43,7 @@ public static class Strings
     public static string Cli_Tsa_ListHeader => Get(nameof(Cli_Tsa_ListHeader));
     public static string Cli_Tsa_Selected => Get(nameof(Cli_Tsa_Selected));
     public static string Cli_Tsa_NotQualified => Get(nameof(Cli_Tsa_NotQualified));
+    public static string Cli_Verify_ReportSaved(string path) => Format(nameof(Cli_Verify_ReportSaved), path);
     public static string Gui_TsaLabel => Get(nameof(Gui_TsaLabel));
     public static string Gui_TsaNone => Get(nameof(Gui_TsaNone));
     public static string Gui_TsaAdd => Get(nameof(Gui_TsaAdd));

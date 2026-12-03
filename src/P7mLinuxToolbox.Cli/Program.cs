@@ -109,30 +109,39 @@ public static class Program
         var signature = await File.ReadAllBytesAsync(input);
         var original = opts.TryGetValue("original", out var o) && o is not null ? await File.ReadAllBytesAsync(o) : null;
         var trustAnchors = LoadTrustAnchors(opts);
-        var report = await operations.VerifyAsync(new CadesVerifyOptions(signature, original, false, trustAnchors));
-        return WriteVerifyReport(report, opts, stdout);
+        var report = await operations.VerifyAsync(new CadesVerifyOptions(signature, original, UseSystemRoots(opts), trustAnchors));
+        return await WriteVerifyReportAsync(report, opts, stdout);
     }
 
-    static int WriteVerifyReport(ValidationReport report, Dictionary<string, string?> opts, TextWriter stdout)
+    static bool UseSystemRoots(Dictionary<string, string?> opts) => opts.ContainsKey("trust-system");
+
+    static async Task<int> WriteVerifyReportAsync(ValidationReport report, Dictionary<string, string?> opts, TextWriter stdout)
     {
         var overall = Overall(report);
 
+        var json = JsonSerializer.Serialize(new
+        {
+            indication = overall.ToString(),
+            policy = report.PolicyName,
+            trustSystemRoots = UseSystemRoots(opts),
+            trustAnchorCount = TrustAnchorCount(opts),
+            signers = report.Signers.Select(s => new
+            {
+                s.Index, subject = s.SignerSubject, s.IsSignatureValid, isCertificateChainValid = s.IsChainTrusted,
+                indication = s.Indication.ToString(),
+                s.SubIndication, s.SigningTime, s.Errors, s.Warnings,
+                counterSignatures = s.CounterSignatures.Select(c => new { c.Index, subject = c.SignerSubject, indication = c.Indication.ToString(), c.IsSignatureValid, c.Errors })
+            })
+        }, new JsonSerializerOptions { WriteIndented = true });
+
+        if (opts.TryGetValue("report", out var reportPath) && !string.IsNullOrWhiteSpace(reportPath))
+            await File.WriteAllTextAsync(reportPath, json + Environment.NewLine);
+
         if (opts.ContainsKey("json"))
         {
-            var json = JsonSerializer.Serialize(new
-            {
-                indication = overall.ToString(),
-                signers = report.Signers.Select(s => new
-                {
-                    s.Index, subject = s.SignerSubject, s.IsSignatureValid, isCertificateChainValid = s.IsChainTrusted,
-                    indication = s.Indication.ToString(),
-                    s.SubIndication, s.SigningTime, s.Errors, s.Warnings,
-                    counterSignatures = s.CounterSignatures.Select(c => new { c.Index, subject = c.SignerSubject, indication = c.Indication.ToString(), c.IsSignatureValid, c.Errors })
-                })
-            }, new JsonSerializerOptions { WriteIndented = true });
             stdout.WriteLine(json);
         }
-        else
+        else if (string.IsNullOrWhiteSpace(opts.GetValueOrDefault("report")))
         {
             stdout.WriteLine(overall);
             foreach (var s in report.Signers)
@@ -142,6 +151,9 @@ public static class Program
                     stdout.WriteLine($"  counter [{c.Index}] {c.Indication} {c.SignerSubject}");
             }
         }
+
+        if (opts.TryGetValue("report", out var saved) && !string.IsNullOrWhiteSpace(saved) && !opts.ContainsKey("json"))
+            stdout.WriteLine(Strings.Cli_Verify_ReportSaved(saved));
         return overall == ValidationIndication.TotalFailed ? 3 : 0;
     }
 
@@ -288,8 +300,8 @@ public static class Program
         var input = Require(opts, "input");
         var pdf = await File.ReadAllBytesAsync(input);
         var trustAnchors = LoadTrustAnchors(opts);
-        var report = await operations.VerifyAsync(new PadesVerifyOptions(pdf, false, trustAnchors));
-        return WriteVerifyReport(report, opts, stdout);
+        var report = await operations.VerifyAsync(new PadesVerifyOptions(pdf, UseSystemRoots(opts), trustAnchors));
+        return await WriteVerifyReportAsync(report, opts, stdout);
     }
 
     static async Task<int> PadesFieldsAsync(PadesOperations operations, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
@@ -358,8 +370,8 @@ public static class Program
         var signedXml = await File.ReadAllBytesAsync(input);
         var original = opts.TryGetValue("original", out var o) && o is not null ? await File.ReadAllBytesAsync(o) : null;
         var trustAnchors = LoadTrustAnchors(opts);
-        var report = await operations.VerifyAsync(new XadesVerifyOptions(signedXml, original, false, trustAnchors));
-        return WriteVerifyReport(report, opts, stdout);
+        var report = await operations.VerifyAsync(new XadesVerifyOptions(signedXml, original, UseSystemRoots(opts), trustAnchors));
+        return await WriteVerifyReportAsync(report, opts, stdout);
     }
 
     static async Task<int> XadesCounterSignAsync(XadesOperations operations, string[] rawArgs, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
@@ -543,6 +555,12 @@ public static class Program
         return trust.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(p => X509CertificateLoader.LoadCertificate(File.ReadAllBytes(p)))
             .ToArray();
+    }
+
+    static int TrustAnchorCount(Dictionary<string, string?> opts)
+    {
+        if (!opts.TryGetValue("trust", out var trust) || string.IsNullOrWhiteSpace(trust)) return 0;
+        return trust.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
     }
 
     static Pkcs11SignerSpec? BuildSigner(Dictionary<string, string?> opts)

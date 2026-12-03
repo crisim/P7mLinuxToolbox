@@ -77,7 +77,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: B-T/LT/LTA signatures validated; TSA catalog JSON under AppData/.config seeded with FreeTSA plus explicit non-qualified warning; CLI/GUI select a saved TSA; paid TSA auth deferred as separate plugin territory
   - Verify: offline default with `--filter "Category!=Token&Category!=Tsa"`; opt-in network test via `P7M_TSA_URL` + `Category=Tsa`
   - Files: Core TSA config/options, CLI `--tsa`, GUI Config page, localization, tests ? Timestamp and LTV (requires TSA URL)
-- [ ] **Task 15** ? Trust anchors and policy
+- [x] **Task 15** — Trust anchors and policy (minimal: `--trust-system` opt-in, `--report` JSON export with policy name, offline `TrustPolicyTests`; no revocation/validation-policy change)
 
 ### Final Checkpoint
 - [ ] All spec success criteria satisfied

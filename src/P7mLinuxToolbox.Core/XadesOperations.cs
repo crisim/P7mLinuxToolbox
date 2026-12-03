@@ -86,7 +86,7 @@ public sealed class XadesOperations : IXadesOperations
             .Select((r, index) => MapSigner(index, r))
             .ToArray();
 
-        return new ValidationReport(signers);
+        return new ValidationReport(signers, PolicyName: ValidationPolicy.Name);
     }
 
     public async ValueTask<byte[]> CounterSignAsync(XadesCounterSignOptions options, CancellationToken cancellationToken = default)

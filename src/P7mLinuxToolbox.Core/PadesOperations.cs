@@ -75,7 +75,7 @@ public sealed class PadesOperations : IPadesOperations
             .Select((r, index) => MapSigner(index, r))
             .ToArray();
 
-        return new ValidationReport(signers);
+        return new ValidationReport(signers, PolicyName: ValidationPolicy.Name);
     }
 
     public async ValueTask<int> CountSignaturesAsync(byte[] pdfDocument, CancellationToken cancellationToken = default)

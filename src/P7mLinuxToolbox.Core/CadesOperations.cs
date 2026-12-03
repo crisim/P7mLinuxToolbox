@@ -86,7 +86,8 @@ public sealed class CadesOperations : ICadesOperations
             cancellationToken);
 
         return new ValidationReport(
-            report.Signers.Select(MapSigner).ToArray());
+            report.Signers.Select(MapSigner).ToArray(),
+            PolicyName: ValidationPolicy.Name);
     }
 
     public ValueTask<ExtractionResult> ExtractAsync(byte[] signature, CancellationToken cancellationToken = default)

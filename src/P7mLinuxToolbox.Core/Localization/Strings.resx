@@ -7,16 +7,16 @@
   <data name="Cli_Help_Header" xml:space="preserve"><value>P7mLinuxToolbox CLI</value></data>
   <data name="Cli_Help_Commands" xml:space="preserve"><value>Commands:</value></data>
   <data name="Cli_Help_Sign" xml:space="preserve"><value>  sign --input &lt;file&gt; --output &lt;file&gt; [--detached] (--pfx &lt;file&gt; [--pfx-password &lt;pwd&gt;] | --library &lt;path&gt; --pin &lt;pin&gt; [--cert-label &lt;label&gt;] [--slot &lt;id&gt;])</value></data>
-  <data name="Cli_Help_Verify" xml:space="preserve"><value>  verify --input &lt;file.p7m|p7s&gt; [--original &lt;file&gt;] [--trust &lt;cert.cer;...&gt;] [--json]</value></data>
+  <data name="Cli_Help_Verify" xml:space="preserve"><value>  verify --input &lt;file.p7m|p7s&gt; [--original &lt;file&gt;] [--trust &lt;cert.cer;...&gt;] [--trust-system] [--report &lt;file.json&gt;] [--json]</value></data>
   <data name="Cli_Help_Extract" xml:space="preserve"><value>  extract --input &lt;file.p7m&gt; --output &lt;file&gt;</value></data>
   <data name="Cli_Help_Countersign" xml:space="preserve"><value>  countersign --input &lt;file.p7m&gt; --output &lt;file.p7m&gt; [--signer-index &lt;n&gt;] (--pfx ... | --library ...)</value></data>
   <data name="Cli_Help_Tokens" xml:space="preserve"><value>  tokens --library &lt;path&gt;</value></data>
   <data name="Cli_Help_Plugins" xml:space="preserve"><value>  plugins [--plugins-dir &lt;dir&gt;]</value></data>
   <data name="Cli_Help_PadesSign" xml:space="preserve"><value>  pades sign --input &lt;pdf&gt; --output &lt;pdf&gt; [--page &lt;n&gt; --x &lt;f&gt; --y &lt;f&gt; --width &lt;f&gt; --height &lt;f&gt; | --field-name &lt;name&gt; | --existing-field &lt;name&gt;] [--reason &lt;t&gt;] [--location &lt;t&gt;] [--image &lt;png|jpg&gt;] [--no-date] (--pfx ... | --library ... | --plugin &lt;id&gt; [--plugin-opt k=v]...)</value></data>
-  <data name="Cli_Help_PadesVerify" xml:space="preserve"><value>  pades verify --input &lt;pdf&gt; [--trust &lt;cert.cer;...&gt;] [--json]</value></data>
+  <data name="Cli_Help_PadesVerify" xml:space="preserve"><value>  pades verify --input &lt;pdf&gt; [--trust &lt;cert.cer;...&gt;] [--trust-system] [--report &lt;file.json&gt;] [--json]</value></data>
   <data name="Cli_Help_PadesFields" xml:space="preserve"><value>  pades fields --input &lt;pdf&gt;</value></data>
   <data name="Cli_Help_XadesSign" xml:space="preserve"><value>  xades sign --input &lt;file&gt; --output &lt;file&gt; [--packaging enveloped|enveloping|detached] [--data-uri &lt;uri&gt;] (--pfx ... | --library ... | --plugin &lt;id&gt; [--plugin-opt k=v]...)</value></data>
-  <data name="Cli_Help_XadesVerify" xml:space="preserve"><value>  xades verify --input &lt;xml&gt; [--original &lt;file&gt;] [--trust &lt;cert.cer;...&gt;] [--json]</value></data>
+  <data name="Cli_Help_XadesVerify" xml:space="preserve"><value>  xades verify --input &lt;xml&gt; [--original &lt;file&gt;] [--trust &lt;cert.cer;...&gt;] [--trust-system] [--report &lt;file.json&gt;] [--json]</value></data>
   <data name="Cli_Help_XadesCountersign" xml:space="preserve"><value>  xades countersign --input &lt;xml&gt; --output &lt;xml&gt; [--signature-id &lt;id&gt; | --signer-index &lt;n&gt;] (--pfx ... | --library ... | --plugin ...)</value></data>
   <data name="Cli_Error_PluginNotFound" xml:space="preserve"><value>Unknown plugin '{0}'. Use 'plugins' to list available plugins.</value></data>
   <data name="Cli_Error_TooManyCredentials" xml:space="preserve"><value>Use only one credential: --pfx, --library, or --plugin.</value></data>
@@ -74,6 +74,7 @@
   <data name="Cli_Tsa_ListHeader" xml:space="preserve"><value>Configured TSA providers:</value></data>
   <data name="Cli_Tsa_Selected" xml:space="preserve"><value> (selected)</value></data>
   <data name="Cli_Tsa_NotQualified" xml:space="preserve"><value> [not eIDAS-qualified]</value></data>
+  <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Verification report saved to '{0}'.</value></data>
   <data name="Gui_TsaLabel" xml:space="preserve"><value>Timestamp (TSA)</value></data>
   <data name="Gui_TsaNone" xml:space="preserve"><value>None (B-B)</value></data>
   <data name="Gui_TsaAdd" xml:space="preserve"><value>Add TSA</value></data>
