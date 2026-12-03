@@ -102,17 +102,16 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     public void ShowConfig() => CurrentView = ConfigView;
 
-    // TEMP-DIAG-LANG (remove after diagnosis): traces language application order.
-    private static void DiagLang(string message)
-    {
-        try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "P7mLinuxToolbox-lang.log"), $"{DateTime.Now:HH:mm:ss.fff} {message}\n"); } catch { }
-    }
-
     private void ApplyLanguage(string language)
     {
-        DiagLang($"ApplyLanguage requested={language} currentCulture={CultureInfo.CurrentUICulture.Name}");
+        // Persist process-wide, not just on the current async flow: CurrentUICulture alone
+        // reverts to the startup default on later dispatcher messages (fresh Sign views came up English).
         _selectedLanguage = language;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+        var culture = CultureInfo.GetCultureInfo(language);
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
         Strings.Refresh();
         ConfigView.SyncLanguage(language);
         Sign.RefreshLevels();

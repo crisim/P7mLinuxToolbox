@@ -34,6 +34,28 @@ public sealed class LanguageSwitchTests
     }
 
     [Fact]
+    public void Language_switch_persists_process_wide_for_later_flows()
+    {
+        using var _ = new UiCultureScope("en");
+        var shell = new MainWindowViewModel(new FakePreviewService());
+        shell.ShowConfig();
+        try
+        {
+            shell.ConfigView.SelectedLanguage = "it";
+
+            // Fresh dispatcher messages/threads fall back to the process defaults, not the
+            // AsyncLocal flow culture: without persisting them, views created later come up English.
+            Assert.Equal("it", System.Globalization.CultureInfo.DefaultThreadCurrentUICulture?.Name);
+            Assert.Equal("it", System.Globalization.CultureInfo.DefaultThreadCurrentCulture?.Name);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en");
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en");
+        }
+    }
+
+    [Fact]
     public void Level_selection_survives_language_switch()
     {
         using var _ = new UiCultureScope("en");
