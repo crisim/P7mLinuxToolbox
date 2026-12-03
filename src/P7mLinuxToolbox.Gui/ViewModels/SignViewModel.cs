@@ -175,7 +175,8 @@ public sealed class SignViewModel : ViewModelBase
         get => _selectedMethod;
         set
         {
-            if (!Set(ref _selectedMethod, value))
+            // Null write-backs from list resets are ignored; the object is re-matched afterwards.
+            if (value is null || !Set(ref _selectedMethod, value))
                 return;
             UpdatePluginView();
             Raise(nameof(IsPfxMethod));
@@ -203,7 +204,7 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Handwriting dialog shown at sign time when the handwritten image source is selected. Set by the view.</summary>
     public Func<Task<byte[]?>>? HandwritingPrompt { get; set; }
 
-    /// <summary>Discovers signature plugins and rebuilds the method selector, preserving the selection.</summary>
+    /// <summary>Discovers signature plugins and refreshes the method selector, preserving option instances and selection.</summary>
     public void RefreshMethods()
     {
         IReadOnlyList<ISignaturePlugin> plugins = _pluginSource is not null
@@ -211,12 +212,25 @@ public sealed class SignViewModel : ViewModelBase
             : PluginLoader.LoadFromDirectory(_pluginsDir ?? Path.Combine(AppContext.BaseDirectory, "plugins"));
         _plugins = plugins;
 
+        var wanted = new List<(string Id, string Name, bool IsPlugin)>
+        {
+            (CredentialMethodOption.Pkcs11Id, Strings.MethodPkcs11, false),
+            (CredentialMethodOption.CertificateFileId, Strings.MethodPfx, false),
+        };
+        wanted.AddRange(plugins.Select(p => (p.Id, p.DisplayName, true)));
+
+        // Same set: update names in place so the ComboBox never resets its selection.
+        if (AvailableMethods.Select(m => m.Id).SequenceEqual(wanted.Select(w => w.Id), StringComparer.OrdinalIgnoreCase))
+        {
+            for (var i = 0; i < wanted.Count; i++)
+                AvailableMethods[i].UpdateName(wanted[i].Name);
+            return;
+        }
+
         var previousId = _selectedMethod?.Id;
         AvailableMethods.Clear();
-        AvailableMethods.Add(new CredentialMethodOption(CredentialMethodOption.Pkcs11Id, Strings.MethodPkcs11));
-        AvailableMethods.Add(new CredentialMethodOption(CredentialMethodOption.CertificateFileId, Strings.MethodPfx));
-        foreach (var plugin in plugins)
-            AvailableMethods.Add(new CredentialMethodOption(plugin.Id, plugin.DisplayName, isPlugin: true));
+        foreach (var (id, name, isPlugin) in wanted)
+            AvailableMethods.Add(new CredentialMethodOption(id, name, isPlugin));
 
         _selectedMethod = AvailableMethods.FirstOrDefault(m => string.Equals(m.Id, previousId, StringComparison.OrdinalIgnoreCase))
             ?? AvailableMethods[0];
@@ -288,9 +302,10 @@ public sealed class SignViewModel : ViewModelBase
 
     public bool IsTsaMissing => IsTsaSelectionEnabled && SelectedTsa is null;
 
-    /// <summary>Rebuilds the level options (e.g., after a language change); selection follows by value.</summary>
-    public void RefreshLevels()
+    private void EnsureLevels()
     {
+        if (_levels.Count > 0)
+            return;
         _levels =
         [
             new SignLevelOption(AdesLevel.BasicB, "B-B", "Gui_LevelDesc_BB", Strings),
@@ -298,10 +313,14 @@ public sealed class SignViewModel : ViewModelBase
             new SignLevelOption(AdesLevel.LongTermLt, "B-LT", "Gui_LevelDesc_BLT", Strings),
             new SignLevelOption(AdesLevel.ArchiveLta, "B-LTA", "Gui_LevelDesc_BLTA", Strings),
         ];
-        Raise(nameof(AvailableLevels));
-        Raise(nameof(SelectedLevel));
-        Raise(nameof(IsTsaSelectionEnabled));
-        Raise(nameof(IsTsaMissing));
+    }
+
+    /// <summary>Refreshes the level descriptions in place (e.g., after a language change); instances never change.</summary>
+    public void RefreshLevels()
+    {
+        EnsureLevels();
+        foreach (var option in _levels)
+            option.Update();
     }
 
     /// <summary>Reloads the TSA catalog (e.g., when navigating to this page after Config edits).</summary>
@@ -400,9 +419,10 @@ public sealed class SignViewModel : ViewModelBase
         get => _selectedImageSource;
         set
         {
-            if (!Set(ref _selectedImageSource, value))
+            // Null write-backs from list resets are ignored; the object is re-matched afterwards.
+            if (value is null || !Set(ref _selectedImageSource, value))
                 return;
-            if (value?.Id != ImageSourceHandwrittenId)
+            if (value.Id != ImageSourceHandwrittenId)
                 FreehandPng = null;
             Raise(nameof(IsImageFileSource));
             Raise(nameof(IsImageSelectionValid));
@@ -421,18 +441,29 @@ public sealed class SignViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Rebuilds the signature-image selector, preserving the selection.</summary>
+    /// <summary>Refreshes the signature-image selector, preserving option instances and selection.</summary>
     public void RefreshImageSources()
     {
-        var previousId = _selectedImageSource?.Id;
-        AvailableImageSources.Clear();
-        AvailableImageSources.Add(new CredentialMethodOption(ImageSourceNoneId, Strings.ImageNone));
-        AvailableImageSources.Add(new CredentialMethodOption(ImageSourceFileId, Strings.ImageFromFile));
-        AvailableImageSources.Add(new CredentialMethodOption(ImageSourceHandwrittenId, Strings.ImageHandwritten));
-        _selectedImageSource = AvailableImageSources.FirstOrDefault(m => m.Id == previousId)
-            ?? AvailableImageSources[0];
-        Raise(nameof(SelectedImageSource));
-        Raise(nameof(IsImageFileSource));
+        var names = new Dictionary<string, string>
+        {
+            [ImageSourceNoneId] = Strings.ImageNone,
+            [ImageSourceFileId] = Strings.ImageFromFile,
+            [ImageSourceHandwrittenId] = Strings.ImageHandwritten
+        };
+        if (AvailableImageSources.Count == 0)
+        {
+            foreach (var (id, name) in names)
+                AvailableImageSources.Add(new CredentialMethodOption(id, name));
+            _selectedImageSource = AvailableImageSources[0];
+            Raise(nameof(SelectedImageSource));
+            Raise(nameof(IsImageFileSource));
+            return;
+        }
+        foreach (var option in AvailableImageSources)
+        {
+            if (names.TryGetValue(option.Id, out var name))
+                option.UpdateName(name);
+        }
     }
 
     /// <summary>AdES level reported by the last successful signature (used by the host for the final status).</summary>

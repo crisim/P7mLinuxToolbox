@@ -23,7 +23,7 @@
           <TextBlock Text="{Binding Strings.FormatLabel}" />
           <ComboBox ItemsSource="{Binding AvailableFormats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
           <TextBlock Text="{Binding Strings.LevelLabel}" />
-          <ComboBox ItemsSource="{Binding AvailableLevels}" SelectedItem="{Binding SelectedLevel}" HorizontalAlignment="Stretch">
+          <ComboBox x:Name="LevelComboBox" ItemsSource="{Binding AvailableLevels}" SelectedItem="{Binding SelectedLevel}" HorizontalAlignment="Stretch">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SignLevelOption">
                 <StackPanel>

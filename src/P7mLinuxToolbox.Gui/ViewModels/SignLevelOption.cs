@@ -5,11 +5,12 @@ using P7mLinuxToolbox.Core.Abstractions;
 
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
-/// <summary>A signature level shown in the Sign page combo: short code plus a localized meaning.</summary>
-public sealed class SignLevelOption
+/// <summary>A signature level shown in the Sign page combo: stable identity, updatable localized description.</summary>
+public sealed class SignLevelOption : ViewModelBase
 {
     private readonly UiStrings _strings;
     private readonly string _descriptionKey;
+    private string _description;
 
     public SignLevelOption(AdesLevel level, string code, string descriptionKey, UiStrings strings)
     {
@@ -17,13 +18,15 @@ public sealed class SignLevelOption
         Code = code;
         _descriptionKey = descriptionKey;
         _strings = strings;
+        _description = strings[_descriptionKey];
     }
 
     public AdesLevel Level { get; }
 
     public string Code { get; }
 
-    public string Description => _strings[_descriptionKey];
+    public string Description { get => _description; private set => Set(ref _description, value); }
 
-    public string Display => $"{Code} — {Description}";
+    /// <summary>Re-reads the localized description (e.g., after a language change) without changing identity.</summary>
+    public void Update() => Description = _strings[_descriptionKey];
 }
