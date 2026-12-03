@@ -52,7 +52,6 @@ public sealed class SignViewModel : ViewModelBase
     private readonly Func<IReadOnlyList<ISignaturePlugin>>? _pluginSource;
     private readonly string? _pluginsDir;
     private List<SignLevelOption> _levels = [];
-    private SignLevelOption? _selectedLevel;
     private TsaProvider? _selectedTsa;
     private IReadOnlyList<ISignaturePlugin> _plugins = [];
     private CredentialMethodOption? _selectedMethod;
@@ -151,14 +150,17 @@ public sealed class SignViewModel : ViewModelBase
 
     public IReadOnlyList<SignLevelOption> AvailableLevels => _levels;
 
+    /// <summary>Selected level, matched by value so options rebuilds (language switch) cannot clear it.</summary>
     public SignLevelOption? SelectedLevel
     {
-        get => _selectedLevel;
+        get => _levels.FirstOrDefault(l => l.Level == _config.SignLevel);
         set
         {
-            if (!Set(ref _selectedLevel, value) || value is null)
+            // Null arrives when the options list is rebuilt; the getter re-matches by value afterwards.
+            if (value is null || _config.SignLevel == value.Level)
                 return;
             _config.SignLevel = value.Level;
+            Raise();
             Raise(nameof(IsTsaSelectionEnabled));
             Raise(nameof(IsTsaMissing));
         }
@@ -282,11 +284,11 @@ public sealed class SignViewModel : ViewModelBase
     public string ConfiguredTsa => _config.TsaUrl ?? Strings.TsaNone;
 
     /// <summary>TSA selection is only meaningful for levels that embed timestamps.</summary>
-    public bool IsTsaSelectionEnabled => (_selectedLevel?.Level ?? AdesLevel.BasicB) != AdesLevel.BasicB;
+    public bool IsTsaSelectionEnabled => _config.SignLevel != AdesLevel.BasicB;
 
     public bool IsTsaMissing => IsTsaSelectionEnabled && SelectedTsa is null;
 
-    /// <summary>Rebuilds the level options (e.g., after a language change), preserving the selected level.</summary>
+    /// <summary>Rebuilds the level options (e.g., after a language change); selection follows by value.</summary>
     public void RefreshLevels()
     {
         _levels =
@@ -296,7 +298,6 @@ public sealed class SignViewModel : ViewModelBase
             new SignLevelOption(AdesLevel.LongTermLt, "B-LT", "Gui_LevelDesc_BLT", Strings),
             new SignLevelOption(AdesLevel.ArchiveLta, "B-LTA", "Gui_LevelDesc_BLTA", Strings),
         ];
-        _selectedLevel = _levels.First(l => l.Level == _config.SignLevel);
         Raise(nameof(AvailableLevels));
         Raise(nameof(SelectedLevel));
         Raise(nameof(IsTsaSelectionEnabled));

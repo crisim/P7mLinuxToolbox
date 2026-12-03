@@ -196,13 +196,13 @@ public sealed class TsaCatalogTests
             var config = new ToolConfig();
             var vm = new SignViewModel(new UiStrings(), config, new FakePreviewService(), path);
 
-            Assert.NotNull(vm.SelectedLevel);
-            Assert.Equal("B-B", vm.SelectedLevel.Code);
-            Assert.Contains("Basic", vm.SelectedLevel.Description, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(AdesLevel.BasicB, vm.SelectedLevel?.Level);
+            Assert.Equal("B-B", Assert.Single(vm.AvailableLevels, l => l.Level == vm.SelectedLevel!.Level).Code);
+            Assert.Contains("Basic", vm.AvailableLevels[0].Description, StringComparison.OrdinalIgnoreCase);
             Assert.False(vm.IsTsaSelectionEnabled);
             Assert.False(vm.IsTsaMissing);
 
-            vm.SelectedLevel = Assert.Single(vm.AvailableLevels, l => l.Level == AdesLevel.LongTermLt);
+            vm.SelectedLevel = vm.AvailableLevels.First(l => l.Level == AdesLevel.LongTermLt);
             Assert.Equal(AdesLevel.LongTermLt, config.SignLevel);
             Assert.True(vm.IsTsaSelectionEnabled);
 

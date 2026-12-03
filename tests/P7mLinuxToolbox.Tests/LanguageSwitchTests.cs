@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.ViewModels;
 
 namespace P7mLinuxToolbox.Tests;
@@ -30,6 +31,40 @@ public sealed class LanguageSwitchTests
         Assert.Equal("Hardware token (PKCS#11)", shell.Sign.AvailableMethods[0].DisplayName);
         Assert.Equal("No image", shell.Sign.AvailableImageSources[0].DisplayName);
         Assert.Equal("Basic signature, no timestamp", shell.Sign.AvailableLevels[0].Description);
+    }
+
+    [Fact]
+    public void Level_selection_survives_language_switch()
+    {
+        using var _ = new UiCultureScope("en");
+        var shell = new MainWindowViewModel(new FakePreviewService());
+        shell.ShowConfig();
+
+        shell.Sign.SelectedLevel = shell.Sign.AvailableLevels.First(l => l.Level == AdesLevel.LongTermLt);
+        shell.ConfigView.SelectedLanguage = "it";
+
+        Assert.Equal(AdesLevel.LongTermLt, shell.Sign.SelectedLevel?.Level);
+        Assert.Equal("B-LT", Assert.Single(shell.Sign.AvailableLevels, l => l.Level == shell.Sign.SelectedLevel!.Level).Code);
+        Assert.Contains("Lungo termine", shell.Sign.AvailableLevels[2].Description, StringComparison.OrdinalIgnoreCase);
+
+        shell.ConfigView.SelectedLanguage = "en";
+
+        Assert.Equal(AdesLevel.LongTermLt, shell.Sign.SelectedLevel?.Level);
+        Assert.Contains("Long-term", shell.Sign.AvailableLevels[2].Description, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Late_null_writeback_after_rebuild_does_not_clear_selection()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
+        vm.SelectedLevel = vm.AvailableLevels.First(l => l.Level == AdesLevel.LongTermLt);
+
+        // What the ComboBox does on ItemsSource replace: clear SelectedItem, then read back.
+        vm.RefreshLevels();
+        vm.SelectedLevel = null;
+
+        Assert.Equal(AdesLevel.LongTermLt, vm.SelectedLevel?.Level);
     }
 
     [Fact]
