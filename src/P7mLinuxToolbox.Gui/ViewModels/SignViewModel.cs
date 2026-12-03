@@ -773,10 +773,10 @@ public sealed class SignViewModel : ViewModelBase
         {
             PageCount = _preview.GetPageCount(content);
             var emptyFields = await _pades.ListEmptySignatureFieldsAsync(content, cancellationToken);
-            AvailableFields.Clear();
-            foreach (var field in emptyFields)
-                AvailableFields.Add(field);
             FieldLayouts = _fieldLayouts.GetLayouts(content, emptyFields);
+            AvailableFields.Clear();
+            foreach (var field in OrderFieldsByPosition(emptyFields))
+                AvailableFields.Add(field);
             Raise(nameof(FieldLayouts));
             Raise(nameof(HasFields));
             await GoToPageAsync(1, cancellationToken);
@@ -874,6 +874,16 @@ public sealed class SignViewModel : ViewModelBase
     {
         var box = AddBox(ManualX, ManualY, ManualWidth, ManualHeight);
         StatusMessage = box is null ? Strings.InvalidRectangle : box.ToString();
+    }
+
+    /// <summary>Orders fields by PDF position (page, then top-to-bottom, then left-to-right); unknown positions go last.</summary>
+    private IEnumerable<string> OrderFieldsByPosition(IReadOnlyList<string> names)
+    {
+        var byName = FieldLayouts.ToDictionary(l => l.Name, StringComparer.Ordinal);
+        return names
+            .OrderBy(n => byName.TryGetValue(n, out var l) ? l.Page : int.MaxValue)
+            .ThenByDescending(n => byName.TryGetValue(n, out var l) ? l.Y : double.MinValue)
+            .ThenBy(n => byName.TryGetValue(n, out var l) ? l.X : double.MaxValue);
     }
 
     /// <summary>Navigates the preview to the selected field's page. Returns false when already there or unknown.</summary>

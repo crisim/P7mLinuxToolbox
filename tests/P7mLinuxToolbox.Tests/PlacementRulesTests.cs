@@ -150,6 +150,29 @@ public sealed class PlacementRulesTests
         Assert.False(await vm.GoToFieldPageAsync());
     }
 
+    [Fact]
+    public async Task Fields_are_ordered_top_to_bottom_on_the_same_page()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = NewVm();
+
+        // Signature2 sits above Signature1 in the PDF.
+        await vm.LoadDocumentAutoAsync(MakePdfWithTwoEmptySigFields("Signature1", "Signature2"), "doc.pdf");
+
+        Assert.Equal(["Signature2", "Signature1"], vm.AvailableFields);
+    }
+
+    [Fact]
+    public async Task Fields_are_ordered_by_page_first()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = NewVm();
+
+        await vm.LoadDocumentAutoAsync(MakePdfWithFieldsOnPages([(3, "A_Third"), (1, "Z_First"), (2, "M_Second")], 3), "doc.pdf");
+
+        Assert.Equal(["Z_First", "M_Second", "A_Third"], vm.AvailableFields);
+    }
+
     private static SignViewModel NewVm() => new(new UiStrings(), new ToolConfig(), new FakePreviewService());
 
     private sealed class SecondPageFieldLayouts : IPdfFieldLayoutService
@@ -169,6 +192,51 @@ public sealed class PlacementRulesTests
         Obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
         Obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
         Obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>");
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    private static byte[] MakePdfWithTwoEmptySigFields(string lower, string upper)
+    {
+        var sb = new StringBuilder();
+        var offsets = new List<int>();
+        sb.Append("%PDF-1.4\n");
+        void Obj(int id, string body) { offsets.Add(sb.Length); sb.Append($"{id} 0 obj\n{body}\nendobj\n"); }
+        Obj(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R] /SigFlags 3 >> >>");
+        Obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        Obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [4 0 R 5 0 R] >>");
+        Obj(4, $"<< /Type /Annot /Subtype /Widget /FT /Sig /T ({lower}) /Rect [50 50 250 120] /P 3 0 R >>");
+        Obj(5, $"<< /Type /Annot /Subtype /Widget /FT /Sig /T ({upper}) /Rect [50 400 250 470] /P 3 0 R >>");
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    private static byte[] MakePdfWithFieldsOnPages(IReadOnlyList<(int Page, string Name)> fields, int pageCount)
+    {
+        var sb = new StringBuilder();
+        var offsets = new List<int>();
+        sb.Append("%PDF-1.4\n");
+        void Obj(int id, string body) { offsets.Add(sb.Length); sb.Append($"{id} 0 obj\n{body}\nendobj\n"); }
+        var kids = string.Join(" ", Enumerable.Range(3, pageCount).Select(id => $"{id} 0 R"));
+        var fieldIds = new Dictionary<int, int>();
+        var nextId = 3 + pageCount;
+        foreach (var (page, _) in fields)
+            fieldIds.TryAdd(page, nextId++);
+        Obj(1, $"<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [{string.Join(" ", fieldIds.Values.Select(id => $"{id} 0 R"))}] /SigFlags 3 >> >>");
+        Obj(2, $"<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>");
+        for (var page = 1; page <= pageCount; page++)
+        {
+            var annots = fieldIds.TryGetValue(page, out var fieldId) ? $" /Annots [{fieldId} 0 R]" : string.Empty;
+            Obj(2 + page, $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]{annots} >>");
+        }
+        foreach (var (page, name) in fields)
+            Obj(fieldIds[page], $"<< /Type /Annot /Subtype /Widget /FT /Sig /T ({name}) /Rect [50 50 250 120] /P {2 + page} 0 R >>");
         var xref = sb.Length;
         sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
         foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
