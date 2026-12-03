@@ -75,22 +75,22 @@
     <DockPanel Grid.Column="1" IsVisible="{Binding ShowPreview}">
       <TextBlock DockPanel.Dock="Top" Text="{Binding Strings.CounterSignNotice}" IsVisible="{Binding IsCountersign}" TextWrapping="Wrap" Margin="8,4" />
       <Button DockPanel.Dock="Top" Content="{Binding Strings.OpenInnerFile}" IsVisible="{Binding HasExtractedInnerFile}" x:Name="OpenInnerButton" Margin="8,0" HorizontalAlignment="Left" />
-      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
-        <TextBlock Text="{Binding Strings.PreviewTitle}" FontWeight="Bold" VerticalAlignment="Center" />
-        <Button Content="‹" Command="{Binding GoPreviousPageCommand}" />
-        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" MinWidth="150">
+      <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8">
+        <TextBlock Text="{Binding Strings.PreviewTitle}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,4" />
+        <Button Content="‹" Command="{Binding GoPreviousPageCommand}" Margin="0,0,8,4" />
+        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" MinWidth="150" Margin="0,0,8,4">
           <TextBlock Text="{Binding Strings.PageLabel}" VerticalAlignment="Center" />
           <TextBlock Text="{Binding CurrentPage}" MinWidth="30" TextAlignment="Right" VerticalAlignment="Center" />
           <TextBlock Text="/" VerticalAlignment="Center" />
           <TextBlock Text="{Binding PageCount}" MinWidth="30" VerticalAlignment="Center" />
         </StackPanel>
-        <Button Content="›" Command="{Binding GoNextPageCommand}" />
-        <Button Content="−" Command="{Binding ZoomOutCommand}" />
-        <TextBlock Text="{Binding ZoomLabel}" VerticalAlignment="Center" MinWidth="48" TextAlignment="Center" />
-        <Button Content="+" Command="{Binding ZoomInCommand}" />
-        <ToggleButton Content="{Binding Strings.FitWidth}" IsChecked="{Binding IsFitWidthMode, Mode=OneWay}" Command="{Binding FitWidthCommand}" />
-        <ToggleButton Content="{Binding Strings.FitPage}" IsChecked="{Binding IsFitPageMode, Mode=OneWay}" Command="{Binding FitPageCommand}" />
-      </StackPanel>
+        <Button Content="›" Command="{Binding GoNextPageCommand}" Margin="0,0,8,4" />
+        <Button Content="−" Command="{Binding ZoomOutCommand}" Margin="0,0,8,4" />
+        <TextBlock Text="{Binding ZoomLabel}" VerticalAlignment="Center" MinWidth="48" TextAlignment="Center" Margin="0,0,8,4" />
+        <Button Content="+" Command="{Binding ZoomInCommand}" Margin="0,0,8,4" />
+        <ToggleButton Content="{Binding Strings.FitWidth}" IsChecked="{Binding IsFitWidthMode, Mode=OneWay}" Command="{Binding FitWidthCommand}" Margin="0,0,8,4" />
+        <ToggleButton Content="{Binding Strings.FitPage}" IsChecked="{Binding IsFitPageMode, Mode=OneWay}" Command="{Binding FitPageCommand}" Margin="0,0,8,4" />
+      </WrapPanel>
       <ScrollViewer x:Name="PreviewScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <Grid x:Name="PreviewGrid">
           <Image x:Name="PageImageView" Stretch="None" />
