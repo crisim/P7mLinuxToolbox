@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cristian Antonioli (crisim)
+
+using System.Text;
+using P7mLinuxToolbox.Gui.ViewModels;
+
+namespace P7mLinuxToolbox.Tests;
+
+/// <summary>Task 17: placement mutual-exclusion rules (fields vs drawn boxes).</summary>
+public sealed class PlacementRulesTests
+{
+    [Fact]
+    public async Task Pdf_without_fields_hides_field_selector_and_allows_drawing()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = NewVm();
+
+        await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "doc.pdf");
+
+        Assert.False(vm.HasFields);
+        Assert.Empty(vm.AvailableFields);
+        Assert.True(vm.CanDrawBox);
+        Assert.True(vm.CanSelectField);
+        Assert.False(vm.HasBoxes);
+    }
+
+    [Fact]
+    public async Task Pdf_with_field_shows_selector_and_blocks_drawing_while_selected()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = NewVm();
+
+        await vm.LoadDocumentAutoAsync(MakePdfWithEmptySigField("SignHere"), "doc.pdf");
+
+        Assert.True(vm.HasFields);
+        Assert.Equal(["SignHere"], vm.AvailableFields);
+        Assert.True(vm.CanDrawBox);
+
+        vm.SelectedField = "SignHere";
+
+        Assert.False(vm.CanDrawBox);
+        Assert.Null(vm.AddBox(10, 10, 100, 50));
+
+        vm.SelectedField = null;
+
+        Assert.True(vm.CanDrawBox);
+        Assert.NotNull(vm.AddBox(10, 10, 100, 50));
+    }
+
+    [Fact]
+    public async Task Drawn_box_blocks_field_selection_and_new_boxes_until_deleted()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = NewVm();
+
+        await vm.LoadDocumentAutoAsync(MakePdfWithEmptySigField("SignHere"), "doc.pdf");
+        var box = vm.AddBox(10, 10, 100, 50);
+        Assert.NotNull(box);
+
+        Assert.True(vm.HasBoxes);
+        Assert.False(vm.CanSelectField);
+        Assert.False(vm.CanDrawBox);
+        Assert.Null(vm.AddBox(200, 200, 50, 50));
+        Assert.True(vm.RemoveSelectedBoxCommand.CanExecute(null));
+
+        vm.SelectBox(box);
+        vm.RemoveSelectedBoxCommand.Execute(null);
+
+        Assert.False(vm.HasBoxes);
+        Assert.True(vm.CanSelectField);
+        Assert.True(vm.CanDrawBox);
+        Assert.False(vm.RemoveSelectedBoxCommand.CanExecute(null));
+
+        // Field selection works again after deletion.
+        vm.SelectedField = "SignHere";
+        Assert.Equal("SignHere", vm.SelectedField);
+    }
+
+    private static SignViewModel NewVm() => new(new UiStrings(), new ToolConfig(), new FakePreviewService());
+
+    private static byte[] MakeMinimalPdf()
+    {
+        var sb = new StringBuilder();
+        var offsets = new List<int>();
+        sb.Append("%PDF-1.4\n");
+        void Obj(int id, string body) { offsets.Add(sb.Length); sb.Append($"{id} 0 obj\n{body}\nendobj\n"); }
+        Obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+        Obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        Obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>");
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    private static byte[] MakePdfWithEmptySigField(string fieldName)
+    {
+        var sb = new StringBuilder();
+        var offsets = new List<int>();
+        sb.Append("%PDF-1.4\n");
+        void Obj(int id, string body) { offsets.Add(sb.Length); sb.Append($"{id} 0 obj\n{body}\nendobj\n"); }
+        Obj(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /SigFlags 3 >> >>");
+        Obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        Obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [4 0 R] >>");
+        Obj(4, $"<< /Type /Annot /Subtype /Widget /FT /Sig /T ({fieldName}) /Rect [50 50 250 120] /P 3 0 R >>");
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    private sealed class UiCultureScope : IDisposable
+    {
+        private readonly System.Globalization.CultureInfo _previous;
+
+        public UiCultureScope(string culture)
+        {
+            _previous = System.Globalization.CultureInfo.CurrentUICulture;
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+        }
+
+        public void Dispose() => System.Globalization.CultureInfo.CurrentUICulture = _previous;
+    }
+}

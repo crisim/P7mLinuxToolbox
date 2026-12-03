@@ -92,7 +92,15 @@ public sealed class SignViewModel : ViewModelBase
         GoPreviousPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage - 1, ct));
         GoNextPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage + 1, ct));
         AddManualBoxCommand = new RelayCommand(_ => AddManualBox());
+        RemoveSelectedBoxCommand = new RelayCommand(_ => RemoveSelectedBox(), _ => HasBoxes);
         ClearPadCommand = new RelayCommand(_ => { PadStrokes.Clear(); FreehandPng = null; });
+        Boxes.CollectionChanged += (_, _) =>
+        {
+            Raise(nameof(HasBoxes));
+            Raise(nameof(CanDrawBox));
+            Raise(nameof(CanSelectField));
+            RemoveSelectedBoxCommand.RaiseCanExecuteChanged();
+        };
     }
 
     /// <summary>Reports an operation result in the shell status bar.</summary>
@@ -296,6 +304,8 @@ public sealed class SignViewModel : ViewModelBase
 
     public RelayCommand AddManualBoxCommand { get; }
 
+    public RelayCommand RemoveSelectedBoxCommand { get; }
+
     public RelayCommand ClearPadCommand { get; }
 
     public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
@@ -353,9 +363,22 @@ public sealed class SignViewModel : ViewModelBase
                 if (value is not null)
                     IsPlacingBox = false;
                 Raise(nameof(IsPanning));
+                Raise(nameof(CanDrawBox));
             }
         }
     }
+
+    /// <summary>Whether the document exposes empty signature fields to sign into.</summary>
+    public bool HasFields => AvailableFields.Count > 0;
+
+    /// <summary>Whether any signature box is drawn. Only deletion is allowed in that state.</summary>
+    public bool HasBoxes => Boxes.Count > 0;
+
+    /// <summary>Box drawing (canvas or manual) is allowed only with no field selected and no box drawn.</summary>
+    public bool CanDrawBox => SelectedField is null && !HasBoxes;
+
+    /// <summary>Field selection is allowed only while no box is drawn.</summary>
+    public bool CanSelectField => !HasBoxes;
 
     /// <summary>True while the preview is in click-drag pan mode (no box drawing, no field targeted).</summary>
     public bool IsPanning => !IsPlacingBox && SelectedField is null;
@@ -603,6 +626,7 @@ public sealed class SignViewModel : ViewModelBase
             AvailableFields.Clear();
             foreach (var field in await _pades.ListEmptySignatureFieldsAsync(content, cancellationToken))
                 AvailableFields.Add(field);
+            Raise(nameof(HasFields));
             await GoToPageAsync(1, cancellationToken);
             StatusMessage = $"p{CurrentPage}/{PageCount}";
         }
@@ -611,6 +635,7 @@ public sealed class SignViewModel : ViewModelBase
             PageCount = 0;
             PageImage = null;
             AvailableFields.Clear();
+            Raise(nameof(HasFields));
             Raise(nameof(HasDocument));
             StatusMessage = displayPath;
         }
@@ -627,10 +652,10 @@ public sealed class SignViewModel : ViewModelBase
         StatusMessage = $"p{CurrentPage}/{PageCount}";
     }
 
-    /// <summary>Adds a signature box in PDF points; returns null when the rectangle is invalid.</summary>
+    /// <summary>Adds a signature box in PDF points; returns null when disallowed or the rectangle is invalid.</summary>
     public SignatureBox? AddBox(double x, double y, double width, double height)
     {
-        if (width <= 0 || height <= 0)
+        if (!CanDrawBox || width <= 0 || height <= 0)
             return null;
         var box = new SignatureBox { X = x, Y = y, Width = width, Height = height, Page = CurrentPage };
         foreach (var b in Boxes)
@@ -644,6 +669,14 @@ public sealed class SignViewModel : ViewModelBase
     {
         var box = AddBox(ManualX, ManualY, ManualWidth, ManualHeight);
         StatusMessage = box is null ? "Invalid rectangle" : box.ToString();
+    }
+
+    /// <summary>Deletes the selected box (or the last one); the only edit allowed while a box exists.</summary>
+    public void RemoveSelectedBox()
+    {
+        var box = Boxes.FirstOrDefault(b => b.IsSelected) ?? Boxes.LastOrDefault();
+        if (box is not null)
+            Boxes.Remove(box);
     }
 
     public void SelectBox(SignatureBox? box)
@@ -682,6 +715,7 @@ public sealed class SignViewModel : ViewModelBase
         PageImage = null;
         Boxes.Clear();
         AvailableFields.Clear();
+        Raise(nameof(HasFields));
         SelectedField = null;
         IsPlacingBox = false;
         PadStrokes.Clear();
@@ -752,6 +786,7 @@ public sealed class SignViewModel : ViewModelBase
         Raise(nameof(AvailableFormats));
         SelectedFormat = DocumentFormat.Cades;
         AvailableFields.Clear();
+        Raise(nameof(HasFields));
         Raise(nameof(CanPlaceVisibleSignature));
 
         InnerContent = null;

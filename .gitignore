@@ -55,6 +55,7 @@ AGENTS.md
 
 # ===== Test-generated samples =====
 samples/
+.local/
 
 # ===== OS =====
 .DS_Store

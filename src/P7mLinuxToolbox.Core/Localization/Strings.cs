@@ -24,6 +24,7 @@ public static class Strings
     public static string Cli_Help_Countersign => Get(nameof(Cli_Help_Countersign));
     public static string Cli_Help_Tokens => Get(nameof(Cli_Help_Tokens));
     public static string Cli_Help_Plugins => Get(nameof(Cli_Help_Plugins));
+    public static string Cli_Help_TestFiles => Get(nameof(Cli_Help_TestFiles));
     public static string Cli_Help_PadesSign => Get(nameof(Cli_Help_PadesSign));
     public static string Cli_Help_PadesVerify => Get(nameof(Cli_Help_PadesVerify));
     public static string Cli_Help_PadesFields => Get(nameof(Cli_Help_PadesFields));
@@ -74,4 +75,5 @@ public static class Strings
     public static string Gui_PluginUsername => Get(nameof(Gui_PluginUsername));
     public static string Gui_PluginPassword => Get(nameof(Gui_PluginPassword));
     public static string Gui_PluginOtp => Get(nameof(Gui_PluginOtp));
+    public static string Gui_RemoveBox => Get(nameof(Gui_RemoveBox));
 }

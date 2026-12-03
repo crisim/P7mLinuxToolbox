@@ -12,6 +12,7 @@
   <data name="Cli_Help_Countersign" xml:space="preserve"><value>  countersign --input &lt;file.p7m&gt; --output &lt;file.p7m&gt; [--signer-index &lt;n&gt;] (--pfx ... | --library ...)</value></data>
   <data name="Cli_Help_Tokens" xml:space="preserve"><value>  tokens --library &lt;path&gt;</value></data>
   <data name="Cli_Help_Plugins" xml:space="preserve"><value>  plugins [--plugins-dir &lt;dir&gt;]</value></data>
+  <data name="Cli_Help_TestFiles" xml:space="preserve"><value>  test-files [--out &lt;dir&gt;] (scrive PDF di prova manuale; default .local)</value></data>
   <data name="Cli_Help_PadesSign" xml:space="preserve"><value>  pades sign --input &lt;pdf&gt; --output &lt;pdf&gt; [--page &lt;n&gt; --x &lt;f&gt; --y &lt;f&gt; --width &lt;f&gt; --height &lt;f&gt; | --field-name &lt;name&gt; | --existing-field &lt;name&gt;] [--reason &lt;t&gt;] [--location &lt;t&gt;] [--image &lt;png|jpg&gt;] [--no-date] (--pfx ... | --library ... | --plugin &lt;id&gt; [--plugin-opt k=v]...)</value></data>
   <data name="Cli_Help_PadesVerify" xml:space="preserve"><value>  pades verify --input &lt;pdf&gt; [--trust &lt;cert.cer;...&gt;] [--trust-system] [--report &lt;file.json&gt;] [--json]</value></data>
   <data name="Cli_Help_PadesFields" xml:space="preserve"><value>  pades fields --input &lt;pdf&gt;</value></data>
@@ -104,5 +105,6 @@
   <data name="Gui_PluginUsername" xml:space="preserve"><value>Nome utente</value></data>
   <data name="Gui_PluginPassword" xml:space="preserve"><value>Password</value></data>
   <data name="Gui_PluginOtp" xml:space="preserve"><value>Password monouso (OTP)</value></data>
+  <data name="Gui_RemoveBox" xml:space="preserve"><value>Rimuovi riquadro selezionato</value></data>
   <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Report di verifica salvato in '{0}'.</value></data>
 </root>

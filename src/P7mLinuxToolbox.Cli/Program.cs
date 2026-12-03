@@ -71,6 +71,8 @@ public static class Program
                 return await TsaAsync(rest, stdout, stderr);
             case "plugins":
                 return await PluginsAsync(opts, stdout, stderr);
+            case "test-files":
+                return await TestFilesAsync(opts, stdout, stderr);
             case "pades":
                 return await PadesAsync(rest, stdout, stderr);
             case "xades":
@@ -243,6 +245,35 @@ public static class Program
             p.Id, p.DisplayName, p.Description
         }), new JsonSerializerOptions { WriteIndented = true });
         stdout.WriteLine(json);
+        return 0;
+    }
+
+    /// <summary>Writes manual-test PDFs (plain, with empty fields, PAdES-signed) into .local/ (git-ignored).</summary>
+    static async Task<int> TestFilesAsync(Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
+    {
+        var dir = opts.GetValueOrDefault("out") ?? ".local";
+        Directory.CreateDirectory(dir);
+
+        var plain = Path.Combine(dir, "plain.pdf");
+        await File.WriteAllBytesAsync(plain, TestPdfBuilder.Minimal());
+        stdout.WriteLine(plain);
+
+        var fields = Path.Combine(dir, "fields.pdf");
+        await File.WriteAllBytesAsync(fields, TestPdfBuilder.WithEmptySignatureFields("Signature1", "Signature2"));
+        stdout.WriteLine(fields);
+
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var req = new System.Security.Cryptography.X509Certificates.CertificateRequest(
+            "CN=P7mLinuxToolbox Manual Test", rsa,
+            System.Security.Cryptography.HashAlgorithmName.SHA256,
+            System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension(false, false, 0, false));
+        req.CertificateExtensions.Add(new System.Security.Cryptography.X509Certificates.X509KeyUsageExtension(System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.DigitalSignature, false));
+        using var cert = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var signed = await new PadesOperations().SignAsync(new PadesSignOptions(TestPdfBuilder.Minimal(), Certificate: cert));
+        var signedPath = Path.Combine(dir, "signed-pades.pdf");
+        await File.WriteAllBytesAsync(signedPath, signed.SignedPdf);
+        stdout.WriteLine(signedPath);
         return 0;
     }
 
@@ -616,6 +647,7 @@ public static class Program
         w.WriteLine(Strings.Cli_Help_TsaSign);
         w.WriteLine(Strings.Cli_Help_Tokens);
         w.WriteLine(Strings.Cli_Help_Plugins);
+        w.WriteLine(Strings.Cli_Help_TestFiles);
         w.WriteLine(Strings.Cli_Help_PadesSign);
         w.WriteLine(Strings.Cli_Help_PadesVerify);
         w.WriteLine(Strings.Cli_Help_PadesFields);

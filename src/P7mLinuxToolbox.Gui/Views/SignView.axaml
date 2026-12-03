@@ -99,14 +99,16 @@
     <ScrollViewer Grid.Column="2" IsVisible="{Binding ShowPlacementControls}">
       <StackPanel Spacing="8" Margin="8">
         <TextBlock Text="{Binding Strings.PlacementTitle}" FontWeight="Bold" />
-        <ToggleButton Content="{Binding Strings.DrawBox}" IsChecked="{Binding IsPlacingBox}" />
-        <TextBlock Text="{Binding Strings.FieldsLabel}" />
-        <Grid ColumnDefinitions="*,Auto">
-          <ComboBox Grid.Column="0" ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding SelectedField}" HorizontalAlignment="Stretch" />
-          <Button Grid.Column="1" Content="{Binding Strings.ClearSelection}" x:Name="ClearFieldButton" Margin="4,0,0,0" />
-        </Grid>
+        <ToggleButton Content="{Binding Strings.DrawBox}" IsChecked="{Binding IsPlacingBox}" IsEnabled="{Binding CanDrawBox}" />
+        <StackPanel Spacing="8" IsVisible="{Binding HasFields}">
+          <TextBlock Text="{Binding Strings.FieldsLabel}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <ComboBox Grid.Column="0" ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding SelectedField}" IsEnabled="{Binding CanSelectField}" HorizontalAlignment="Stretch" />
+            <Button Grid.Column="1" Content="{Binding Strings.ClearSelection}" x:Name="ClearFieldButton" Margin="4,0,0,0" />
+          </Grid>
+        </StackPanel>
         <TextBlock Text="{Binding Strings.CoordsHint}" TextWrapping="Wrap" />
-        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto">
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" IsEnabled="{Binding CanDrawBox}">
           <TextBlock Grid.Row="0" Grid.Column="0" Text="X" />
           <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding ManualX}" Minimum="0" Increment="1" />
           <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" />
@@ -116,9 +118,10 @@
           <TextBlock Grid.Row="3" Grid.Column="0" Text="H" />
           <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ManualHeight}" Minimum="1" Increment="1" />
         </Grid>
-        <Button Content="{Binding Strings.AddBox}" Command="{Binding AddManualBoxCommand}" />
+        <Button Content="{Binding Strings.AddBox}" Command="{Binding AddManualBoxCommand}" IsEnabled="{Binding CanDrawBox}" />
         <TextBlock Text="{Binding Strings.BoxesLabel}" FontWeight="Bold" />
         <ListBox x:Name="BoxesList" ItemsSource="{Binding Boxes}" Height="120" />
+        <Button Content="{Binding Strings.RemoveBox}" Command="{Binding RemoveSelectedBoxCommand}" IsVisible="{Binding HasBoxes}" />
         <TextBlock Text="{Binding Strings.PadTitle}" FontWeight="Bold" TextWrapping="Wrap" />
         <Border BorderBrush="Gray" BorderThickness="1">
           <Canvas x:Name="PadCanvas" Height="160" Background="White" />
