@@ -17,7 +17,8 @@ public sealed class MainWindowViewModel : ViewModelBase
     public MainWindowViewModel(
         IPdfPreviewService? preview = null,
         string? pluginsDir = null,
-        Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null)
+        Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null,
+        string? catalogPath = null)
     {
         var culture = CultureInfo.GetCultureInfo(_selectedLanguage);
         CultureInfo.CurrentCulture = culture;
@@ -28,7 +29,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         Config = new ToolConfig();
         Languages = ["en", "it"];
         Home = new HomeViewModel(Strings, ShowSign, ShowVerify, ShowExtract, ShowConfig);
-        Sign = new SignViewModel(Strings, Config, preview, pluginSource: pluginSource, pluginsDir: pluginsDir);
+        Sign = new SignViewModel(
+            Strings, Config, preview, catalogPath, pluginSource: pluginSource, pluginsDir: pluginsDir);
         Verify = new VerifyViewModel(Strings);
         Extract = new ExtractViewModel(Strings);
         ConfigView = new ConfigViewModel(
@@ -36,6 +38,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             Config,
             Languages,
             ApplyLanguage,
+            catalogPath,
             pluginSource: pluginSource,
             pluginsDir: pluginsDir);
         ShowHomeCommand = new RelayCommand(_ => ShowHome());

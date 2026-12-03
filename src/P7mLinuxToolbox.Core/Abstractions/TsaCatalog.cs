@@ -132,9 +132,18 @@ public static class TsaCatalogStore
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
         var json = JsonSerializer.Serialize(catalog, JsonOptions);
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, json);
-        File.Move(tmp, path, overwrite: true);
+        // Unique temp name: parallel callers (GUI startup, CLI, tests) must not move the same file.
+        var tmp = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(tmp, json);
+            File.Move(tmp, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tmp))
+                File.Delete(tmp);
+        }
     }
 
     public static TsaProvider Resolve(string? idOrUrl, TsaCatalog? catalog = null, string? path = null)

@@ -150,12 +150,21 @@ public sealed class PluginSettingsConfigTests
     public void Shell_passes_its_plugin_source_to_the_config_page()
     {
         using var culture = new UiCultureScope("en");
-        var plugin = new FakeSettingsPlugin();
-        var shell = new MainWindowViewModel(
-            new FakePreviewService(),
-            pluginSource: () => [plugin]);
+        var path = TempPath();
+        try
+        {
+            var plugin = new FakeSettingsPlugin();
+            var shell = new MainWindowViewModel(
+                new FakePreviewService(),
+                pluginSource: () => [plugin],
+                catalogPath: path);
 
-        Assert.Equal("fake-settings", Assert.Single(shell.ConfigView.PluginSettings).Id);
+            Assert.Equal("fake-settings", Assert.Single(shell.ConfigView.PluginSettings).Id);
+        }
+        finally
+        {
+            Delete(path);
+        }
     }
 
     private static string TempPath()

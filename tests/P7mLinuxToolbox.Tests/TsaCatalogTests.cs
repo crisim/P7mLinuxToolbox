@@ -220,6 +220,29 @@ public sealed class TsaCatalogTests
         }
     }
 
+    [Fact]
+    public void Concurrent_saves_to_same_path_do_not_collide()
+    {
+        var path = TempPath();
+        try
+        {
+            Parallel.For(0, 16, _ =>
+            {
+                var catalog = TsaCatalog.CreateDefault();
+                TsaCatalogStore.Save(catalog, path);
+            });
+
+            var loaded = TsaCatalogStore.LoadOrCreate(path);
+            Assert.Equal("freetsa", loaded.SelectedId);
+            Assert.Single(loaded.Providers);
+            Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(path)!, "*.tmp"));
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
     private static string TempPath()
     {
         var dir = Path.Combine(Path.GetTempPath(), $"p7m-tsa-{Guid.NewGuid():N}");
