@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
 using System.Text;
+using P7mLinuxToolbox.Gui.Services;
 using P7mLinuxToolbox.Gui.ViewModels;
 
 namespace P7mLinuxToolbox.Tests;
@@ -130,7 +131,34 @@ public sealed class PlacementRulesTests
         Assert.Equal(400, vm.ZoomPercent);
     }
 
+    [Fact]
+    public async Task Selecting_field_navigates_to_its_page()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService(), fieldLayouts: new SecondPageFieldLayouts());
+
+        await vm.LoadDocumentAutoAsync(MakePdfWithEmptySigField("SignHere"), "doc.pdf");
+        Assert.Equal(1, vm.CurrentPage);
+
+        vm.SelectedField = "SignHere";
+        Assert.True(await vm.GoToFieldPageAsync());
+        Assert.Equal(2, vm.CurrentPage);
+
+        Assert.False(await vm.GoToFieldPageAsync());
+
+        vm.SelectedField = null;
+        Assert.False(await vm.GoToFieldPageAsync());
+    }
+
     private static SignViewModel NewVm() => new(new UiStrings(), new ToolConfig(), new FakePreviewService());
+
+    private sealed class SecondPageFieldLayouts : IPdfFieldLayoutService
+    {
+        public IReadOnlyList<SignatureFieldLayout> GetLayouts(byte[] pdfDocument, IReadOnlyList<string> emptyFieldNames) =>
+            emptyFieldNames.Contains("SignHere")
+                ? [new SignatureFieldLayout("SignHere", 2, 50, 600, 200, 70)]
+                : [];
+    }
 
     private static byte[] MakeMinimalPdf()
     {

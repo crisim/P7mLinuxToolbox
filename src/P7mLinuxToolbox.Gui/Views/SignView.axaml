@@ -111,7 +111,7 @@
         <StackPanel Spacing="8" IsVisible="{Binding HasFields}">
           <TextBlock Text="{Binding Strings.FieldsLabel}" />
           <Grid ColumnDefinitions="*,Auto">
-            <ComboBox Grid.Column="0" ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding SelectedField}" IsEnabled="{Binding CanSelectField}" HorizontalAlignment="Stretch" />
+            <ComboBox Grid.Column="0" x:Name="FieldComboBox" ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding SelectedField}" IsEnabled="{Binding CanSelectField}" HorizontalAlignment="Stretch" />
             <Button Grid.Column="1" Content="{Binding Strings.ClearSelection}" x:Name="ClearFieldButton" IsEnabled="{Binding HasSelectedField}" Margin="4,0,0,0" />
           </Grid>
         </StackPanel>

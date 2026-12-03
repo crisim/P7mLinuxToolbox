@@ -98,6 +98,10 @@ public partial class SignView : UserControl
                     _vm.SelectedField = null;
             };
 
+        var fieldCombo = this.FindControl<ComboBox>("FieldComboBox");
+        if (fieldCombo is not null)
+            fieldCombo.SelectionChanged += async (_, _) => await OnFieldSelectedAsync();
+
         var browseImage = this.FindControl<Button>("BrowseImageButton");
         if (browseImage is not null)
             browseImage.Click += async (_, _) => await BrowseImageAsync();
@@ -220,6 +224,22 @@ public partial class SignView : UserControl
         });
         if (files.Count > 0)
             _vm.PfxPath = files[0].Path.LocalPath;
+    }
+
+    /// <summary>Navigates to the selected field's page and centers the viewport on it.</summary>
+    private async Task OnFieldSelectedAsync()
+    {
+        if (_vm?.SelectedField is not { } name)
+            return;
+        await _vm.GoToFieldPageAsync();
+        var layout = _vm.FieldLayouts.FirstOrDefault(l => string.Equals(l.Name, name, StringComparison.Ordinal));
+        var scroller = this.FindControl<ScrollViewer>("PreviewScroll");
+        if (layout is null || scroller is null)
+            return;
+        var (left, top, width, height) = _vm.PointsToCanvasPixels(layout.X, layout.Y, layout.Width, layout.Height);
+        scroller.Offset = new Vector(
+            Math.Max(0, left + width / 2 - scroller.Viewport.Width / 2),
+            Math.Max(0, top + height / 2 - scroller.Viewport.Height / 2));
     }
 
     private async Task BrowseImageAsync()

@@ -876,6 +876,18 @@ public sealed class SignViewModel : ViewModelBase
         StatusMessage = box is null ? Strings.InvalidRectangle : box.ToString();
     }
 
+    /// <summary>Navigates the preview to the selected field's page. Returns false when already there or unknown.</summary>
+    public async Task<bool> GoToFieldPageAsync(CancellationToken cancellationToken = default)
+    {
+        if (SelectedField is null)
+            return false;
+        var layout = FieldLayouts.FirstOrDefault(l => string.Equals(l.Name, SelectedField, StringComparison.Ordinal));
+        if (layout is null || layout.Page == CurrentPage)
+            return false;
+        await GoToPageAsync(layout.Page, cancellationToken);
+        return true;
+    }
+
     /// <summary>Deletes the selected box (or the last one); the only edit allowed while a box exists.</summary>
     public void RemoveSelectedBox()
     {
