@@ -116,4 +116,5 @@
   <data name="Gui_FitWidth" xml:space="preserve"><value>Fit width</value></data>
   <data name="Gui_FitPage" xml:space="preserve"><value>Fit page</value></data>
   <data name="Gui_SignCancelled" xml:space="preserve"><value>Signature cancelled.</value></data>
+  <data name="Gui_ImageMissing" xml:space="preserve"><value>Select an image file first.</value></data>
 </root>

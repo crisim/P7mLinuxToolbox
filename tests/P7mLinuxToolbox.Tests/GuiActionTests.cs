@@ -171,6 +171,50 @@ public sealed class GuiActionTests
     }
 
     [Fact]
+    public async Task Sign_pades_file_image_missing_blocks_sign()
+    {
+        using var _ = new UiCultureScope("en");
+        var dir = NewTempDir();
+        try
+        {
+            var pfx = Path.Combine(dir, "signer.pfx");
+            WritePfx(pfx, "CN=GUI Img", "test");
+
+            var input = Path.Combine(dir, "doc.pdf");
+            var output = Path.Combine(dir, "doc.signed.pdf");
+            await File.WriteAllBytesAsync(input, MakeMinimalPdf());
+
+            var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreview())
+            {
+                SelectedFormat = DocumentFormat.Pades
+            };
+            vm.SelectedMethod = vm.AvailableMethods.First(m => m.Id == CredentialMethodOption.CertificateFileId);
+            vm.PfxPath = pfx;
+            vm.PfxPassword = "test";
+            await vm.LoadDocumentAsync(await File.ReadAllBytesAsync(input), input);
+            vm.AddBox(40, 40, 180, 60);
+            vm.SelectedImageSource = vm.AvailableImageSources.First(m => m.Id == SignViewModel.ImageSourceFileId);
+
+            Assert.False(vm.IsImageSelectionValid);
+            Assert.False(await vm.SignAsync(input, output));
+            Assert.Contains("Select an image file", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(output));
+
+            await File.WriteAllBytesAsync(Path.Combine(dir, "sig.png"), Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
+            vm.ImagePath = Path.Combine(dir, "sig.png");
+
+            Assert.True(vm.IsImageSelectionValid);
+            Assert.True(await vm.SignAsync(input, output));
+            Assert.True(File.Exists(output));
+        }
+        finally
+        {
+            DeleteDir(dir);
+        }
+    }
+
+    [Fact]
     public async Task Sign_xades_enveloped_and_verify_passes()
     {
         using var _ = new UiCultureScope("en");

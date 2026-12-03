@@ -115,5 +115,6 @@
   <data name="Gui_FitWidth" xml:space="preserve"><value>Adatta larghezza</value></data>
   <data name="Gui_FitPage" xml:space="preserve"><value>Adatta pagina</value></data>
   <data name="Gui_SignCancelled" xml:space="preserve"><value>Firma annullata.</value></data>
+  <data name="Gui_ImageMissing" xml:space="preserve"><value>Seleziona prima un file immagine.</value></data>
   <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Report di verifica salvato in '{0}'.</value></data>
 </root>

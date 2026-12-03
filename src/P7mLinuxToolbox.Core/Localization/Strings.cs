@@ -85,4 +85,5 @@ public static class Strings
     public static string Gui_FitWidth => Get(nameof(Gui_FitWidth));
     public static string Gui_FitPage => Get(nameof(Gui_FitPage));
     public static string Gui_SignCancelled => Get(nameof(Gui_SignCancelled));
+    public static string Gui_ImageMissing => Get(nameof(Gui_ImageMissing));
 }

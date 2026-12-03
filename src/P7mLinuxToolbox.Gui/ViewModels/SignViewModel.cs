@@ -123,6 +123,7 @@ public sealed class SignViewModel : ViewModelBase
             Raise(nameof(HasBoxes));
             Raise(nameof(CanDrawBox));
             Raise(nameof(CanSelectField));
+            Raise(nameof(IsImageSelectionValid));
             RemoveSelectedBoxCommand.RaiseCanExecuteChanged();
         };
     }
@@ -403,12 +404,21 @@ public sealed class SignViewModel : ViewModelBase
             if (value?.Id != ImageSourceHandwrittenId)
                 FreehandPng = null;
             Raise(nameof(IsImageFileSource));
+            Raise(nameof(IsImageSelectionValid));
         }
     }
 
     public bool IsImageFileSource => _selectedImageSource?.Id == ImageSourceFileId;
 
-    public string ImagePath { get => _imagePath; set => Set(ref _imagePath, value); }
+    public string ImagePath
+    {
+        get => _imagePath;
+        set
+        {
+            if (Set(ref _imagePath, value))
+                Raise(nameof(IsImageSelectionValid));
+        }
+    }
 
     /// <summary>Rebuilds the signature-image selector, preserving the selection.</summary>
     public void RefreshImageSources()
@@ -438,6 +448,7 @@ public sealed class SignViewModel : ViewModelBase
                 Raise(nameof(CanPlaceVisibleSignature));
                 Raise(nameof(ShowPlacementControls));
                 Raise(nameof(IsXadesFormat));
+                Raise(nameof(IsImageSelectionValid));
             }
         }
     }
@@ -484,6 +495,7 @@ public sealed class SignViewModel : ViewModelBase
                 Raise(nameof(IsPanning));
                 Raise(nameof(CanDrawBox));
                 Raise(nameof(HasSelectedField));
+                Raise(nameof(IsImageSelectionValid));
             }
         }
     }
@@ -664,12 +676,19 @@ public sealed class SignViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Whether signing may proceed: a file image source must point at an existing file when the image would be embedded.</summary>
+    public bool IsImageSelectionValid =>
+        _selectedImageSource?.Id != ImageSourceFileId
+        || SelectedFormat != DocumentFormat.Pades
+        || (!HasBoxes && SelectedField is null)
+        || (!string.IsNullOrWhiteSpace(ImagePath) && File.Exists(ImagePath));
+
     private PadesVisibleSignatureOptions? BuildVisibleSignature()
     {
         var box = Boxes.FirstOrDefault(b => b.IsSelected) ?? Boxes.FirstOrDefault();
-        var (png, jpeg) = LoadSignatureImage();
-        if (box is null && SelectedField is null && png is null && jpeg is null)
+        if (box is null && SelectedField is null)
             return null;
+        var (png, jpeg) = LoadSignatureImage();
         return new PadesVisibleSignatureOptions(
             Placement: box is null ? null : new PadesSignatureRect(box.Page, (float)box.X, (float)box.Y, (float)box.Width, (float)box.Height),
             ExistingFieldName: SelectedField,
@@ -701,8 +720,10 @@ public sealed class SignViewModel : ViewModelBase
         var source = _selectedImageSource?.Id;
         if (source == ImageSourceHandwrittenId)
             return (FreehandPng is { Length: > 0 } ? FreehandPng : null, null);
-        if (source != ImageSourceFileId || string.IsNullOrWhiteSpace(ImagePath))
+        if (source != ImageSourceFileId)
             return (null, null);
+        if (string.IsNullOrWhiteSpace(ImagePath))
+            throw new InvalidOperationException(Strings.ImageMissing);
         if (!File.Exists(ImagePath))
             throw new InvalidOperationException(Strings.OpenFileMissing(ImagePath));
         var bytes = File.ReadAllBytes(ImagePath);

@@ -68,7 +68,7 @@
             <TextBlock Text="{Binding Strings.PackagingLabel}" />
             <ComboBox ItemsSource="{Binding PackagingOptions}" SelectedItem="{Binding XadesPackagingOption}" HorizontalAlignment="Stretch" />
           </StackPanel>
-          <Button Content="{Binding Strings.SignAction}" x:Name="SignButton" Margin="0,8,0,0" />
+          <Button Content="{Binding Strings.SignAction}" x:Name="SignButton" IsEnabled="{Binding IsImageSelectionValid}" Margin="0,8,0,0" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
