@@ -78,4 +78,8 @@ public static class Strings
     public static string Gui_RemoveBox => Get(nameof(Gui_RemoveBox));
     public static string Gui_ShowManualBoxControls => Get(nameof(Gui_ShowManualBoxControls));
     public static string Gui_InvalidRectangle => Get(nameof(Gui_InvalidRectangle));
+    public static string Gui_ImageLabel => Get(nameof(Gui_ImageLabel));
+    public static string Gui_ImageNone => Get(nameof(Gui_ImageNone));
+    public static string Gui_ImageFromFile => Get(nameof(Gui_ImageFromFile));
+    public static string Gui_ImageHandwritten => Get(nameof(Gui_ImageHandwritten));
 }

@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
+        x:Class="P7mLinuxToolbox.Gui.Views.HandwritingDialog"
+        x:DataType="vm:UiStrings"
+        Title="{Binding PadTitle}"
+        Width="560" Height="460"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Spacing="8" Margin="16">
+    <TextBlock Text="{Binding PadTitle}" FontWeight="Bold" TextWrapping="Wrap" />
+    <Border BorderBrush="Gray" BorderThickness="1">
+      <Canvas x:Name="PadCanvas" Height="300" Background="White" />
+    </Border>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="{Binding ClearPad}" x:Name="ClearButton" />
+      <Button Content="{Binding Ok}" x:Name="OkButton" IsDefault="True" />
+      <Button Content="{Binding Cancel}" x:Name="CancelButton" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

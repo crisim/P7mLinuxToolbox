@@ -109,4 +109,8 @@
   <data name="Gui_RemoveBox" xml:space="preserve"><value>Remove selected box</value></data>
   <data name="Gui_ShowManualBoxControls" xml:space="preserve"><value>Show manual coordinate controls for signature boxes</value></data>
   <data name="Gui_InvalidRectangle" xml:space="preserve"><value>Invalid rectangle</value></data>
+  <data name="Gui_ImageLabel" xml:space="preserve"><value>Signature image</value></data>
+  <data name="Gui_ImageNone" xml:space="preserve"><value>No image</value></data>
+  <data name="Gui_ImageFromFile" xml:space="preserve"><value>Image from file</value></data>
+  <data name="Gui_ImageHandwritten" xml:space="preserve"><value>Handwritten signature</value></data>
 </root>

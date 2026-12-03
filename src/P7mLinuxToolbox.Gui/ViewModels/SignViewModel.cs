@@ -86,17 +86,17 @@ public sealed class SignViewModel : ViewModelBase
         AvailableFields = [];
         AvailableTsas = [];
         AvailableMethods = [];
-        PadStrokes = [];
+        AvailableImageSources = [];
         RefreshLevels();
         RefreshTsas();
         RefreshMethods();
+        RefreshImageSources();
         StatusMessage = Strings.StatusReady;
 
         GoPreviousPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage - 1, ct));
         GoNextPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage + 1, ct));
         AddManualBoxCommand = new RelayCommand(_ => AddManualBox());
         RemoveSelectedBoxCommand = new RelayCommand(_ => RemoveSelectedBox(), _ => HasBoxes);
-        ClearPadCommand = new RelayCommand(_ => { PadStrokes.Clear(); FreehandPng = null; });
         Boxes.CollectionChanged += (_, _) =>
         {
             Raise(nameof(HasBoxes));
@@ -304,8 +304,6 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Preview rectangles for the empty fields, in PDF points. Empty when positions are unknown.</summary>
     public IReadOnlyList<SignatureFieldLayout> FieldLayouts { get; private set; } = [];
 
-    public ObservableCollection<PadStroke> PadStrokes { get; }
-
     public AsyncRelayCommand GoPreviousPageCommand { get; }
 
     public AsyncRelayCommand GoNextPageCommand { get; }
@@ -314,7 +312,42 @@ public sealed class SignViewModel : ViewModelBase
 
     public RelayCommand RemoveSelectedBoxCommand { get; }
 
-    public RelayCommand ClearPadCommand { get; }
+    public const string ImageSourceNoneId = "img-none";
+    public const string ImageSourceFileId = "img-file";
+    public const string ImageSourceHandwrittenId = "img-hand";
+
+    public ObservableCollection<CredentialMethodOption> AvailableImageSources { get; }
+
+    public CredentialMethodOption? SelectedImageSource
+    {
+        get => _selectedImageSource;
+        set
+        {
+            if (!Set(ref _selectedImageSource, value))
+                return;
+            if (value?.Id != ImageSourceHandwrittenId)
+                FreehandPng = null;
+            Raise(nameof(IsImageFileSource));
+        }
+    }
+
+    public bool IsImageFileSource => _selectedImageSource?.Id == ImageSourceFileId;
+
+    public string ImagePath { get => _imagePath; set => Set(ref _imagePath, value); }
+
+    /// <summary>Rebuilds the signature-image selector, preserving the selection.</summary>
+    public void RefreshImageSources()
+    {
+        var previousId = _selectedImageSource?.Id;
+        AvailableImageSources.Clear();
+        AvailableImageSources.Add(new CredentialMethodOption(ImageSourceNoneId, Strings.ImageNone));
+        AvailableImageSources.Add(new CredentialMethodOption(ImageSourceFileId, Strings.ImageFromFile));
+        AvailableImageSources.Add(new CredentialMethodOption(ImageSourceHandwrittenId, Strings.ImageHandwritten));
+        _selectedImageSource = AvailableImageSources.FirstOrDefault(m => m.Id == previousId)
+            ?? AvailableImageSources[0];
+        Raise(nameof(SelectedImageSource));
+        Raise(nameof(IsImageFileSource));
+    }
 
     public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
     public DocumentFormat SelectedFormat
@@ -397,6 +430,7 @@ public sealed class SignViewModel : ViewModelBase
     public double ManualY { get => _manualY; set => Set(ref _manualY, value); }
     public double ManualWidth { get => _manualWidth; set => Set(ref _manualWidth, value); }
     public double ManualHeight { get => _manualHeight; set => Set(ref _manualHeight, value); }
+    /// <summary>Handwritten signature PNG from the handwriting dialog (null when cancelled or unused).</summary>
     public byte[]? FreehandPng { get => _freehandPng; set => Set(ref _freehandPng, value); }
 
     public bool HasDocument => PageCount > 0;
@@ -428,7 +462,9 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Visible boxes/images apply to PAdES, and to CAdES only while the PDF is still unsigned.</summary>
     public bool CanPlaceVisibleSignature => SelectedFormat == DocumentFormat.Pades || (SelectedFormat == DocumentFormat.Cades && !_pdfSigned);
 
-    public bool HasFreehandImage => FreehandPng is { Length: > 0 };
+    private string _imagePath = string.Empty;
+
+    private CredentialMethodOption? _selectedImageSource;
 
     public string PfxPath { get => _pfxPath; set => Set(ref _pfxPath, value); }
 
@@ -441,8 +477,8 @@ public sealed class SignViewModel : ViewModelBase
 
     public bool IsXadesFormat => SelectedFormat == DocumentFormat.Xades;
 
-    /// <summary>Signs (or countersigns) <paramref name="inputPath"/> into <paramref name="outputPath"/> using the configured credential.</summary>
-    public async Task SignAsync(string inputPath, string outputPath, CancellationToken cancellationToken = default)
+    /// <summary>Signs (or countersigns) <paramref name="inputPath"/> into <paramref name="outputPath"/> using the configured credential, then loads the signed document. Returns false on failure.</summary>
+    public async Task<bool> SignAsync(string inputPath, string outputPath, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -534,26 +570,55 @@ public sealed class SignViewModel : ViewModelBase
                     throw new ArgumentOutOfRangeException(nameof(SelectedFormat));
             }
 
+            try
+            {
+                await LoadDocumentAutoAsync(await File.ReadAllBytesAsync(outputPath, cancellationToken), outputPath, cancellationToken);
+            }
+            catch
+            {
+                // The signature was written; previewing it is best effort.
+            }
             StatusMessage = Strings.SignedOk(outputPath, achievedLevel);
+            return true;
         }
         catch (Exception ex)
         {
             StatusMessage = Sanitize(ex.Message);
+            return false;
         }
     }
 
     private PadesVisibleSignatureOptions? BuildVisibleSignature()
     {
         var box = Boxes.FirstOrDefault(b => b.IsSelected) ?? Boxes.FirstOrDefault();
-        if (box is null && SelectedField is null && FreehandPng is not { Length: > 0 })
+        var (png, jpeg) = LoadSignatureImage();
+        if (box is null && SelectedField is null && png is null && jpeg is null)
             return null;
         return new PadesVisibleSignatureOptions(
             Placement: box is null ? null : new PadesSignatureRect(box.Page, (float)box.X, (float)box.Y, (float)box.Width, (float)box.Height),
             ExistingFieldName: SelectedField,
             Reason: null,
             Location: null,
-            ImagePng: FreehandPng,
+            ImagePng: png,
+            ImageJpeg: jpeg,
             ShowDate: true);
+    }
+
+    /// <summary>Loads the selected signature image (file or handwritten dialog result).</summary>
+    private (byte[]? Png, byte[]? Jpeg) LoadSignatureImage()
+    {
+        var source = _selectedImageSource?.Id;
+        if (source == ImageSourceHandwrittenId)
+            return (FreehandPng is { Length: > 0 } ? FreehandPng : null, null);
+        if (source != ImageSourceFileId || string.IsNullOrWhiteSpace(ImagePath))
+            return (null, null);
+        if (!File.Exists(ImagePath))
+            throw new InvalidOperationException(Strings.OpenFileMissing(ImagePath));
+        var bytes = File.ReadAllBytes(ImagePath);
+        return ImagePath.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+            || ImagePath.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+            ? (null, bytes)
+            : (bytes, null);
     }
 
     private async Task<(System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate, Pkcs11SignerSpec? Signer, IRemoteSigner? Remote)> LoadCredentialAsync(CancellationToken cancellationToken)
@@ -736,8 +801,9 @@ public sealed class SignViewModel : ViewModelBase
         Raise(nameof(HasFields));
         SelectedField = null;
         IsPlacingBox = false;
-        PadStrokes.Clear();
         FreehandPng = null;
+        ImagePath = string.Empty;
+        RefreshImageSources();
         ManualX = 40;
         ManualY = 40;
         ManualWidth = 180;

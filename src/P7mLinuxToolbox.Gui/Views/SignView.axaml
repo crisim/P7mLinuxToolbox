@@ -124,13 +124,12 @@
           </Grid>
           <Button Content="{Binding Strings.AddBox}" Command="{Binding AddManualBoxCommand}" IsEnabled="{Binding CanDrawBox}" />
         </StackPanel>
-        <TextBlock Text="{Binding Strings.BoxesLabel}" FontWeight="Bold" />
-        <ListBox x:Name="BoxesList" ItemsSource="{Binding Boxes}" SelectionMode="Single" Height="120" />
-        <TextBlock Text="{Binding Strings.PadTitle}" FontWeight="Bold" TextWrapping="Wrap" />
-        <Border BorderBrush="Gray" BorderThickness="1">
-          <Canvas x:Name="PadCanvas" Height="160" Background="White" />
-        </Border>
-        <Button Content="{Binding Strings.ClearPad}" Command="{Binding ClearPadCommand}" />
+        <TextBlock Text="{Binding Strings.ImageLabel}" />
+        <ComboBox ItemsSource="{Binding AvailableImageSources}" SelectedItem="{Binding SelectedImageSource}" x:Name="ImageSourceBox" HorizontalAlignment="Stretch" />
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsImageFileSource}">
+          <TextBox Text="{Binding ImagePath}" IsReadOnly="True" MinWidth="160" HorizontalAlignment="Stretch" />
+          <Button Content="{Binding Strings.Browse}" x:Name="BrowseImageButton" />
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </Grid>

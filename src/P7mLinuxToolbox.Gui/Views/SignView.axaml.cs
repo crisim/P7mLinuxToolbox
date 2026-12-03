@@ -22,8 +22,7 @@ public partial class SignView : UserControl
     private Border? _boxPreview;
     private Avalonia.Point? _panPointerStart;
     private Vector _panScrollStart;
-    private PadStroke? _activeStroke;
-    private Polyline? _activePolyline;
+    private bool _suppressImageSourceEvent;
 
     public SignView()
     {
@@ -99,9 +98,13 @@ public partial class SignView : UserControl
                     _vm.SelectedField = null;
             };
 
-        var boxes = this.FindControl<ListBox>("BoxesList");
-        if (boxes is not null)
-            boxes.SelectionChanged += (_, _) => _vm.SelectBox(boxes.SelectedItem as SignatureBox);
+        var browseImage = this.FindControl<Button>("BrowseImageButton");
+        if (browseImage is not null)
+            browseImage.Click += async (_, _) => await BrowseImageAsync();
+
+        var imageSource = this.FindControl<ComboBox>("ImageSourceBox");
+        if (imageSource is not null)
+            imageSource.SelectionChanged += async (_, _) => await OnImageSourceChangedAsync();
 
         var openInner = this.FindControl<Button>("OpenInnerButton");
         if (openInner is not null)
@@ -113,14 +116,6 @@ public partial class SignView : UserControl
             canvas.PointerPressed += OnBoxPointerPressed;
             canvas.PointerMoved += OnBoxPointerMoved;
             canvas.PointerReleased += OnBoxPointerReleased;
-        }
-
-        var pad = this.FindControl<Canvas>("PadCanvas");
-        if (pad is not null)
-        {
-            pad.PointerPressed += OnPadPointerPressed;
-            pad.PointerMoved += OnPadPointerMoved;
-            pad.PointerReleased += async (_, _) => await ExportPadAsync();
         }
 
         RenderPageImage();
@@ -217,6 +212,51 @@ public partial class SignView : UserControl
         });
         if (files.Count > 0)
             _vm.PfxPath = files[0].Path.LocalPath;
+    }
+
+    private async Task BrowseImageAsync()
+    {
+        if (_vm is null)
+            return;
+        var provider = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (provider is null)
+            return;
+        var files = await provider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = _vm.Strings.ImageLabel,
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Images") { Patterns = ["*.png", "*.jpg", "*.jpeg"] }]
+        });
+        if (files.Count > 0)
+            _vm.ImagePath = files[0].Path.LocalPath;
+    }
+
+    private async Task OnImageSourceChangedAsync()
+    {
+        if (_suppressImageSourceEvent || _vm is null)
+            return;
+        if (_vm.SelectedImageSource?.Id != SignViewModel.ImageSourceHandwrittenId)
+            return;
+        var top = TopLevel.GetTopLevel(this);
+        byte[]? result = null;
+        if (top is Window owner)
+            result = await new HandwritingDialog(_vm.Strings).ShowDialog<byte[]?>(owner);
+        if (result is { Length: > 0 })
+        {
+            _vm.FreehandPng = result;
+            return;
+        }
+        // Cancelled or empty: fall back to no image.
+        _vm.FreehandPng = null;
+        _suppressImageSourceEvent = true;
+        try
+        {
+            _vm.SelectedImageSource = _vm.AvailableImageSources[0];
+        }
+        finally
+        {
+            _suppressImageSourceEvent = false;
+        }
     }
 
     /// <summary>Host dialog for plugin login/OTP prompts (Aruba-style step-up authentication).</summary>
@@ -440,59 +480,4 @@ public partial class SignView : UserControl
         e.Handled = true;
     }
 
-    private void OnPadPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        Dbg($"pad pressed vmNull={_vm is null}");
-        if (_vm is null)
-            return;
-        var canvas = (Canvas)sender!;
-        var pos = e.GetPosition(canvas);
-        e.Pointer.Capture(canvas);
-        _activeStroke = new PadStroke();
-        _activeStroke.Points.Add(new StrokePoint(pos.X, pos.Y));
-        _vm.PadStrokes.Add(_activeStroke);
-        _activePolyline = new Polyline
-        {
-            Stroke = Brushes.Black,
-            StrokeThickness = 2,
-            Points = new Avalonia.Collections.AvaloniaList<Avalonia.Point> { new(pos.X, pos.Y) }
-        };
-        canvas.Children.Add(_activePolyline);
-        e.Handled = true;
-    }
-
-    private void OnPadPointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (_activeStroke is null || _activePolyline is null)
-            return;
-        var canvas = (Canvas)sender!;
-        var pos = e.GetPosition(canvas);
-        _activeStroke.Points.Add(new StrokePoint(pos.X, pos.Y));
-        // Re-assign (not mutate) so the new geometry is guaranteed to be picked up and repainted.
-        _activePolyline.Points = new Avalonia.Collections.AvaloniaList<Avalonia.Point>(_activePolyline.Points) { new(pos.X, pos.Y) };
-        _activePolyline.InvalidateVisual();
-        if (_activeStroke.Points.Count <= 3)
-            Dbg($"pad move n={_activeStroke.Points.Count} pos={pos.X:F0},{pos.Y:F0}");
-    }
-
-    private async Task ExportPadAsync()
-    {
-        Dbg($"pad released strokes={_vm?.PadStrokes.Count ?? -1}");
-        _activeStroke = null;
-        _activePolyline = null;
-        var pad = this.FindControl<Canvas>("PadCanvas");
-        if (pad is null || _vm is null || _vm.PadStrokes.Count == 0)
-        {
-            if (_vm is not null)
-                _vm.FreehandPng = null;
-            return;
-        }
-        var pixelSize = new PixelSize((int)Math.Max(1, pad.Bounds.Width), (int)Math.Max(1, pad.Bounds.Height));
-        using var target = new RenderTargetBitmap(pixelSize, new Vector(96, 96));
-        target.Render(pad);
-        using var ms = new MemoryStream();
-        target.Save(ms);
-        _vm.FreehandPng = ms.ToArray();
-        await Task.CompletedTask;
-    }
 }

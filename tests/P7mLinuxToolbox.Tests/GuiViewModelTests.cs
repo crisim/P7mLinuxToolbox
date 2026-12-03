@@ -69,8 +69,10 @@ public sealed class GuiViewModelTests
         Assert.Empty(shell.Sign.AvailableFields);
         Assert.Null(shell.Sign.SelectedField);
         Assert.False(shell.Sign.IsPlacingBox);
-        Assert.Empty(shell.Sign.PadStrokes);
         Assert.Null(shell.Sign.FreehandPng);
+        Assert.Equal(string.Empty, shell.Sign.ImagePath);
+        Assert.Equal(SignViewModel.ImageSourceNoneId, shell.Sign.SelectedImageSource!.Id);
+        Assert.False(shell.Sign.IsImageFileSource);
         Assert.Equal(40, shell.Sign.ManualX);
         Assert.False(shell.Sign.HasDocument);
         Assert.Equal(SignDocumentKind.None, shell.Sign.DocumentKind);
@@ -215,17 +217,24 @@ public sealed class GuiViewModelTests
     }
 
     [Fact]
-    public void Sign_pad_strokes_and_box_selection_work()
+    public void Sign_image_source_and_box_selection_work()
     {
         using var _ = new UiCultureScope("en");
         var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreviewService());
-        var stroke = new PadStroke();
-        stroke.Points.Add(new StrokePoint(1, 2));
-        stroke.Points.Add(new StrokePoint(3, 4));
-        vm.PadStrokes.Add(stroke);
-        Assert.Single(vm.PadStrokes);
-        Assert.Equal(2, vm.PadStrokes[0].Points.Count);
-        Assert.False(vm.HasFreehandImage);
+        Assert.Equal(3, vm.AvailableImageSources.Count);
+        Assert.Equal(SignViewModel.ImageSourceNoneId, vm.SelectedImageSource!.Id);
+        Assert.False(vm.IsImageFileSource);
+
+        vm.SelectedImageSource = vm.AvailableImageSources.First(m => m.Id == SignViewModel.ImageSourceFileId);
+        Assert.True(vm.IsImageFileSource);
+        vm.ImagePath = "sig.png";
+
+        vm.SelectedImageSource = vm.AvailableImageSources.First(m => m.Id == SignViewModel.ImageSourceNoneId);
+        Assert.False(vm.IsImageFileSource);
+
+        vm.SelectedImageSource = vm.AvailableImageSources.First(m => m.Id == SignViewModel.ImageSourceHandwrittenId);
+        vm.FreehandPng = [0x89, 0x50];
+        Assert.Equal(new byte[] { 0x89, 0x50 }, vm.FreehandPng);
 
         var box = vm.AddBox(5, 5, 10, 10);
         Assert.NotNull(box);
