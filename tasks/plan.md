@@ -153,6 +153,24 @@ Foundation (solution, projects, models)
 - Verify: `PluginSystemTests`, `PluginOtpTests`, CLI end-to-end test, GUI smoke test.
 - Files: ~8 host/CLI/GUI + external plugin repo; `templates/plugin/` docs updated. Scope: L.
 
+**Task 19 — Plugin localization**
+- External plugins need their own localized strings (Italian at minimum): define how a plugin ships translations (`.resx`/satellite assemblies in the plugin DLL vs. host-provided lookup) and how the host refreshes plugin views on language switch.
+- Acceptance: plugin sign + settings views render in the active language; switching EN/IT updates them without restart.
+- Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with the Aruba plugin loaded.
+- Files: Core contract additions, `UiStrings`/refresh hook, `templates/plugin/` docs, external plugin repos. Scope: M.
+
+**Task 20 — Config page scrolls on small windows**
+- The Config page content (token, language, TSA catalog, plugin settings sections) can grow taller than the window; wrap it in a scroll container so no control is unreachable.
+- Acceptance: Config page scrolls vertically; all sections reachable at 800x600 or smaller.
+- Verify: manual smoke test at small window size on Linux.
+- Files: `src/P7mLinuxToolbox.Gui/Views/ConfigView.axaml`. Scope: XS.
+
+**Task 21 — External (post-deploy editable) localization resources**
+- Decide whether UI strings stay compiled (`.resx`/satellite assemblies) or move to an external editable format (JSON/XML beside the binary) that translators can update without recompiling; record the decision.
+- Acceptance: decision recorded in `docs/spec.md`; if external, editing the file changes the UI after restart.
+- Verify: spec review + (if external) edit-file smoke test.
+- Files: `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`, `UiStrings.cs`. Scope: S.
+
 **Phase 3 Checkpoint**: GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI.
 
 ### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)

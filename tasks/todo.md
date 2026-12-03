@@ -67,6 +67,18 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: plugin discovered from CLI and GUI; login/OTP prompt works in both; sign/countersign via `IRemoteSigner` for CAdES/PAdES/XAdES; GUI adds its own dialog/controls to the current UI; secrets never logged
   - Verify: `PluginSystemTests`, `PluginOtpTests`, CLI end-to-end + GUI smoke test
   - Files: host wiring in `src/P7mLinuxToolbox.Cli/**`, `src/P7mLinuxToolbox.Gui/**`, external ArubaSign plugin repo + `templates/plugin/` docs
+- [ ] **Task 19** — Plugin localization
+  - Acceptance: plugins ship their own localized strings (IT at minimum); host Config/Sign pages show plugin strings in the active language; language switch refreshes plugin views without restart
+  - Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with the Aruba plugin loaded
+  - Files: Core contract additions, `UiStrings`/refresh hook, `templates/plugin/` docs, external plugin repos
+- [ ] **Task 20** — Config page scrolls on small windows
+  - Acceptance: Config page (including plugin settings sections) scrolls vertically; no control unreachable at 800x600 or smaller
+  - Verify: manual smoke test at small window size on Linux
+  - Files: `src/P7mLinuxToolbox.Gui/Views/ConfigView.axaml`
+- [ ] **Task 21** — External (post-deploy editable) localization resources
+  - Acceptance: decision recorded — keep compiled `.resx`/satellite assemblies or move to external editable files (JSON/XML beside the binary); translators can update strings without recompiling
+  - Verify: decision in `docs/spec.md`; if external, edit-file smoke test (change string, restart, UI reflects it)
+  - Files: `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`, `src/P7mLinuxToolbox.Gui/ViewModels/UiStrings.cs`
 
 ### Phase 3 Checkpoint
 - [ ] GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI
