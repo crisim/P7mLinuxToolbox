@@ -11,10 +11,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Released host contracts (default). Until P7mLinuxToolbox.Core 0.1.0-alpha
+    <!-- Released host contracts (default). Until P7mLinuxToolbox.Core 0.1.0
          is published on nuget.org, comment the PackageReference below and
          uncomment the ProjectReference for local development. -->
-    <PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0-alpha" />
+    <PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0" />
     <!-- <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" /> -->
   </ItemGroup>
 

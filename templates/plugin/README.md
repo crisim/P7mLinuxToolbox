@@ -5,10 +5,10 @@ Copy this folder to a **new repository** — provider code must not live in the 
 
 ## Reference the host contracts
 
-Default: NuGet package (requires published `P7mLinuxToolbox.Core 0.1.0-alpha` or later on nuget.org):
+Default: NuGet package (requires published `P7mLinuxToolbox.Core 0.1.0` or later on nuget.org):
 
 ```xml
-<PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0-alpha" />
+<PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0" />
 ```
 
 Local development before first publish (or against an unreleased checkout):
@@ -19,15 +19,23 @@ and uncomment the `ProjectReference` fallback.
 
 1. Copy `templates/plugin/` to your new repo, rename the project/classes/ids
    (e.g., `template-remote` → `aruba-sign`).
-2. Implement in `TemplateSignaturePlugin.ConnectAsync`:
+2. Declare what the GUI should collect via `IPluginAuthRequirements`:
+   `UsernamePassword` or `UsernamePasswordOtp` shows the host standard control and
+   passes its values as the `username`, `password`, and `otp` options (same keys work
+   from CLI `--plugin-opt`). Use `Custom` only with your own view or no input.
+3. Implement in `TemplateSignaturePlugin.ConnectAsync`:
    - your HTTPS login (`base-url`, `credential-id`, OAuth2 tokens),
-   - the OTP step via the `prompt` callback (Aruba-style),
+   - the OTP step (collected `otp` option first, `prompt` callback fallback),
    - certificate/chain download.
-3. Implement in `TemplateRemoteSigner.SignAsync`: the HTTPS `signHash` call
+4. Implement in `TemplateRemoteSigner.SignAsync`: the HTTPS `signHash` call
    returning raw signature bytes. Never log secrets, PINs, OTPs, or tokens.
-4. Optional GUI: see `TemplatePluginViewProvider.cs.example` — add an Avalonia
-   reference in **your** repo and return your login/config `Control`.
-5. Ship the plugin DLL: the host loads `*.dll` from its `plugins/` folder via
+5. Optional GUI: see `TemplatePluginViewProvider.cs.example` — implement
+   `ISignaturePluginViewProvider` **on the plugin class** (a separate provider
+   class is never discovered) and return your login/config `Control` from your
+   own repo (add the Avalonia reference there, never in the host). If that view
+   implements `IPluginOptionsSource`, its `GetOptions()` dictionary is passed
+   to `ConnectAsync`.
+6. Ship the plugin DLL: the host loads `*.dll` from its `plugins/` folder via
    `PluginLoader.LoadFromDirectory` and calls `ConnectAsync`. CLI/GUI select it
    by `Id` (`--plugin <id> --plugin-opt key=value`).
 

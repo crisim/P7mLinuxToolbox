@@ -11,7 +11,13 @@ using P7mLinuxToolbox.Core.Abstractions;
 namespace P7mLinuxToolbox.Plugin.Template;
 
 /// <summary>Template plugin entry point. Discovered by <c>PluginLoader</c> via the parameterless constructor.</summary>
-public sealed class TemplateSignaturePlugin : ISignaturePlugin
+/// <remarks>
+/// Declares <see cref="PluginAuthKind.UsernamePasswordOtp"/> so GUI hosts show the standard
+/// username/password/OTP control and pass its values as the "username", "password", and "otp"
+/// options below. Use <see cref="PluginAuthKind.Custom"/> instead only when the plugin brings
+/// its own view (see <c>TemplatePluginViewProvider.cs.example</c>) or needs no input at all.
+/// </remarks>
+public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequirements
 {
     public string Id => "template-remote";
 
@@ -19,21 +25,28 @@ public sealed class TemplateSignaturePlugin : ISignaturePlugin
 
     public string Description => "Template HTTPS remote signer (replace with your provider, e.g., ArubaSign).";
 
+    public PluginAuthKind AuthKind => PluginAuthKind.UsernamePasswordOtp;
+
     public async ValueTask<IRemoteSigner> ConnectAsync(
         IReadOnlyDictionary<string, string?> options,
         PluginPromptHandler? prompt = null,
         CancellationToken cancellationToken = default)
     {
-        // 1. Read static options (endpoint, credential id). Never log secrets.
+        // 1. Read static options (endpoint, credential id) plus the standard auth values
+        //    collected by the host GUI (or passed via CLI --plugin-opt username=... password=... otp=...).
+        //    Never log secrets.
         options.TryGetValue("base-url", out var baseUrl);
         options.TryGetValue("credential-id", out var credentialId);
+        options.TryGetValue("username", out var username);
+        options.TryGetValue("password", out var password);
         if (string.IsNullOrWhiteSpace(baseUrl))
             throw new ArgumentException("Missing required plugin option 'base-url'.", nameof(options));
 
-        // 2. Interactive login/OTP (Aruba-style): ask the host, which prompts via CLI/GUI.
-        //    Keep the SAD/session token inside the signer, never in logs.
+        // 2. Interactive login/OTP (Aruba-style): prefer the collected OTP, fall back to asking
+        //    the host, which prompts via CLI/GUI. Keep the SAD/session token inside the signer.
         string? otp = null;
-        if (prompt is not null)
+        options.TryGetValue("otp", out otp);
+        if (string.IsNullOrWhiteSpace(otp) && prompt is not null)
         {
             otp = await prompt(
                 new PluginPromptRequest(
@@ -46,6 +59,8 @@ public sealed class TemplateSignaturePlugin : ISignaturePlugin
 
         if (string.IsNullOrWhiteSpace(otp))
             throw new InvalidOperationException("OTP is required to complete remote login.");
+        _ = username;
+        _ = password;
 
         // 3. TODO: call your provider here (e.g., Aruba CSC: credentials/authorize),
         //    fetch the signing certificate + chain, and keep the session for SignAsync.

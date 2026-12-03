@@ -1,25 +1,44 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
-// Optional plugin-owned GUI. Implement ONLY if your plugin needs its own login/config view
-// (the host GUI discovers this via PluginLoader and embeds the returned view).
+// Optional plugin-owned GUI. Implement the view-provider interface ON YOUR PLUGIN CLASS
+// (the host only instantiates ISignaturePlugin; a separate provider class is never discovered).
+// Your view wins over the host standard auth control when present. If the view implements
+// IPluginOptionsSource, the host reads the connection options from it at sign time.
 // Core stays UI-framework free, so this file is commented out on purpose: to use it,
 // add an Avalonia reference in your plugin repository and return a real Control.
-// See the host contract: P7mLinuxToolbox.Core.Abstractions.ISignaturePluginViewProvider.
+// See the host contracts: P7mLinuxToolbox.Core.Abstractions.ISignaturePluginViewProvider,
+// P7mLinuxToolbox.Core.Abstractions.IPluginAuthRequirements,
+// P7mLinuxToolbox.Core.Abstractions.IPluginOptionsSource.
 
 /*
 using P7mLinuxToolbox.Core.Abstractions;
 
 namespace P7mLinuxToolbox.Plugin.Template;
 
-public sealed class TemplatePluginViewProvider : ISignaturePluginViewProvider
+public sealed class TemplateSignaturePluginWithView : ISignaturePlugin, ISignaturePluginViewProvider
 {
-    public string PluginId => "template-remote";
+    public string Id => "template-remote-custom-view";
+
+    public string DisplayName => "Template Remote Plugin (custom view)";
+
+    public string Description => "Template HTTPS remote signer with its own login view.";
+
+    public string PluginId => Id;
 
     public object CreateConfigurationView()
     {
         // TODO: return your Avalonia Control, e.g. new TemplateLoginView().
+        // If that view implements IPluginOptionsSource, its GetOptions() dictionary
+        // is passed to ConnectAsync (use the same "username"/"password"/"otp" keys
+        // when they apply so CLI --plugin-opt stays compatible).
         throw new NotImplementedException("Return your Avalonia login/configuration view here.");
     }
+
+    public ValueTask<IRemoteSigner> ConnectAsync(
+        IReadOnlyDictionary<string, string?> options,
+        PluginPromptHandler? prompt = null,
+        CancellationToken cancellationToken = default)
+        => throw new NotImplementedException("Connect like TemplateSignaturePlugin does.");
 }
 */
