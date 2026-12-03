@@ -30,6 +30,8 @@ public sealed class SignViewModel : ViewModelBase
 {
     public const double DefaultPreviewScale = 2.0;
 
+    private static readonly string[] LevelLabels = ["B-B", "B-T", "B-LT", "B-LTA"];
+
     private readonly IPdfPreviewService _preview;
     private readonly PadesOperations _pades = new();
     private readonly CadesOperations _cades = new();
@@ -90,6 +92,23 @@ public sealed class SignViewModel : ViewModelBase
     public UiStrings Strings { get; }
 
     public IReadOnlyList<DocumentFormat> AvailableFormats { get; private set; }
+
+    public IReadOnlyList<string> AvailableLevels => LevelLabels;
+
+    public string SelectedLevel
+    {
+        get => ToLevelLabel(_config.SignLevel);
+        set
+        {
+            var level = FromLevelLabel(value);
+            if (_config.SignLevel == level)
+                return;
+            _config.SignLevel = level;
+            Raise();
+        }
+    }
+
+    public string ConfiguredTsa => _config.TsaUrl ?? Strings.TsaNone;
 
     public ObservableCollection<SignatureBox> Boxes { get; }
 
@@ -235,9 +254,11 @@ public sealed class SignViewModel : ViewModelBase
                             Signer: signer,
                             SignerIndex: 0,
                             Certificate: certificate,
-                            RemoteSigner: null), cancellationToken);
+                            RemoteSigner: null,
+                            Level: _config.SignLevel,
+                            TsaUrl: _config.TsaUrl), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, counterSigned, cancellationToken);
-                        achievedLevel = AdesLevel.BasicB.ToString();
+                        achievedLevel = _config.SignLevel.ToString();
                     }
                     else
                     {
@@ -245,9 +266,10 @@ public sealed class SignViewModel : ViewModelBase
                             Content: content,
                             Signer: signer,
                             ContentType: CadesContentType.Enveloped,
-                            Level: AdesLevel.BasicB,
+                            Level: _config.SignLevel,
                             Certificate: certificate,
-                            RemoteSigner: null), cancellationToken);
+                            RemoteSigner: null,
+                            TsaUrl: _config.TsaUrl), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, signed.Signature, cancellationToken);
                         achievedLevel = signed.AchievedLevel;
                     }
@@ -259,10 +281,11 @@ public sealed class SignViewModel : ViewModelBase
                     var signed = await operations.SignAsync(new PadesSignOptions(
                         PdfDocument: content,
                         Signer: signer,
-                        Level: AdesLevel.BasicB,
+                        Level: _config.SignLevel,
                         Certificate: certificate,
                         VisibleSignature: BuildVisibleSignature(),
-                        RemoteSigner: null), cancellationToken);
+                        RemoteSigner: null,
+                        TsaUrl: _config.TsaUrl), cancellationToken);
                     await File.WriteAllBytesAsync(outputPath, signed.SignedPdf, cancellationToken);
                     achievedLevel = signed.AchievedLevel;
                     break;
@@ -278,9 +301,11 @@ public sealed class SignViewModel : ViewModelBase
                             SignatureId: null,
                             SignerIndex: 0,
                             Certificate: certificate,
-                            RemoteSigner: null), cancellationToken);
+                            RemoteSigner: null,
+                            Level: _config.SignLevel,
+                            TsaUrl: _config.TsaUrl), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, counterSigned, cancellationToken);
-                        achievedLevel = AdesLevel.BasicB.ToString();
+                        achievedLevel = _config.SignLevel.ToString();
                     }
                     else
                     {
@@ -288,9 +313,10 @@ public sealed class SignViewModel : ViewModelBase
                             Content: content,
                             Signer: signer,
                             Packaging: XadesPackagingOption,
-                            Level: AdesLevel.BasicB,
+                            Level: _config.SignLevel,
                             Certificate: certificate,
-                            RemoteSigner: null), cancellationToken);
+                            RemoteSigner: null,
+                            TsaUrl: _config.TsaUrl), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, signed.SignedXml, cancellationToken);
                         achievedLevel = signed.AchievedLevel;
                     }
@@ -307,6 +333,22 @@ public sealed class SignViewModel : ViewModelBase
             StatusMessage = Sanitize(ex.Message);
         }
     }
+
+    private static string ToLevelLabel(AdesLevel level) => level switch
+    {
+        AdesLevel.TimestampedT => "B-T",
+        AdesLevel.LongTermLt => "B-LT",
+        AdesLevel.ArchiveLta => "B-LTA",
+        _ => "B-B"
+    };
+
+    private static AdesLevel FromLevelLabel(string label) => label switch
+    {
+        "B-T" => AdesLevel.TimestampedT,
+        "B-LT" => AdesLevel.LongTermLt,
+        "B-LTA" => AdesLevel.ArchiveLta,
+        _ => AdesLevel.BasicB
+    };
 
     private PadesVisibleSignatureOptions? BuildVisibleSignature()
     {

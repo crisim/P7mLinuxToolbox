@@ -67,6 +67,8 @@ public static class Program
                 return await CounterSignAsync(operations, rest, opts, stdout, stderr);
             case "tokens":
                 return await TokensAsync(tokens, opts, stdout, stderr);
+            case "tsa":
+                return await TsaAsync(rest, stdout, stderr);
             case "plugins":
                 return await PluginsAsync(opts, stdout, stderr);
             case "pades":
@@ -85,15 +87,17 @@ public static class Program
         var input = Require(opts, "input");
         var output = Require(opts, "output");
         var contentType = opts.GetValueOrDefault("detached") is not null ? CadesContentType.Detached : CadesContentType.Enveloped;
+        var (level, tsaUrl) = ResolveSigning(opts);
         var content = await File.ReadAllBytesAsync(input);
         var credential = await ResolveCredentialAsync(rawArgs, opts);
         var result = await operations.SignAsync(new CadesSignOptions(
             Content: content,
             Signer: credential.Signer,
             ContentType: contentType,
-            Level: AdesLevel.BasicB,
+            Level: level,
             Certificate: credential.Certificate,
-            RemoteSigner: credential.RemoteSigner));
+            RemoteSigner: credential.RemoteSigner,
+            TsaUrl: tsaUrl));
         await File.WriteAllBytesAsync(output, result.Signature);
         stdout.WriteLine(output);
         return 0;
@@ -165,6 +169,7 @@ public static class Program
         var input = Require(opts, "input");
         var output = Require(opts, "output");
         var signerIndex = opts.TryGetValue("signer-index", out var si) && int.TryParse(si, out var i) ? i : 0;
+        var (level, tsaUrl) = ResolveSigning(opts);
         var signature = await File.ReadAllBytesAsync(input);
         var credential = await ResolveCredentialAsync(rawArgs, opts);
         var result = await operations.CounterSignAsync(new CadesCounterSignOptions(
@@ -172,10 +177,36 @@ public static class Program
             Signer: credential.Signer,
             SignerIndex: signerIndex,
             Certificate: credential.Certificate,
-            RemoteSigner: credential.RemoteSigner));
+            RemoteSigner: credential.RemoteSigner,
+            Level: level,
+            TsaUrl: tsaUrl));
         await File.WriteAllBytesAsync(output, result);
         stdout.WriteLine(output);
         return 0;
+    }
+
+    static async Task<int> TsaAsync(string[] args, TextWriter stdout, TextWriter stderr)
+    {
+        var sub = args.Length > 0 ? args[0].ToLowerInvariant() : string.Empty;
+        if (sub != "list")
+        {
+            stderr.WriteLine(Strings.Cli_Error_UnknownCommand("tsa " + sub));
+            PrintHelp(stderr);
+            return 2;
+        }
+
+        var opts = ParseOptions(args.Skip(1).ToArray());
+        var catalog = TsaCatalogStore.LoadOrCreate(opts.GetValueOrDefault("config"));
+        stdout.WriteLine(Strings.Cli_Tsa_ListHeader);
+        foreach (var provider in catalog.Providers)
+        {
+            var selected = string.Equals(provider.Id, catalog.SelectedId, StringComparison.OrdinalIgnoreCase)
+                ? Strings.Cli_Tsa_Selected
+                : string.Empty;
+            var qualified = provider.QualifiedClaim ? string.Empty : Strings.Cli_Tsa_NotQualified;
+            stdout.WriteLine($"  {provider.Id}: {provider.Name} - {provider.Url}{selected}{qualified}");
+        }
+        return await Task.FromResult(0);
     }
 
     static async Task<int> TokensAsync(Pkcs11TokenProvider provider, Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
@@ -235,16 +266,18 @@ public static class Program
     {
         var input = Require(opts, "input");
         var output = Require(opts, "output");
+        var (level, tsaUrl) = ResolveSigning(opts);
         var pdf = await File.ReadAllBytesAsync(input);
         var credential = await ResolveCredentialAsync(rawArgs, opts);
         var visible = BuildVisibleSignature(opts);
         var signed = await operations.SignAsync(new PadesSignOptions(
             PdfDocument: pdf,
             Signer: credential.Signer,
-            Level: AdesLevel.BasicB,
+            Level: level,
             Certificate: credential.Certificate,
             VisibleSignature: visible,
-            RemoteSigner: credential.RemoteSigner));
+            RemoteSigner: credential.RemoteSigner,
+            TsaUrl: tsaUrl));
         await File.WriteAllBytesAsync(output, signed.SignedPdf);
         stdout.WriteLine(output);
         return 0;
@@ -301,6 +334,7 @@ public static class Program
         var input = Require(opts, "input");
         var output = Require(opts, "output");
         var packaging = ParsePackaging(opts);
+        var (level, tsaUrl) = ResolveSigning(opts);
         var content = await File.ReadAllBytesAsync(input);
         var credential = await ResolveCredentialAsync(rawArgs, opts);
         var dataUri = opts.GetValueOrDefault("data-uri");
@@ -308,10 +342,11 @@ public static class Program
             Content: content,
             Signer: credential.Signer,
             Packaging: packaging,
-            Level: AdesLevel.BasicB,
+            Level: level,
             Certificate: credential.Certificate,
             DataUri: dataUri,
-            RemoteSigner: credential.RemoteSigner));
+            RemoteSigner: credential.RemoteSigner,
+            TsaUrl: tsaUrl));
         await File.WriteAllBytesAsync(output, signed.SignedXml);
         stdout.WriteLine(output);
         return 0;
@@ -335,13 +370,16 @@ public static class Program
         var credential = await ResolveCredentialAsync(rawArgs, opts);
         var signatureId = opts.GetValueOrDefault("signature-id");
         var signerIndex = opts.TryGetValue("signer-index", out var si) && int.TryParse(si, out var i) ? i : 0;
+        var (level, tsaUrl) = ResolveSigning(opts);
         var counterSigned = await operations.CounterSignAsync(new XadesCounterSignOptions(
             SignedXml: signedXml,
             Signer: credential.Signer,
             SignatureId: signatureId,
             SignerIndex: signerIndex,
             Certificate: credential.Certificate,
-            RemoteSigner: credential.RemoteSigner));
+            RemoteSigner: credential.RemoteSigner,
+            Level: level,
+            TsaUrl: tsaUrl));
         await File.WriteAllBytesAsync(output, counterSigned);
         stdout.WriteLine(output);
         return 0;
@@ -464,6 +502,31 @@ public static class Program
         return value.ToString();
     }
 
+    static AdesLevel ParseLevel(Dictionary<string, string?> opts)
+    {
+        var value = opts.GetValueOrDefault("level");
+        if (string.IsNullOrWhiteSpace(value)) return AdesLevel.BasicB;
+        return value.Trim().ToUpperInvariant() switch
+        {
+            "B-B" or "BB" => AdesLevel.BasicB,
+            "B-T" or "BT" => AdesLevel.TimestampedT,
+            "B-LT" or "BLT" => AdesLevel.LongTermLt,
+            "B-LTA" or "BLTA" => AdesLevel.ArchiveLta,
+            _ => throw new ArgumentException(Strings.Cli_Error_InvalidLevel(value))
+        };
+    }
+
+    static (AdesLevel Level, string? TsaUrl) ResolveSigning(Dictionary<string, string?> opts)
+    {
+        var hasTsa = opts.TryGetValue("tsa", out var value) && !string.IsNullOrWhiteSpace(value);
+        var level = opts.ContainsKey("level")
+            ? ParseLevel(opts)
+            : hasTsa ? AdesLevel.TimestampedT : AdesLevel.BasicB;
+        if (level == AdesLevel.BasicB)
+            return (level, null);
+        return (level, TsaCatalogStore.Resolve(hasTsa ? value : null).Url);
+    }
+
     static X509Certificate2? LoadCertificate(Dictionary<string, string?> opts)
     {
         if (opts.TryGetValue("pfx", out var pfx) && pfx is not null)
@@ -531,6 +594,8 @@ public static class Program
         w.WriteLine(Strings.Cli_Help_Verify);
         w.WriteLine(Strings.Cli_Help_Extract);
         w.WriteLine(Strings.Cli_Help_Countersign);
+        w.WriteLine(Strings.Cli_Help_Tsa);
+        w.WriteLine(Strings.Cli_Help_TsaSign);
         w.WriteLine(Strings.Cli_Help_Tokens);
         w.WriteLine(Strings.Cli_Help_Plugins);
         w.WriteLine(Strings.Cli_Help_PadesSign);

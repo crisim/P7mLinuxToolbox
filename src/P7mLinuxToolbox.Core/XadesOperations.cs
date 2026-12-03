@@ -21,7 +21,7 @@ public sealed class XadesOperations : IXadesOperations
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var profile = ToProfile(options.Level);
+        var profile = ToProfile(options.Level, options.TsaUrl);
         var form = ToXadesForm(options.Packaging);
 
         if (options.Certificate is { } certificate)
@@ -96,12 +96,13 @@ public sealed class XadesOperations : IXadesOperations
         var signatureId = !string.IsNullOrWhiteSpace(options.SignatureId)
             ? options.SignatureId
             : ResolveSignatureId(options.SignedXml, options.SignerIndex);
+        var counterProfile = ToProfile(options.Level, options.TsaUrl);
 
         if (options.Certificate is { } certificate)
         {
             var signed = await XadesSigner.CounterSign(options.SignedXml, signatureId)
                 .WithCertificate(certificate)
-                .WithLevel(AdesBaselineProfile.Basic())
+                .WithLevel(counterProfile)
                 .SignWithDetailsAsync(cancellationToken);
             return signed.SignedArtifact;
         }
@@ -111,7 +112,7 @@ public sealed class XadesOperations : IXadesOperations
             var adapter = new RemoteSignerAdapter(remote);
             var remoteSigned = await XadesSigner.CounterSign(options.SignedXml, signatureId)
                 .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
-                .WithLevel(AdesBaselineProfile.Basic())
+                .WithLevel(counterProfile)
                 .SignWithDetailsAsync(cancellationToken);
             return remoteSigned.SignedArtifact;
         }
@@ -119,7 +120,7 @@ public sealed class XadesOperations : IXadesOperations
         using var token = Pkcs11Signer.Open(ToPkcs11Options(options.Signer!));
         var tokenSigned = await XadesSigner.CounterSign(options.SignedXml, signatureId)
             .WithExternalSigner(token.Certificate, token, token.Chain)
-            .WithLevel(AdesBaselineProfile.Basic())
+            .WithLevel(counterProfile)
             .SignWithDetailsAsync(cancellationToken);
         return tokenSigned.SignedArtifact;
     }
@@ -198,12 +199,32 @@ public sealed class XadesOperations : IXadesOperations
         _ => throw new ArgumentOutOfRangeException(nameof(packaging))
     };
 
-    private static AdesBaselineProfile ToProfile(AdesLevel level) => level switch
+    private static AdesBaselineProfile ToProfile(AdesLevel level, string? tsaUrl)
     {
-        AdesLevel.BasicB => AdesBaselineProfile.Basic(),
-        _ => throw new NotSupportedException(
-            $"Level {level} requires timestamp/LTV configuration and is not available in the B-B increment.")
-    };
+        if (level == AdesLevel.BasicB)
+            return AdesBaselineProfile.Basic();
+
+        if (string.IsNullOrWhiteSpace(tsaUrl))
+            throw new ArgumentException(
+                $"A TSA URL or configured TSA provider is required for level {level}.",
+                nameof(tsaUrl));
+
+        var ts = new TimestampOptions(new Uri(tsaUrl.Trim(), UriKind.Absolute));
+        return level switch
+        {
+            AdesLevel.TimestampedT => AdesBaselineProfile.Timestamped(ts, SigningLevelFailureBehavior.Throw),
+            AdesLevel.LongTermLt => AdesBaselineProfile.LongTerm(
+                ts,
+                new LongTermValidationOptions(null),
+                SigningLevelFailureBehavior.Throw),
+            AdesLevel.ArchiveLta => AdesBaselineProfile.Archive(
+                ts,
+                new LongTermValidationOptions(null),
+                new ArchiveTimestampOptions(null, null),
+                SigningLevelFailureBehavior.Throw),
+            _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Unsupported AdES level.")
+        };
+    }
 
     private static Pkcs11SignerOptions ToPkcs11Options(Pkcs11SignerSpec signer) => new()
     {

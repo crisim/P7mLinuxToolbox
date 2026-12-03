@@ -67,4 +67,27 @@
   <data name="Gui_UnsupportedFileType" xml:space="preserve"><value>Tipo di file non supportato '{0}'. Usa .p7m/.p7s (CAdES), .pdf (PAdES) o .xml (XAdES).</value></data>
   <data name="Cli_Error_UnknownCommand" xml:space="preserve"><value>Comando sconosciuto '{0}'.</value></data>
   <data name="Cli_Error_MissingOption" xml:space="preserve"><value>Opzione obbligatoria mancante --{0}.</value></data>
+  <data name="Cli_Help_Tsa" xml:space="preserve"><value>  tsa list</value></data>
+  <data name="Cli_Help_TsaSign" xml:space="preserve"><value>  sign ... [--level B-B|B-T|B-LT|B-LTA] [--tsa &lt;id-or-url&gt;]</value></data>
+  <data name="Cli_Error_TsaRequired" xml:space="preserve"><value>Per il livello {0} è richiesta una TSA URL o un provider TSA configurato. Usa --tsa &lt;id-or-url&gt; o configura una TSA nella GUI.</value></data>
+  <data name="Cli_Error_InvalidLevel" xml:space="preserve"><value>Livello non valido '{0}'. Usa B-B, B-T, B-LT o B-LTA.</value></data>
+  <data name="Cli_Tsa_ListHeader" xml:space="preserve"><value>Provider TSA configurati:</value></data>
+  <data name="Cli_Tsa_Selected" xml:space="preserve"><value> (selezionato)</value></data>
+  <data name="Cli_Tsa_NotQualified" xml:space="preserve"><value> [non qualificato eIDAS]</value></data>
+  <data name="Gui_TsaLabel" xml:space="preserve"><value>Marca temporale (TSA)</value></data>
+  <data name="Gui_TsaNone" xml:space="preserve"><value>Nessuna (B-B)</value></data>
+  <data name="Gui_TsaAdd" xml:space="preserve"><value>Aggiungi TSA</value></data>
+  <data name="Gui_TsaRemove" xml:space="preserve"><value>Rimuovi</value></data>
+  <data name="Gui_TsaSave" xml:space="preserve"><value>Salva</value></data>
+  <data name="Gui_TsaName" xml:space="preserve"><value>Nome</value></data>
+  <data name="Gui_TsaUrl" xml:space="preserve"><value>URL</value></data>
+  <data name="Gui_TsaDescription" xml:space="preserve"><value>Descrizione</value></data>
+  <data name="Gui_TsaWarning" xml:space="preserve"><value>Le marche temporali dipendono dalla TSA selezionata. FreeTSA è solo per test: non è qualificata eIDAS e non fornisce presunzione legale. Lo stato qualificato non viene mai dedotto da una URL.</value></data>
+  <data name="Gui_TsaSelected" xml:space="preserve"><value>TSA selezionata</value></data>
+  <data name="Gui_LevelLabel" xml:space="preserve"><value>Livello firma</value></data>
+  <data name="Gui_SelectedTsaLabel" xml:space="preserve"><value>TSA configurata</value></data>
+  <data name="Gui_TsaProviders" xml:space="preserve"><value>Provider TSA</value></data>
+  <data name="Gui_TsaId" xml:space="preserve"><value>Id</value></data>
+  <data name="Gui_TsaQualifiedClaim" xml:space="preserve"><value>Dichiarazione qualificata (solo informativa)</value></data>
+  <data name="Gui_TsaStatus" xml:space="preserve"><value>Catalogo TSA salvato.</value></data>
 </root>

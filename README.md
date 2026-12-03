@@ -150,12 +150,11 @@ dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 This repository is developed using:
 
 - **OpenCode** — AI coding agent harness
-- **Gortex** — local MCP code-graph and semantic analysis server
 - **Visual Studio Code** — editor and local MCP client
 - **.NET SDK** (`net10.0` target), **SimpleSign 0.19.0**, **BouncyCastle.Cryptography 2.7.0**, **Avalonia 12**, **xUnit**
 - **SoftHSM2** & **OpenSC** (`pkcs11-tool`) — virtual/hardware PKCS#11 testing
 
-Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `AGENTS.md`, `.opencode/`, `.gortex/`) are intentionally excluded via `.gitignore` so no local tooling artifacts enter the Git repository.
+Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `AGENTS.md`, `.opencode/`) are intentionally excluded via `.gitignore` so no local tooling artifacts enter the Git repository.
 
 ## Notes
 

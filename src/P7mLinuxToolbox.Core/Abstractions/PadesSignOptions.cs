@@ -13,7 +13,8 @@ public sealed record PadesSignOptions(
     AdesLevel Level = AdesLevel.BasicB,
     X509Certificate2? Certificate = null,
     PadesVisibleSignatureOptions? VisibleSignature = null,
-    IRemoteSigner? RemoteSigner = null)
+    IRemoteSigner? RemoteSigner = null,
+    string? TsaUrl = null)
 {
     public byte[] PdfDocument { get; } = PdfDocument is { Length: > 0 }
         ? PdfDocument

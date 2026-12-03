@@ -56,6 +56,22 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string MethodLabel => Strings.Get("Gui_MethodLabel");
     public string UnsupportedFileType(string ext) => Strings.Format("Gui_UnsupportedFileType", ext);
     public string SignedOk(string path, string level) => Strings.Format("Gui_SignedOk", path, level);
+    public string TsaLabel => Strings.Get("Gui_TsaLabel");
+    public string TsaNone => Strings.Get("Gui_TsaNone");
+    public string TsaAdd => Strings.Get("Gui_TsaAdd");
+    public string TsaRemove => Strings.Get("Gui_TsaRemove");
+    public string TsaSave => Strings.Get("Gui_TsaSave");
+    public string TsaName => Strings.Get("Gui_TsaName");
+    public string TsaUrl => Strings.Get("Gui_TsaUrl");
+    public string TsaDescription => Strings.Get("Gui_TsaDescription");
+    public string TsaWarning => Strings.Get("Gui_TsaWarning");
+    public string TsaSelected => Strings.Get("Gui_TsaSelected");
+    public string LevelLabel => Strings.Get("Gui_LevelLabel");
+    public string SelectedTsaLabel => Strings.Get("Gui_SelectedTsaLabel");
+    public string TsaProviders => Strings.Get("Gui_TsaProviders");
+    public string TsaId => Strings.Get("Gui_TsaId");
+    public string TsaQualifiedClaim => Strings.Get("Gui_TsaQualifiedClaim");
+    public string TsaStatus => Strings.Get("Gui_TsaStatus");
 
     public void Refresh()
     {
@@ -65,7 +81,11 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(PreviewTitle),
             nameof(PageLabel), nameof(PlacementTitle), nameof(DrawBox), nameof(FieldsLabel),
             nameof(CoordsHint), nameof(AddBox), nameof(BoxesLabel), nameof(PadTitle),
-            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(OpenFile), nameof(OpenFileMissing), nameof(OpenFileFailed), nameof(ClearSelection), nameof(MethodLabel), nameof(UnsupportedFileType), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor)
+            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(OpenFile), nameof(OpenFileMissing), nameof(OpenFileFailed), nameof(ClearSelection), nameof(MethodLabel), nameof(UnsupportedFileType), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor),
+            nameof(TsaLabel), nameof(TsaNone), nameof(TsaAdd), nameof(TsaRemove), nameof(TsaSave),
+            nameof(TsaName), nameof(TsaUrl), nameof(TsaDescription), nameof(TsaWarning), nameof(TsaSelected),
+            nameof(LevelLabel), nameof(SelectedTsaLabel), nameof(TsaProviders), nameof(TsaId),
+            nameof(TsaQualifiedClaim), nameof(TsaStatus)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }

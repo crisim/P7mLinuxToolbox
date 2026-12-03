@@ -22,7 +22,7 @@ public sealed class PadesOperations : IPadesOperations
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var profile = ToProfile(options.Level);
+        var profile = ToProfile(options.Level, options.TsaUrl);
         var builder = ApplyVisibleOptions(
             PadesSigner.Document(options.PdfDocument).WithLevel(profile),
             options.VisibleSignature);
@@ -182,12 +182,32 @@ public sealed class PadesOperations : IPadesOperations
     private static PadesSignResult ToResult(PadesSigningResult signed) =>
         new(signed.SignedArtifact, signed.AchievedLevel.ToString(), signed.HasSignatureTimestamp);
 
-    private static AdesBaselineProfile ToProfile(AdesLevel level) => level switch
+    private static AdesBaselineProfile ToProfile(AdesLevel level, string? tsaUrl)
     {
-        AdesLevel.BasicB => AdesBaselineProfile.Basic(),
-        _ => throw new NotSupportedException(
-            $"Level {level} requires timestamp/LTV configuration and is not available in the B-B increment.")
-    };
+        if (level == AdesLevel.BasicB)
+            return AdesBaselineProfile.Basic();
+
+        if (string.IsNullOrWhiteSpace(tsaUrl))
+            throw new ArgumentException(
+                $"A TSA URL or configured TSA provider is required for level {level}.",
+                nameof(tsaUrl));
+
+        var ts = new TimestampOptions(new Uri(tsaUrl.Trim(), UriKind.Absolute));
+        return level switch
+        {
+            AdesLevel.TimestampedT => AdesBaselineProfile.Timestamped(ts, SigningLevelFailureBehavior.Throw),
+            AdesLevel.LongTermLt => AdesBaselineProfile.LongTerm(
+                ts,
+                new LongTermValidationOptions(null),
+                SigningLevelFailureBehavior.Throw),
+            AdesLevel.ArchiveLta => AdesBaselineProfile.Archive(
+                ts,
+                new LongTermValidationOptions(null),
+                new ArchiveTimestampOptions(null, null),
+                SigningLevelFailureBehavior.Throw),
+            _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Unsupported AdES level.")
+        };
+    }
 
     private static Pkcs11SignerOptions ToPkcs11Options(Pkcs11SignerSpec signer) => new()
     {

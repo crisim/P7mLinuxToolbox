@@ -135,14 +135,15 @@ public sealed class PadesBasicTests
     }
 
     [Fact]
-    public async Task Non_basic_level_throws_not_supported()
+    public async Task Timestamp_level_without_tsa_throws_clear_error()
     {
         using var cert = TestCertificates.CreateSelfSigned();
         var operations = new PadesOperations();
         var pdf = MakeMinimalPdf();
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             operations.SignAsync(new PadesSignOptions(pdf, Certificate: cert, Level: AdesLevel.TimestampedT)).AsTask());
+        Assert.Contains("TSA", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     private static byte[] MakeMinimalPdf()

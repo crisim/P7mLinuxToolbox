@@ -11,7 +11,9 @@ public sealed record CadesCounterSignOptions(
     Pkcs11SignerSpec? Signer = null,
     int SignerIndex = 0,
     X509Certificate2? Certificate = null,
-    IRemoteSigner? RemoteSigner = null)
+    IRemoteSigner? RemoteSigner = null,
+    AdesLevel Level = AdesLevel.BasicB,
+    string? TsaUrl = null)
 {
     public byte[] Signature { get; } = Signature is { Length: > 0 }
         ? Signature

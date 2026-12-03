@@ -22,7 +22,7 @@ public sealed class CadesOperations : ICadesOperations
         ArgumentNullException.ThrowIfNull(options);
 
         var contentType = ToSimpleContentType(options.ContentType);
-        var profile = ToProfile(options.Level);
+        var profile = ToProfile(options.Level, options.TsaUrl);
 
         if (options.Certificate is { } certificate)
         {
@@ -115,11 +115,13 @@ public sealed class CadesOperations : ICadesOperations
     {
         ArgumentNullException.ThrowIfNull(options);
 
+        var profile = ToProfile(options.Level, options.TsaUrl);
+
         if (options.Certificate is { } certificate)
         {
             return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
                 .WithCertificate(certificate)
-                .WithLevel(AdesBaselineProfile.Basic())
+                .WithLevel(profile)
                 .SignAsync(cancellationToken);
         }
 
@@ -128,14 +130,14 @@ public sealed class CadesOperations : ICadesOperations
             var adapter = new RemoteSignerAdapter(remote);
             return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
                 .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
-                .WithLevel(AdesBaselineProfile.Basic())
+                .WithLevel(profile)
                 .SignAsync(cancellationToken);
         }
 
         using var token = Pkcs11Signer.Open(ToPkcs11Options(options.Signer!));
         return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
             .WithExternalSigner(token.Certificate, token, token.Chain)
-            .WithLevel(AdesBaselineProfile.Basic())
+            .WithLevel(profile)
             .SignAsync(cancellationToken);
     }
 
@@ -180,12 +182,32 @@ public sealed class CadesOperations : ICadesOperations
         _ => throw new ArgumentOutOfRangeException(nameof(contentType))
     };
 
-    private static AdesBaselineProfile ToProfile(AdesLevel level) => level switch
+    private static AdesBaselineProfile ToProfile(AdesLevel level, string? tsaUrl)
     {
-        AdesLevel.BasicB => AdesBaselineProfile.Basic(),
-        _ => throw new NotSupportedException(
-            $"Level {level} requires timestamp/LTV configuration and is not available in the B-B increment.")
-    };
+        if (level == AdesLevel.BasicB)
+            return AdesBaselineProfile.Basic();
+
+        if (string.IsNullOrWhiteSpace(tsaUrl))
+            throw new ArgumentException(
+                $"A TSA URL or configured TSA provider is required for level {level}.",
+                nameof(tsaUrl));
+
+        var ts = new TimestampOptions(new Uri(tsaUrl.Trim(), UriKind.Absolute));
+        return level switch
+        {
+            AdesLevel.TimestampedT => AdesBaselineProfile.Timestamped(ts, SigningLevelFailureBehavior.Throw),
+            AdesLevel.LongTermLt => AdesBaselineProfile.LongTerm(
+                ts,
+                new LongTermValidationOptions(null),
+                SigningLevelFailureBehavior.Throw),
+            AdesLevel.ArchiveLta => AdesBaselineProfile.Archive(
+                ts,
+                new LongTermValidationOptions(null),
+                new ArchiveTimestampOptions(null, null),
+                SigningLevelFailureBehavior.Throw),
+            _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Unsupported AdES level.")
+        };
+    }
 
     private static Pkcs11SignerOptions ToPkcs11Options(Pkcs11SignerSpec signer) => new()
     {

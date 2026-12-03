@@ -16,6 +16,10 @@
         <StackPanel Spacing="8" IsVisible="{Binding ShowSigningControls}">
           <TextBlock Text="{Binding Strings.FormatLabel}" />
           <ComboBox ItemsSource="{Binding AvailableFormats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" />
+          <TextBlock Text="{Binding Strings.LevelLabel}" />
+          <ComboBox ItemsSource="{Binding AvailableLevels}" SelectedItem="{Binding SelectedLevel}" HorizontalAlignment="Stretch" />
+          <TextBlock Text="{Binding Strings.SelectedTsaLabel}" />
+          <TextBlock Text="{Binding ConfiguredTsa}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Strings.LibraryLabel}" />
           <TextBox Text="{Binding LibraryPath}" />
           <TextBlock Text="{Binding Strings.PinLabel}" />

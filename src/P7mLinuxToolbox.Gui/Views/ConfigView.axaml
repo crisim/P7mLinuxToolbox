@@ -3,6 +3,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
+             xmlns:abstractions="clr-namespace:P7mLinuxToolbox.Core.Abstractions;assembly=P7mLinuxToolbox.Core"
              x:Class="P7mLinuxToolbox.Gui.Views.ConfigView"
              x:DataType="vm:ConfigViewModel">
   <StackPanel Spacing="8" Margin="16" MaxWidth="600">
@@ -14,5 +15,31 @@
     <TextBox x:Name="PinBox" PasswordChar="•" />
     <TextBlock Text="{Binding Strings.LanguageLabel}" />
     <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="200" />
+
+    <TextBlock Text="{Binding Strings.TsaProviders}" FontWeight="Bold" Margin="0,12,0,0" />
+    <ComboBox ItemsSource="{Binding Tsas}" SelectedItem="{Binding SelectedTsa}" Width="320">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="abstractions:TsaProvider">
+          <TextBlock Text="{Binding Name}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Text="{Binding Strings.TsaSelected}" />
+    <TextBlock Text="{Binding SelectedTsa.Url}" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding Strings.TsaWarning}" TextWrapping="Wrap" Foreground="DarkOrange" />
+
+    <TextBlock Text="{Binding Strings.TsaName}" />
+    <TextBox Text="{Binding TsaName}" />
+    <TextBlock Text="{Binding Strings.TsaUrl}" />
+    <TextBox Text="{Binding TsaUrl}" />
+    <TextBlock Text="{Binding Strings.TsaDescription}" />
+    <TextBox Text="{Binding TsaDescription}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" />
+    <CheckBox Content="{Binding Strings.TsaQualifiedClaim}" IsChecked="{Binding TsaQualifiedClaim}" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="{Binding Strings.TsaAdd}" Command="{Binding AddTsaCommand}" />
+      <Button Content="{Binding Strings.TsaSave}" Command="{Binding SaveTsaCommand}" />
+      <Button Content="{Binding Strings.TsaRemove}" Command="{Binding RemoveTsaCommand}" />
+    </StackPanel>
+    <TextBlock Text="{Binding TsaStatusMessage}" TextWrapping="Wrap" />
   </StackPanel>
 </UserControl>

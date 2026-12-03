@@ -198,27 +198,62 @@ public sealed class ExtractViewModel : ViewModelBase
     }
 }
 
-/// <summary>Config: token library, PIN, language.</summary>
+/// <summary>Config: token library, PIN, language, and the persisted TSA catalog.</summary>
 public sealed class ConfigViewModel : ViewModelBase
 {
     private string _selectedLanguage;
+    private readonly Action<string> _applyLanguage;
+    private readonly string? _catalogPath;
+    private readonly Action<TsaCatalog>? _saveCatalog;
+    private readonly TsaCatalog _catalog;
+    private TsaProvider? _selectedTsa;
+    private string _tsaName = string.Empty;
+    private string _tsaUrl = string.Empty;
+    private string _tsaDescription = string.Empty;
+    private bool _tsaQualifiedClaim;
+    private string _tsaStatusMessage = string.Empty;
 
-    public ConfigViewModel(UiStrings strings, ToolConfig config, IReadOnlyList<string> languages, Action<string> applyLanguage)
+    public ConfigViewModel(
+        UiStrings strings,
+        ToolConfig config,
+        IReadOnlyList<string> languages,
+        Action<string> applyLanguage,
+        string? catalogPath = null,
+        Action<TsaCatalog>? saveCatalog = null)
     {
-        Strings = strings;
-        Config = config;
+        Strings = strings ?? throw new ArgumentNullException(nameof(strings));
+        Config = config ?? throw new ArgumentNullException(nameof(config));
         Languages = languages;
         _selectedLanguage = languages.Count > 0 ? languages[0] : "en";
         _applyLanguage = applyLanguage;
-    }
+        _catalogPath = catalogPath;
+        _saveCatalog = saveCatalog;
+        _catalog = TsaCatalogStore.LoadOrCreate(catalogPath);
+        Tsas = new ObservableCollection<TsaProvider>(_catalog.Providers);
+        _selectedTsa = _catalog.SelectedProvider;
+        LoadEditor(_selectedTsa);
+        ApplyConfigTsa();
 
-    private readonly Action<string> _applyLanguage;
+        AddTsaCommand = new RelayCommand(_ => AddTsa());
+        SaveTsaCommand = new RelayCommand(_ => SaveTsa());
+        RemoveTsaCommand = new RelayCommand(_ => RemoveTsa(), _ => SelectedTsa is not null);
+    }
 
     public UiStrings Strings { get; }
 
     public ToolConfig Config { get; }
 
     public IReadOnlyList<string> Languages { get; }
+
+    public TsaCatalog Catalog => _catalog;
+
+    public ObservableCollection<TsaProvider> Tsas { get; }
+
+    public RelayCommand AddTsaCommand { get; }
+
+    public RelayCommand SaveTsaCommand { get; }
+
+    public RelayCommand RemoveTsaCommand { get; }
 
     public string SelectedLanguage
     {
@@ -230,5 +265,125 @@ public sealed class ConfigViewModel : ViewModelBase
         }
     }
 
+    public TsaProvider? SelectedTsa
+    {
+        get => _selectedTsa;
+        set
+        {
+            if (!Set(ref _selectedTsa, value))
+                return;
+            if (value is not null)
+                _catalog.SelectedId = value.Id;
+            LoadEditor(value);
+            ApplyConfigTsa();
+            Persist();
+            RemoveTsaCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public string TsaName { get => _tsaName; set => Set(ref _tsaName, value); }
+    public string TsaUrl { get => _tsaUrl; set => Set(ref _tsaUrl, value); }
+    public string TsaDescription { get => _tsaDescription; set => Set(ref _tsaDescription, value); }
+    public bool TsaQualifiedClaim { get => _tsaQualifiedClaim; set => Set(ref _tsaQualifiedClaim, value); }
+    public string TsaStatusMessage { get => _tsaStatusMessage; private set => Set(ref _tsaStatusMessage, value); }
+
     internal void SyncLanguage(string language) => Set(ref _selectedLanguage, language);
+
+    private void LoadEditor(TsaProvider? provider)
+    {
+        TsaName = provider?.Name ?? string.Empty;
+        TsaUrl = provider?.Url ?? string.Empty;
+        TsaDescription = provider?.Description ?? string.Empty;
+        TsaQualifiedClaim = provider?.QualifiedClaim ?? false;
+    }
+
+    private void AddTsa()
+    {
+        try
+        {
+            var id = GenerateId(TsaName);
+            var provider = new TsaProvider(id, TsaName, TsaUrl, TsaDescription, TsaQualifiedClaim);
+            _catalog.Providers.Add(provider);
+            Tsas.Add(provider);
+            _catalog.SelectedId = provider.Id;
+            SelectedTsa = provider;
+            TsaStatusMessage = Strings.TsaStatus;
+        }
+        catch (Exception ex)
+        {
+            TsaStatusMessage = ex.Message;
+        }
+    }
+
+    private void SaveTsa()
+    {
+        try
+        {
+            if (SelectedTsa is null)
+            {
+                AddTsa();
+                return;
+            }
+
+            var provider = new TsaProvider(
+                SelectedTsa.Id,
+                TsaName,
+                TsaUrl,
+                TsaDescription,
+                TsaQualifiedClaim);
+            var catalogIndex = _catalog.Providers.FindIndex(p => string.Equals(p.Id, provider.Id, StringComparison.OrdinalIgnoreCase));
+            if (catalogIndex >= 0)
+                _catalog.Providers[catalogIndex] = provider;
+            var listIndex = Tsas.IndexOf(SelectedTsa);
+            if (listIndex >= 0)
+                Tsas[listIndex] = provider;
+            _selectedTsa = provider;
+            Raise(nameof(SelectedTsa));
+            _catalog.SelectedId = provider.Id;
+            ApplyConfigTsa();
+            Persist();
+            TsaStatusMessage = Strings.TsaStatus;
+        }
+        catch (Exception ex)
+        {
+            TsaStatusMessage = ex.Message;
+        }
+    }
+
+    private void RemoveTsa()
+    {
+        var provider = SelectedTsa;
+        if (provider is null)
+            return;
+        _catalog.Providers.Remove(provider);
+        Tsas.Remove(provider);
+        SelectedTsa = Tsas.FirstOrDefault();
+        TsaStatusMessage = Strings.TsaStatus;
+    }
+
+    private string GenerateId(string name)
+    {
+        var slug = new string((name ?? string.Empty)
+            .ToLowerInvariant()
+            .Select(c => char.IsLetterOrDigit(c) ? c : '-')
+            .ToArray())
+            .Trim('-');
+        if (string.IsNullOrWhiteSpace(slug))
+            slug = "tsa";
+        var id = slug;
+        var suffix = 2;
+        while (_catalog.Providers.Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)))
+            id = $"{slug}-{suffix++}";
+        return id;
+    }
+
+    private void ApplyConfigTsa() => Config.TsaUrl = _catalog.SelectedProvider?.Url;
+
+    private void Persist()
+    {
+        if (_saveCatalog is not null)
+            _saveCatalog(_catalog);
+        else
+            TsaCatalogStore.Save(_catalog, _catalogPath);
+    }
 }

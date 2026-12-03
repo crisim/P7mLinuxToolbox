@@ -36,4 +36,27 @@ public static class Strings
     public static string Cli_Error_MissingVisibleRect => Get(nameof(Cli_Error_MissingVisibleRect));
     public static string Cli_Error_UnknownCommand(string command) => Format(nameof(Cli_Error_UnknownCommand), command);
     public static string Cli_Error_MissingOption(string name) => Format(nameof(Cli_Error_MissingOption), name);
+    public static string Cli_Help_Tsa => Get(nameof(Cli_Help_Tsa));
+    public static string Cli_Help_TsaSign => Get(nameof(Cli_Help_TsaSign));
+    public static string Cli_Error_TsaRequired(string level) => Format(nameof(Cli_Error_TsaRequired), level);
+    public static string Cli_Error_InvalidLevel(string value) => Format(nameof(Cli_Error_InvalidLevel), value);
+    public static string Cli_Tsa_ListHeader => Get(nameof(Cli_Tsa_ListHeader));
+    public static string Cli_Tsa_Selected => Get(nameof(Cli_Tsa_Selected));
+    public static string Cli_Tsa_NotQualified => Get(nameof(Cli_Tsa_NotQualified));
+    public static string Gui_TsaLabel => Get(nameof(Gui_TsaLabel));
+    public static string Gui_TsaNone => Get(nameof(Gui_TsaNone));
+    public static string Gui_TsaAdd => Get(nameof(Gui_TsaAdd));
+    public static string Gui_TsaRemove => Get(nameof(Gui_TsaRemove));
+    public static string Gui_TsaSave => Get(nameof(Gui_TsaSave));
+    public static string Gui_TsaName => Get(nameof(Gui_TsaName));
+    public static string Gui_TsaUrl => Get(nameof(Gui_TsaUrl));
+    public static string Gui_TsaDescription => Get(nameof(Gui_TsaDescription));
+    public static string Gui_TsaWarning => Get(nameof(Gui_TsaWarning));
+    public static string Gui_TsaSelected => Get(nameof(Gui_TsaSelected));
+    public static string Gui_LevelLabel => Get(nameof(Gui_LevelLabel));
+    public static string Gui_SelectedTsaLabel => Get(nameof(Gui_SelectedTsaLabel));
+    public static string Gui_TsaProviders => Get(nameof(Gui_TsaProviders));
+    public static string Gui_TsaId => Get(nameof(Gui_TsaId));
+    public static string Gui_TsaQualifiedClaim => Get(nameof(Gui_TsaQualifiedClaim));
+    public static string Gui_TsaStatus => Get(nameof(Gui_TsaStatus));
 }

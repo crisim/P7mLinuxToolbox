@@ -73,7 +73,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 
 ## Phase 4 ? B-T / B-LT / B-LTA
 
-- [ ] **Task 14** — B-T/LT/LTA timestamps + user-configurable TSA catalog
+- [x] **Task 14** — B-T/LT/LTA timestamps + user-configurable TSA catalog
   - Acceptance: B-T/LT/LTA signatures validated; TSA catalog JSON under AppData/.config seeded with FreeTSA plus explicit non-qualified warning; CLI/GUI select a saved TSA; paid TSA auth deferred as separate plugin territory
   - Verify: offline default with `--filter "Category!=Token&Category!=Tsa"`; opt-in network test via `P7M_TSA_URL` + `Category=Tsa`
   - Files: Core TSA config/options, CLI `--tsa`, GUI Config page, localization, tests ? Timestamp and LTV (requires TSA URL)
