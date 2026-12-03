@@ -132,6 +132,26 @@ public sealed class PlacementRulesTests
     }
 
     [Fact]
+    public async Task Invisible_pades_sign_needs_confirmation_until_box_or_field()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = NewVm();
+
+        await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "doc.pdf");
+
+        Assert.True(vm.NeedsInvisibleSignatureConfirm);
+
+        vm.AddBox(10, 10, 100, 50);
+        Assert.False(vm.NeedsInvisibleSignatureConfirm);
+
+        vm.RemoveSelectedBox();
+        Assert.True(vm.NeedsInvisibleSignatureConfirm);
+
+        vm.SelectedFormat = DocumentFormat.Cades;
+        Assert.False(vm.NeedsInvisibleSignatureConfirm);
+    }
+
+    [Fact]
     public async Task Selecting_field_navigates_to_its_page()
     {
         using var _ = new UiCultureScope("en");

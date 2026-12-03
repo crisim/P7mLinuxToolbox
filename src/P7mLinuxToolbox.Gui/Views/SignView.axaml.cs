@@ -256,6 +256,53 @@ public partial class SignView : UserControl
             _vm.ImagePath = files[0].Path.LocalPath;
     }
 
+    /// <summary>OK/Cancel confirmation dialog. Returns true when the user confirms.</summary>
+    private async Task<bool> ShowConfirmDialogAsync(string title, string message)
+    {
+        if (_vm is null)
+            return false;
+        var top = TopLevel.GetTopLevel(this);
+        if (top is not Window owner)
+            return false;
+
+        var confirmed = false;
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 380,
+            Height = 180,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Spacing = 12,
+                Margin = new Thickness(16),
+                Children =
+                {
+                    new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                    new StackPanel
+                    {
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        Spacing = 8,
+                        Children =
+                        {
+                            new Button { Content = _vm.Strings.Ok, IsDefault = true },
+                            new Button { Content = _vm.Strings.Cancel, IsCancel = true }
+                        }
+                    }
+                }
+            }
+        };
+        foreach (var button in ((StackPanel)((StackPanel)dialog.Content!).Children[1]).Children.OfType<Button>())
+            button.Click += (_, _) =>
+            {
+                confirmed = button.IsDefault;
+                dialog.Close();
+            };
+
+        await dialog.ShowDialog(owner);
+        return confirmed;
+    }
+
     /// <summary>Handwriting prompt shown at sign time when the handwritten image source is selected.</summary>
     private async Task<byte[]?> ShowHandwritingDialogAsync()
     {
@@ -330,6 +377,12 @@ public partial class SignView : UserControl
         var top = TopLevel.GetTopLevel(this);
         if (top is null)
             return;
+        if (_vm.NeedsInvisibleSignatureConfirm &&
+            !await ShowConfirmDialogAsync(_vm.Strings.InvisibleSignTitle, _vm.Strings.InvisibleSignMessage))
+        {
+            _vm.SetStatus(_vm.Strings.SignCancelled);
+            return;
+        }
         var originalPath = _vm.InputPath;
         var suggested = _vm.SuggestOutputName(originalPath);
         var tmpPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "p7m-" + Guid.NewGuid().ToString("N") + "-" + suggested);

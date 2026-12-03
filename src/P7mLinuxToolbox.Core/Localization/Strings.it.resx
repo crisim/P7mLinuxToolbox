@@ -116,5 +116,7 @@
   <data name="Gui_FitPage" xml:space="preserve"><value>Adatta pagina</value></data>
   <data name="Gui_SignCancelled" xml:space="preserve"><value>Firma annullata.</value></data>
   <data name="Gui_ImageMissing" xml:space="preserve"><value>Seleziona prima un file immagine.</value></data>
+  <data name="Gui_InvisibleSignTitle" xml:space="preserve"><value>Firma senza firma visibile</value></data>
+  <data name="Gui_InvisibleSignMessage" xml:space="preserve"><value>Il modo consigliato per firmare è disegnare un riquadro sull'anteprima o selezionare un campo firma esistente. Continuare con una firma invisibile?</value></data>
   <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Report di verifica salvato in '{0}'.</value></data>
 </root>

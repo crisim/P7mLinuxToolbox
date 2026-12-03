@@ -926,6 +926,10 @@ public sealed class SignViewModel : ViewModelBase
             .ThenBy(n => byName.TryGetValue(n, out var l) ? l.X : double.MaxValue);
     }
 
+    /// <summary>True when signing would produce an invisible PAdES signature; the view asks for confirmation first.</summary>
+    public bool NeedsInvisibleSignatureConfirm =>
+        SelectedFormat == DocumentFormat.Pades && !HasBoxes && SelectedField is null;
+
     /// <summary>Navigates the preview to the selected field's page. Returns false when already there or unknown.</summary>
     public async Task<bool> GoToFieldPageAsync(CancellationToken cancellationToken = default)
     {
