@@ -572,13 +572,13 @@ public sealed class SignViewModel : ViewModelBase
     {
         try
         {
+            var content = await File.ReadAllBytesAsync(inputPath, cancellationToken);
+            var (certificate, signer, remote) = await LoadCredentialAsync(cancellationToken);
             if (!await EnsureHandwrittenImageAsync())
             {
                 StatusMessage = Strings.SignCancelled;
                 return false;
             }
-            var content = await File.ReadAllBytesAsync(inputPath, cancellationToken);
-            var (certificate, signer, remote) = await LoadCredentialAsync(cancellationToken);
             string achievedLevel;
 
             switch (SelectedFormat)

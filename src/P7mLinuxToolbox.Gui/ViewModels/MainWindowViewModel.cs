@@ -109,6 +109,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         Strings.Refresh();
         ConfigView.SyncLanguage(language);
         Sign.RefreshLevels();
+        Sign.RefreshMethods();
+        Sign.RefreshImageSources();
         Raise(nameof(SelectedLanguage));
         Raise(nameof(StatusMessage));
     }
