@@ -6,7 +6,15 @@
 // The example below returns a copy of the host standard auth form
 // (see TemplateLoginView*.*.example) that you can restyle freely.
 // Core stays UI-framework free, so this file is commented out on purpose: to use it,
-// add an Avalonia reference in your plugin repository and wire the view below.
+// add an Avalonia reference IN YOUR PLUGIN REPOSITORY (never in the host) and wire
+// the view below:
+//
+//   <PackageReference Include="Avalonia" Version="12.0.4" />
+//
+// The version MUST match the host (currently Avalonia 12.0.4): a different version loads
+// a second copy of the Avalonia types and the host no longer recognizes your view as a
+// Control, so it is ignored. You do not need Avalonia.Desktop or a theme package — the
+// host provides the window and the Fluent theme; your Control inherits them.
 // See the host contracts: P7mLinuxToolbox.Core.Abstractions.ISignaturePluginViewProvider,
 // P7mLinuxToolbox.Core.Abstractions.IPluginAuthRequirements,
 // P7mLinuxToolbox.Core.Abstractions.IPluginOptionsSource.

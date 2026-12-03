@@ -35,8 +35,10 @@ and uncomment the `ProjectReference` fallback.
 5. Optional GUI: see `TemplatePluginViewProvider.cs.example` — implement
    `ISignaturePluginViewProvider` **on the plugin class** (a separate provider
    class is never discovered) and return your login/config `Control` from your
-   own repo (add the Avalonia reference there, never in the host). If that view
-   implements `IPluginOptionsSource`, its `GetOptions()` dictionary is passed
+   own repo. Add `<PackageReference Include="Avalonia" Version="12.0.4" />`
+   there (never in the host), matching the host version exactly, or the host
+   will not recognize your view as a `Control`. If that view implements
+   `IPluginOptionsSource`, its `GetOptions()` dictionary is passed
    to `ConnectAsync`.
 6. Ship the plugin DLL: the host loads `*.dll` from its `plugins/` folder via
    `PluginLoader.LoadFromDirectory` and calls `ConnectAsync`. CLI/GUI select it
