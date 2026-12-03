@@ -20,9 +20,12 @@ and uncomment the `ProjectReference` fallback.
 1. Copy `templates/plugin/` to your new repo, rename the project/classes/ids
    (e.g., `template-remote` → `aruba-sign`).
 2. Declare what the GUI should collect via `IPluginAuthRequirements`:
-   `UsernamePassword` or `UsernamePasswordOtp` shows the host standard control and
-   passes its values as the `username`, `password`, and `otp` options (same keys work
-   from CLI `--plugin-opt`). Use `Custom` only with your own view or no input.
+   the template uses `Custom` and ships its own login view (a copy of the host
+   standard form: `TemplateLoginView*.*.example` — rename to real files, restyle
+   freely). If you delete the custom view, declare `UsernamePassword` or
+   `UsernamePasswordOtp` instead and the host shows its own standard control.
+   Both paths pass `username`, `password`, and `otp` options (same keys work
+   from CLI `--plugin-opt`).
 3. Implement in `TemplateSignaturePlugin.ConnectAsync`:
    - your HTTPS login (`base-url`, `credential-id`, OAuth2 tokens),
    - the OTP step (collected `otp` option first, `prompt` callback fallback),

@@ -12,10 +12,11 @@ namespace P7mLinuxToolbox.Plugin.Template;
 
 /// <summary>Template plugin entry point. Discovered by <c>PluginLoader</c> via the parameterless constructor.</summary>
 /// <remarks>
-/// Declares <see cref="PluginAuthKind.UsernamePasswordOtp"/> so GUI hosts show the standard
-/// username/password/OTP control and pass its values as the "username", "password", and "otp"
-/// options below. Use <see cref="PluginAuthKind.Custom"/> instead only when the plugin brings
-/// its own view (see <c>TemplatePluginViewProvider.cs.example</c>) or needs no input at all.
+/// Declares <see cref="PluginAuthKind.Custom"/> and ships its own login view (see
+/// <c>TemplateLoginView*.*.example</c>, a copy of the host standard auth form you can
+/// restyle freely). If you delete the custom view, declare
+/// <see cref="PluginAuthKind.UsernamePasswordOtp"/> (or <see cref="PluginAuthKind.UsernamePassword"/>)
+/// instead and the host shows its own standard control.
 /// </remarks>
 public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequirements
 {
@@ -25,7 +26,7 @@ public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequi
 
     public string Description => "Template HTTPS remote signer (replace with your provider, e.g., ArubaSign).";
 
-    public PluginAuthKind AuthKind => PluginAuthKind.UsernamePasswordOtp;
+    public PluginAuthKind AuthKind => PluginAuthKind.Custom;
 
     public async ValueTask<IRemoteSigner> ConnectAsync(
         IReadOnlyDictionary<string, string?> options,

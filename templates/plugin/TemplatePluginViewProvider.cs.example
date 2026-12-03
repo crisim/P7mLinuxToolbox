@@ -3,10 +3,10 @@
 
 // Optional plugin-owned GUI. Implement the view-provider interface ON YOUR PLUGIN CLASS
 // (the host only instantiates ISignaturePlugin; a separate provider class is never discovered).
-// Your view wins over the host standard auth control when present. If the view implements
-// IPluginOptionsSource, the host reads the connection options from it at sign time.
+// The example below returns a copy of the host standard auth form
+// (see TemplateLoginView*.*.example) that you can restyle freely.
 // Core stays UI-framework free, so this file is commented out on purpose: to use it,
-// add an Avalonia reference in your plugin repository and return a real Control.
+// add an Avalonia reference in your plugin repository and wire the view below.
 // See the host contracts: P7mLinuxToolbox.Core.Abstractions.ISignaturePluginViewProvider,
 // P7mLinuxToolbox.Core.Abstractions.IPluginAuthRequirements,
 // P7mLinuxToolbox.Core.Abstractions.IPluginOptionsSource.
@@ -16,7 +16,7 @@ using P7mLinuxToolbox.Core.Abstractions;
 
 namespace P7mLinuxToolbox.Plugin.Template;
 
-public sealed class TemplateSignaturePluginWithView : ISignaturePlugin, ISignaturePluginViewProvider
+public sealed class TemplateSignaturePluginWithView : ISignaturePlugin, IPluginAuthRequirements, ISignaturePluginViewProvider
 {
     public string Id => "template-remote-custom-view";
 
@@ -24,16 +24,15 @@ public sealed class TemplateSignaturePluginWithView : ISignaturePlugin, ISignatu
 
     public string Description => "Template HTTPS remote signer with its own login view.";
 
+    // Custom view: the host embeds CreateConfigurationView() instead of its standard control.
+    public PluginAuthKind AuthKind => PluginAuthKind.Custom;
+
     public string PluginId => Id;
 
-    public object CreateConfigurationView()
+    public object CreateConfigurationView() => new TemplateLoginView
     {
-        // TODO: return your Avalonia Control, e.g. new TemplateLoginView().
-        // If that view implements IPluginOptionsSource, its GetOptions() dictionary
-        // is passed to ConnectAsync (use the same "username"/"password"/"otp" keys
-        // when they apply so CLI --plugin-opt stays compatible).
-        throw new NotImplementedException("Return your Avalonia login/configuration view here.");
-    }
+        DataContext = new TemplateLoginViewModel()
+    };
 
     public ValueTask<IRemoteSigner> ConnectAsync(
         IReadOnlyDictionary<string, string?> options,
