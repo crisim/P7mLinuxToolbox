@@ -113,4 +113,6 @@
   <data name="Gui_ImageNone" xml:space="preserve"><value>No image</value></data>
   <data name="Gui_ImageFromFile" xml:space="preserve"><value>Image from file</value></data>
   <data name="Gui_ImageHandwritten" xml:space="preserve"><value>Handwritten signature</value></data>
+  <data name="Gui_FitWidth" xml:space="preserve"><value>Fit width</value></data>
+  <data name="Gui_FitPage" xml:space="preserve"><value>Fit page</value></data>
 </root>

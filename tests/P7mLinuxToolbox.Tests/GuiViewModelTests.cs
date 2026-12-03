@@ -16,8 +16,9 @@ internal sealed class FakePreviewService : IPdfPreviewService
 
     public ValueTask<PdfBitmap> RenderPageAsync(byte[] pdfDocument, int pageIndex, double scaleFactor, CancellationToken cancellationToken = default)
     {
-        var width = 100;
-        var height = 140;
+        // Scale-aware like the real renderer: page points stay constant across zooms.
+        var width = Math.Max(1, (int)Math.Round(100 * scaleFactor));
+        var height = Math.Max(1, (int)Math.Round(140 * scaleFactor));
         var bytes = new byte[width * height * 4];
         for (var i = 0; i < bytes.Length; i += 4)
         {
@@ -166,11 +167,12 @@ public sealed class GuiViewModelTests
             SelectedFormat = DocumentFormat.Pades
         };
         await vm.LoadDocumentAsync(MakeMinimalPdf(), "doc.pdf");
+        await vm.SetZoomAsync(200, SignZoomMode.Manual);
 
-        // Canvas pixels -> PDF points (scale 2.0, height 140px).
+        // Canvas pixels -> PDF points (scale 2.0, height 280px).
         var (x, y) = vm.CanvasPixelsToPoints(20, 20);
         Assert.Equal(10, x);
-        Assert.Equal(60, y);
+        Assert.Equal(130, y);
 
         var box = vm.AddBox(10, 50, 30, 20);
         Assert.NotNull(box);
@@ -179,7 +181,7 @@ public sealed class GuiViewModelTests
         // Points -> canvas pixels (Y flipped back).
         var (left, top, width, height) = vm.PointsToCanvasPixels(box);
         Assert.Equal(20, left);
-        Assert.Equal(0, top);
+        Assert.Equal(140, top);
         Assert.Equal(60, width);
         Assert.Equal(40, height);
 

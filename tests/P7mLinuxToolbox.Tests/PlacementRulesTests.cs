@@ -84,6 +84,52 @@ public sealed class PlacementRulesTests
         Assert.Equal("SignHere", vm.SelectedField);
     }
 
+    [Fact]
+    public async Task Loading_fits_width_and_resize_refits()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = NewVm();
+
+        await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "doc.pdf");
+
+        Assert.Equal(100, vm.ZoomPercent);
+        Assert.True(vm.IsFitWidthMode);
+
+        await vm.OnViewportChangedAsync(200, 500);
+
+        Assert.Equal(200, vm.ZoomPercent);
+        Assert.Equal("200%", vm.ZoomLabel);
+
+        await vm.OnViewportChangedAsync(300, 500);
+
+        Assert.Equal(300, vm.ZoomPercent);
+    }
+
+    [Fact]
+    public async Task Manual_zoom_ignores_resize_and_fit_page_uses_min_ratio()
+    {
+        using var _ = new UiCultureScope("en");
+        var vm = NewVm();
+
+        await vm.LoadDocumentAutoAsync(MakeMinimalPdf(), "doc.pdf");
+        await vm.OnViewportChangedAsync(200, 500);
+        Assert.Equal(200, vm.ZoomPercent);
+
+        await vm.SetZoomAsync(150, SignZoomMode.Manual);
+
+        Assert.Equal(150, vm.ZoomPercent);
+        Assert.False(vm.IsFitWidthMode);
+        Assert.False(vm.IsFitPageMode);
+
+        await vm.OnViewportChangedAsync(400, 900);
+        Assert.Equal(150, vm.ZoomPercent);
+
+        await vm.SetZoomAsync(150, SignZoomMode.FitPage);
+
+        Assert.True(vm.IsFitPageMode);
+        Assert.Equal(400, vm.ZoomPercent);
+    }
+
     private static SignViewModel NewVm() => new(new UiStrings(), new ToolConfig(), new FakePreviewService());
 
     private static byte[] MakeMinimalPdf()

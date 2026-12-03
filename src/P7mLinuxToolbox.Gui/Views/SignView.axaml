@@ -88,6 +88,11 @@
           </TextBlock.Text>
         </TextBlock>
         <Button Content="›" Command="{Binding GoNextPageCommand}" />
+        <Button Content="−" Command="{Binding ZoomOutCommand}" />
+        <TextBlock Text="{Binding ZoomLabel}" VerticalAlignment="Center" MinWidth="48" TextAlignment="Center" />
+        <Button Content="+" Command="{Binding ZoomInCommand}" />
+        <ToggleButton Content="{Binding Strings.FitWidth}" IsChecked="{Binding IsFitWidthMode, Mode=OneWay}" Command="{Binding FitWidthCommand}" />
+        <ToggleButton Content="{Binding Strings.FitPage}" IsChecked="{Binding IsFitPageMode, Mode=OneWay}" Command="{Binding FitPageCommand}" />
       </StackPanel>
       <ScrollViewer x:Name="PreviewScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <Grid x:Name="PreviewGrid">

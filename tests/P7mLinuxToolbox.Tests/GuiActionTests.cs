@@ -262,7 +262,10 @@ public sealed class GuiActionTests
         public int GetPageCount(byte[] pdfDocument) => 1;
 
         public ValueTask<PdfBitmap> RenderPageAsync(byte[] pdfDocument, int pageIndex, double scaleFactor, CancellationToken cancellationToken = default)
-            => ValueTask.FromResult(new PdfBitmap(100, 100, new byte[40000], scaleFactor));
+        {
+            var size = Math.Max(1, (int)Math.Round(100 * scaleFactor));
+            return ValueTask.FromResult(new PdfBitmap(size, size, new byte[size * size * 4], scaleFactor));
+        }
     }
 
     [Fact]

@@ -24,11 +24,24 @@ public enum SignDocumentKind
     Other
 }
 
+/// <summary>How the preview zoom follows the viewport.</summary>
+public enum SignZoomMode
+{
+    /// <summary>Fixed zoom set with the zoom controls.</summary>
+    Manual,
+    /// <summary>Page width always fills the viewport; updated on resize.</summary>
+    FitWidth,
+    /// <summary>Whole page always fits the viewport; updated on resize.</summary>
+    FitPage
+}
+
 /// <summary>Sign view state: file/format/token selection, PDF preview, and signature placement.</summary>
 /// <remarks>Signing actions arrive in Task 12; this ViewModel gathers validated inputs.</remarks>
 public sealed class SignViewModel : ViewModelBase
 {
-    public const double DefaultPreviewScale = 2.0;
+    public const double DefaultZoomPercent = 100.0;
+    public const double MinZoomPercent = 10.0;
+    public const double MaxZoomPercent = 800.0;
 
     private readonly IPdfPreviewService _preview;
     private readonly IPdfFieldLayoutService _fieldLayouts;
@@ -53,6 +66,10 @@ public sealed class SignViewModel : ViewModelBase
     private string _statusMessage = string.Empty;
     private bool _isPlacingBox;
     private string? _selectedField;
+    private double _zoomPercent = DefaultZoomPercent;
+    private SignZoomMode _zoomMode = SignZoomMode.FitWidth;
+    private double _viewportWidth;
+    private double _viewportHeight;
     private double _manualX = 40;
     private double _manualY = 40;
     private double _manualWidth = 180;
@@ -95,6 +112,10 @@ public sealed class SignViewModel : ViewModelBase
 
         GoPreviousPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage - 1, ct));
         GoNextPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage + 1, ct));
+        ZoomInCommand = new AsyncRelayCommand(async (_, ct) => await SetZoomAsync(ZoomPercent * 1.25, SignZoomMode.Manual, ct));
+        ZoomOutCommand = new AsyncRelayCommand(async (_, ct) => await SetZoomAsync(ZoomPercent / 1.25, SignZoomMode.Manual, ct));
+        FitWidthCommand = new AsyncRelayCommand(async (_, ct) => await SetZoomAsync(ZoomPercent, SignZoomMode.FitWidth, ct));
+        FitPageCommand = new AsyncRelayCommand(async (_, ct) => await SetZoomAsync(ZoomPercent, SignZoomMode.FitPage, ct));
         AddManualBoxCommand = new RelayCommand(_ => AddManualBox());
         RemoveSelectedBoxCommand = new RelayCommand(_ => RemoveSelectedBox(), _ => HasBoxes);
         Boxes.CollectionChanged += (_, _) =>
@@ -307,6 +328,57 @@ public sealed class SignViewModel : ViewModelBase
     public AsyncRelayCommand GoPreviousPageCommand { get; }
 
     public AsyncRelayCommand GoNextPageCommand { get; }
+
+    public AsyncRelayCommand ZoomInCommand { get; }
+
+    public AsyncRelayCommand ZoomOutCommand { get; }
+
+    public AsyncRelayCommand FitWidthCommand { get; }
+
+    public AsyncRelayCommand FitPageCommand { get; }
+
+    public double ZoomPercent
+    {
+        get => _zoomPercent;
+        private set
+        {
+            if (Set(ref _zoomPercent, value))
+                Raise(nameof(ZoomLabel));
+        }
+    }
+
+    public string ZoomLabel => $"{ZoomPercent:0}%";
+
+    public SignZoomMode ZoomMode
+    {
+        get => _zoomMode;
+        private set
+        {
+            if (Set(ref _zoomMode, value))
+            {
+                Raise(nameof(IsFitWidthMode));
+                Raise(nameof(IsFitPageMode));
+            }
+        }
+    }
+
+    public bool IsFitWidthMode => ZoomMode == SignZoomMode.FitWidth;
+
+    public bool IsFitPageMode => ZoomMode == SignZoomMode.FitPage;
+
+    /// <summary>Applies a zoom, optionally switching the fit mode, and re-renders the current page.</summary>
+    public async Task SetZoomAsync(double zoomPercent, SignZoomMode mode, CancellationToken cancellationToken = default)
+    {
+        ZoomMode = mode;
+        var clamped = Math.Clamp(zoomPercent, MinZoomPercent, MaxZoomPercent);
+        var changed = Math.Abs(clamped - ZoomPercent) >= 0.5;
+        if (mode != SignZoomMode.Manual)
+            changed = ApplyFitFromImage() || changed;
+        else if (changed)
+            ZoomPercent = clamped;
+        if (changed)
+            await RenderCurrentPageAsync(cancellationToken);
+    }
 
     public RelayCommand AddManualBoxCommand { get; }
 
@@ -665,6 +737,7 @@ public sealed class SignViewModel : ViewModelBase
         InputPath = displayPath;
         Boxes.Clear();
         SelectedField = null;
+        ZoomMode = SignZoomMode.FitWidth;
 
         if (IsP7mEnvelope(displayPath))
         {
@@ -728,9 +801,60 @@ public sealed class SignViewModel : ViewModelBase
         if (PageCount == 0 || _loadedPdf is null)
             return;
         var target = Math.Clamp(page, 1, PageCount);
-        PageImage = await _preview.RenderPageAsync(_loadedPdf, target - 1, DefaultPreviewScale, cancellationToken);
         CurrentPage = target;
+        await RenderCurrentPageAsync(cancellationToken);
+        if (ZoomMode != SignZoomMode.Manual && ApplyFitFromImage())
+            await RenderCurrentPageAsync(cancellationToken);
         StatusMessage = $"p{CurrentPage}/{PageCount}";
+    }
+
+    /// <summary>Current render scale: 100% means one PDF point per pixel.</summary>
+    public double CurrentScale => ZoomPercent / 100.0;
+
+    public async Task OnViewportChangedAsync(double width, double height, CancellationToken cancellationToken = default)
+    {
+        if (width <= 0 || height <= 0)
+            return;
+        if (Math.Abs(width - _viewportWidth) < 0.5 && Math.Abs(height - _viewportHeight) < 0.5)
+            return;
+        _viewportWidth = width;
+        _viewportHeight = height;
+        if (ZoomMode != SignZoomMode.Manual && PageCount > 0 && _loadedPdf is not null)
+        {
+            if (ApplyFitFromImage())
+                await RenderCurrentPageAsync(cancellationToken);
+        }
+    }
+
+    private async Task RenderCurrentPageAsync(CancellationToken cancellationToken)
+    {
+        if (PageCount == 0 || _loadedPdf is null)
+            return;
+        PageImage = await _preview.RenderPageAsync(_loadedPdf, CurrentPage - 1, CurrentScale, cancellationToken);
+    }
+
+    /// <summary>Recomputes the zoom from the active fit mode and the rendered page size. Returns true when it changed.</summary>
+    private bool ApplyFitFromImage()
+    {
+        if (PageImage is null || _viewportWidth <= 0 || _viewportHeight <= 0)
+            return false;
+        var pageWidth = PageImage.WidthPixels / PageImage.ScaleFactor;
+        var pageHeight = PageImage.HeightPixels / PageImage.ScaleFactor;
+        if (pageWidth <= 0 || pageHeight <= 0)
+            return false;
+        var fitted = ZoomMode switch
+        {
+            SignZoomMode.FitWidth => _viewportWidth / pageWidth * 100.0,
+            SignZoomMode.FitPage => Math.Min(_viewportWidth / pageWidth, _viewportHeight / pageHeight) * 100.0,
+            _ => ZoomPercent
+        };
+        fitted = Math.Clamp(fitted, MinZoomPercent, MaxZoomPercent);
+        if (Math.Abs(fitted - ZoomPercent) < 0.5)
+            return false;
+        ZoomPercent = fitted;
+        Raise(nameof(ZoomPercent));
+        Raise(nameof(ZoomLabel));
+        return true;
     }
 
     /// <summary>Adds a signature box in PDF points; returns null when disallowed or the rectangle is invalid.</summary>
@@ -820,7 +944,7 @@ public sealed class SignViewModel : ViewModelBase
     {
         var img = PageImage;
         if (img is null)
-            return (pixelX / DefaultPreviewScale, pixelY / DefaultPreviewScale);
+            return (pixelX / CurrentScale, pixelY / CurrentScale);
         return (pixelX / img.ScaleFactor, (img.HeightPixels - pixelY) / img.ScaleFactor);
     }
 
@@ -835,7 +959,7 @@ public sealed class SignViewModel : ViewModelBase
     public (double Left, double Top, double Width, double Height) PointsToCanvasPixels(double x, double y, double width, double height)
     {
         var img = PageImage;
-        var scale = img?.ScaleFactor ?? DefaultPreviewScale;
+        var scale = img?.ScaleFactor ?? CurrentScale;
         var heightPixels = img?.HeightPixels ?? 0;
         return (x * scale, heightPixels - ((y + height) * scale), width * scale, height * scale);
     }

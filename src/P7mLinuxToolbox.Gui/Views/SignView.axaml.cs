@@ -110,6 +110,14 @@ public partial class SignView : UserControl
         if (openInner is not null)
             openInner.Click += async (_, _) => await OpenInnerFileAsync();
 
+        var scroller = this.FindControl<ScrollViewer>("PreviewScroll");
+        if (scroller is not null)
+            scroller.SizeChanged += async (_, e) =>
+            {
+                if (_vm is not null)
+                    await _vm.OnViewportChangedAsync(e.NewSize.Width, e.NewSize.Height);
+            };
+
         var canvas = this.FindControl<Canvas>("BoxCanvas");
         if (canvas is not null)
         {

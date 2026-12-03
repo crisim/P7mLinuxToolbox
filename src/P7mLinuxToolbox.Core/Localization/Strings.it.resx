@@ -112,5 +112,7 @@
   <data name="Gui_ImageNone" xml:space="preserve"><value>Nessuna immagine</value></data>
   <data name="Gui_ImageFromFile" xml:space="preserve"><value>Immagine da file</value></data>
   <data name="Gui_ImageHandwritten" xml:space="preserve"><value>Firma a mano</value></data>
+  <data name="Gui_FitWidth" xml:space="preserve"><value>Adatta larghezza</value></data>
+  <data name="Gui_FitPage" xml:space="preserve"><value>Adatta pagina</value></data>
   <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Report di verifica salvato in '{0}'.</value></data>
 </root>
