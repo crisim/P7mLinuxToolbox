@@ -52,6 +52,16 @@ public partial class SignView : UserControl
     private void Attach(SignViewModel? vm)
     {
         Dbg($"Attach vm={(vm is null ? "null" : "ok")}");
+        // TEMP-DIAG-LANG (remove after diagnosis): proves when each Sign view instance is born.
+        try
+        {
+            System.IO.File.AppendAllText(
+                System.IO.Path.Combine(System.IO.Path.GetTempPath(), "P7mLinuxToolbox-lang.log"),
+                $"{DateTime.Now:HH:mm:ss.fff} SignView.Attach view={GetHashCode()} vm={(vm is null ? "null" : vm.GetHashCode().ToString())} culture={System.Globalization.CultureInfo.CurrentUICulture.Name}\n");
+        }
+        catch
+        {
+        }
         if (_vm is not null)
         {
             _vm.PropertyChanged -= OnVmChanged;
