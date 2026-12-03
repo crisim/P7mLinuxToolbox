@@ -95,6 +95,7 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string ImageHandwritten => Strings.Get("Gui_ImageHandwritten");
     public string FitWidth => Strings.Get("Gui_FitWidth");
     public string FitPage => Strings.Get("Gui_FitPage");
+    public string SignCancelled => Strings.Get("Gui_SignCancelled");
 
     public void Refresh()
     {
@@ -114,7 +115,7 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp), nameof(RemoveBox),
             nameof(ShowManualBoxControls), nameof(InvalidRectangle), nameof(ImageLabel),
             nameof(ImageNone), nameof(ImageFromFile), nameof(ImageHandwritten),
-            nameof(FitWidth), nameof(FitPage)
+            nameof(FitWidth), nameof(FitPage), nameof(SignCancelled)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }

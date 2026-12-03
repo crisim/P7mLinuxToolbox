@@ -197,6 +197,9 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Host dialog for plugin login/OTP prompts. Set by the view; null skips interactive prompts.</summary>
     public PluginPromptHandler? PluginPrompt { get; set; }
 
+    /// <summary>Handwriting dialog shown at sign time when the handwritten image source is selected. Set by the view.</summary>
+    public Func<Task<byte[]?>>? HandwritingPrompt { get; set; }
+
     /// <summary>Discovers signature plugins and rebuilds the method selector, preserving the selection.</summary>
     public void RefreshMethods()
     {
@@ -554,6 +557,11 @@ public sealed class SignViewModel : ViewModelBase
     {
         try
         {
+            if (!await EnsureHandwrittenImageAsync())
+            {
+                StatusMessage = Strings.SignCancelled;
+                return false;
+            }
             var content = await File.ReadAllBytesAsync(inputPath, cancellationToken);
             var (certificate, signer, remote) = await LoadCredentialAsync(cancellationToken);
             string achievedLevel;
@@ -674,6 +682,21 @@ public sealed class SignViewModel : ViewModelBase
             ImagePng: png,
             ImageJpeg: jpeg,
             ShowDate: true);
+    }
+
+    /// <summary>Collects the handwritten image at sign time; false when the dialog is cancelled or unavailable.</summary>
+    private async Task<bool> EnsureHandwrittenImageAsync()
+    {
+        if (_selectedImageSource?.Id != ImageSourceHandwrittenId)
+            return true;
+        // The image is only embedded in visible PAdES signatures; otherwise there is nothing to draw.
+        if (SelectedFormat != DocumentFormat.Pades || (!HasBoxes && SelectedField is null))
+            return true;
+        if (HandwritingPrompt is null)
+            return false;
+        var png = await HandwritingPrompt();
+        FreehandPng = png is { Length: > 0 } ? png : null;
+        return FreehandPng is not null;
     }
 
     /// <summary>Loads the selected signature image (file or handwritten dialog result).</summary>

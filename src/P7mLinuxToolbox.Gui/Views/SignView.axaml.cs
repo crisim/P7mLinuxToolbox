@@ -22,7 +22,6 @@ public partial class SignView : UserControl
     private Border? _boxPreview;
     private Avalonia.Point? _panPointerStart;
     private Vector _panScrollStart;
-    private bool _suppressImageSourceEvent;
 
     public SignView()
     {
@@ -106,9 +105,7 @@ public partial class SignView : UserControl
         if (browseImage is not null)
             browseImage.Click += async (_, _) => await BrowseImageAsync();
 
-        var imageSource = this.FindControl<ComboBox>("ImageSourceBox");
-        if (imageSource is not null)
-            imageSource.SelectionChanged += async (_, _) => await OnImageSourceChangedAsync();
+        _vm.HandwritingPrompt = ShowHandwritingDialogAsync;
 
         var openInner = this.FindControl<Button>("OpenInnerButton");
         if (openInner is not null)
@@ -259,32 +256,15 @@ public partial class SignView : UserControl
             _vm.ImagePath = files[0].Path.LocalPath;
     }
 
-    private async Task OnImageSourceChangedAsync()
+    /// <summary>Handwriting prompt shown at sign time when the handwritten image source is selected.</summary>
+    private async Task<byte[]?> ShowHandwritingDialogAsync()
     {
-        if (_suppressImageSourceEvent || _vm is null)
-            return;
-        if (_vm.SelectedImageSource?.Id != SignViewModel.ImageSourceHandwrittenId)
-            return;
+        if (_vm is null)
+            return null;
         var top = TopLevel.GetTopLevel(this);
-        byte[]? result = null;
-        if (top is Window owner)
-            result = await new HandwritingDialog(_vm.Strings).ShowDialog<byte[]?>(owner);
-        if (result is { Length: > 0 })
-        {
-            _vm.FreehandPng = result;
-            return;
-        }
-        // Cancelled or empty: fall back to no image.
-        _vm.FreehandPng = null;
-        _suppressImageSourceEvent = true;
-        try
-        {
-            _vm.SelectedImageSource = _vm.AvailableImageSources[0];
-        }
-        finally
-        {
-            _suppressImageSourceEvent = false;
-        }
+        if (top is not Window owner)
+            return null;
+        return await new HandwritingDialog(_vm.Strings).ShowDialog<byte[]?>(owner);
     }
 
     /// <summary>Host dialog for plugin login/OTP prompts (Aruba-style step-up authentication).</summary>

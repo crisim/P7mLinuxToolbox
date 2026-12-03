@@ -93,6 +93,84 @@ public sealed class GuiActionTests
     }
 
     [Fact]
+    public async Task Sign_pades_handwritten_prompts_at_sign_time()
+    {
+        using var _ = new UiCultureScope("en");
+        var dir = NewTempDir();
+        try
+        {
+            var pfx = Path.Combine(dir, "signer.pfx");
+            WritePfx(pfx, "CN=GUI Hand", "test");
+
+            var input = Path.Combine(dir, "doc.pdf");
+            var output = Path.Combine(dir, "doc.signed.pdf");
+            await File.WriteAllBytesAsync(input, MakeMinimalPdf());
+
+            var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreview())
+            {
+                SelectedFormat = DocumentFormat.Pades
+            };
+            vm.SelectedMethod = vm.AvailableMethods.First(m => m.Id == CredentialMethodOption.CertificateFileId);
+            vm.PfxPath = pfx;
+            vm.PfxPassword = "test";
+            await vm.LoadDocumentAsync(await File.ReadAllBytesAsync(input), input);
+            vm.AddBox(40, 40, 180, 60);
+            vm.SelectedImageSource = vm.AvailableImageSources.First(m => m.Id == SignViewModel.ImageSourceHandwrittenId);
+
+            var prompted = false;
+            vm.HandwritingPrompt = () =>
+            {
+                prompted = true;
+                return Task.FromResult<byte[]?>(Convert.FromBase64String(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
+            };
+            Assert.True(await vm.SignAsync(input, output));
+            Assert.True(prompted);
+            Assert.True(File.Exists(output));
+        }
+        finally
+        {
+            DeleteDir(dir);
+        }
+    }
+
+    [Fact]
+    public async Task Sign_pades_handwritten_cancelled_aborts_sign()
+    {
+        using var _ = new UiCultureScope("en");
+        var dir = NewTempDir();
+        try
+        {
+            var pfx = Path.Combine(dir, "signer.pfx");
+            WritePfx(pfx, "CN=GUI Hand Cancel", "test");
+
+            var input = Path.Combine(dir, "doc.pdf");
+            var output = Path.Combine(dir, "doc.signed.pdf");
+            await File.WriteAllBytesAsync(input, MakeMinimalPdf());
+
+            var vm = new SignViewModel(new UiStrings(), new ToolConfig(), new FakePreview())
+            {
+                SelectedFormat = DocumentFormat.Pades
+            };
+            vm.SelectedMethod = vm.AvailableMethods.First(m => m.Id == CredentialMethodOption.CertificateFileId);
+            vm.PfxPath = pfx;
+            vm.PfxPassword = "test";
+            await vm.LoadDocumentAsync(await File.ReadAllBytesAsync(input), input);
+            vm.AddBox(40, 40, 180, 60);
+            vm.SelectedImageSource = vm.AvailableImageSources.First(m => m.Id == SignViewModel.ImageSourceHandwrittenId);
+            vm.HandwritingPrompt = () => Task.FromResult<byte[]?>(null);
+
+            Assert.False(await vm.SignAsync(input, output));
+            Assert.Contains("cancelled", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(output));
+        }
+        finally
+        {
+            DeleteDir(dir);
+        }
+    }
+
+    [Fact]
     public async Task Sign_xades_enveloped_and_verify_passes()
     {
         using var _ = new UiCultureScope("en");
