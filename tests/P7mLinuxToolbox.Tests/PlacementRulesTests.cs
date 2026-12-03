@@ -19,6 +19,7 @@ public sealed class PlacementRulesTests
 
         Assert.False(vm.HasFields);
         Assert.Empty(vm.AvailableFields);
+        Assert.Empty(vm.FieldLayouts);
         Assert.True(vm.CanDrawBox);
         Assert.True(vm.CanSelectField);
         Assert.False(vm.HasBoxes);
@@ -34,6 +35,13 @@ public sealed class PlacementRulesTests
 
         Assert.True(vm.HasFields);
         Assert.Equal(["SignHere"], vm.AvailableFields);
+        var layout = Assert.Single(vm.FieldLayouts);
+        Assert.Equal("SignHere", layout.Name);
+        Assert.Equal(1, layout.Page);
+        Assert.Equal(50, layout.X);
+        Assert.Equal(50, layout.Y);
+        Assert.Equal(200, layout.Width);
+        Assert.Equal(70, layout.Height);
         Assert.True(vm.CanDrawBox);
 
         vm.SelectedField = "SignHere";

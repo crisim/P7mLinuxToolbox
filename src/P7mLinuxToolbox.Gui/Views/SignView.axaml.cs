@@ -91,6 +91,14 @@ public partial class SignView : UserControl
 
         _vm.PluginPrompt = ShowPromptDialogAsync;
 
+        var clearField = this.FindControl<Button>("ClearFieldButton");
+        if (clearField is not null)
+            clearField.Click += (_, _) =>
+            {
+                if (_vm is not null)
+                    _vm.SelectedField = null;
+            };
+
         var boxes = this.FindControl<ListBox>("BoxesList");
         if (boxes is not null)
             boxes.SelectionChanged += (_, _) => _vm.SelectBox(boxes.SelectedItem as SignatureBox);
@@ -125,7 +133,9 @@ public partial class SignView : UserControl
             RenderPageImage();
         if (e.PropertyName is nameof(SignViewModel.Boxes)
             or nameof(SignViewModel.CurrentPage)
-            or nameof(SignViewModel.PageImage))
+            or nameof(SignViewModel.PageImage)
+            or nameof(SignViewModel.SelectedField)
+            or nameof(SignViewModel.FieldLayouts))
             RedrawBoxes();
     }
 
@@ -324,6 +334,22 @@ public partial class SignView : UserControl
                 Width = width,
                 Height = height,
                 BorderBrush = box.IsSelected ? Brushes.Red : Brushes.DodgerBlue,
+                BorderThickness = new Thickness(2),
+                [Canvas.LeftProperty] = left,
+                [Canvas.TopProperty] = top
+            });
+        }
+        foreach (var field in _vm.FieldLayouts)
+        {
+            if (field.Page != _vm.CurrentPage)
+                continue;
+            var (left, top, width, height) = _vm.PointsToCanvasPixels(field.X, field.Y, field.Width, field.Height);
+            var selected = string.Equals(field.Name, _vm.SelectedField, StringComparison.Ordinal);
+            canvas.Children.Add(new Border
+            {
+                Width = width,
+                Height = height,
+                BorderBrush = selected ? Brushes.Red : Brushes.LimeGreen,
                 BorderThickness = new Thickness(2),
                 [Canvas.LeftProperty] = left,
                 [Canvas.TopProperty] = top

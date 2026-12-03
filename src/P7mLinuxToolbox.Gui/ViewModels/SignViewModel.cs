@@ -31,6 +31,7 @@ public sealed class SignViewModel : ViewModelBase
     public const double DefaultPreviewScale = 2.0;
 
     private readonly IPdfPreviewService _preview;
+    private readonly IPdfFieldLayoutService _fieldLayouts;
     private readonly PadesOperations _pades = new();
     private readonly CadesOperations _cades = new();
     private readonly ToolConfig _config;
@@ -70,7 +71,8 @@ public sealed class SignViewModel : ViewModelBase
         IPdfPreviewService? preview = null,
         string? catalogPath = null,
         Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null,
-        string? pluginsDir = null)
+        string? pluginsDir = null,
+        IPdfFieldLayoutService? fieldLayouts = null)
     {
         Strings = strings;
         _config = config;
@@ -78,6 +80,7 @@ public sealed class SignViewModel : ViewModelBase
         _pluginSource = pluginSource;
         _pluginsDir = pluginsDir;
         _preview = preview ?? new DocnetPdfPreviewService();
+        _fieldLayouts = fieldLayouts ?? new PdfPigFieldLayoutService();
         AvailableFormats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
         Boxes = [];
         AvailableFields = [];
@@ -119,6 +122,8 @@ public sealed class SignViewModel : ViewModelBase
     }
 
     public UiStrings Strings { get; }
+
+    public ToolConfig Config => _config;
 
     public IReadOnlyList<DocumentFormat> AvailableFormats { get; private set; }
 
@@ -296,6 +301,9 @@ public sealed class SignViewModel : ViewModelBase
 
     public ObservableCollection<string> AvailableFields { get; }
 
+    /// <summary>Preview rectangles for the empty fields, in PDF points. Empty when positions are unknown.</summary>
+    public IReadOnlyList<SignatureFieldLayout> FieldLayouts { get; private set; } = [];
+
     public ObservableCollection<PadStroke> PadStrokes { get; }
 
     public AsyncRelayCommand GoPreviousPageCommand { get; }
@@ -364,12 +372,15 @@ public sealed class SignViewModel : ViewModelBase
                     IsPlacingBox = false;
                 Raise(nameof(IsPanning));
                 Raise(nameof(CanDrawBox));
+                Raise(nameof(HasSelectedField));
             }
         }
     }
 
     /// <summary>Whether the document exposes empty signature fields to sign into.</summary>
     public bool HasFields => AvailableFields.Count > 0;
+
+    public bool HasSelectedField => SelectedField is not null;
 
     /// <summary>Whether any signature box is drawn. Only deletion is allowed in that state.</summary>
     public bool HasBoxes => Boxes.Count > 0;
@@ -623,9 +634,12 @@ public sealed class SignViewModel : ViewModelBase
         if (_loadedPdf is not null)
         {
             PageCount = _preview.GetPageCount(content);
+            var emptyFields = await _pades.ListEmptySignatureFieldsAsync(content, cancellationToken);
             AvailableFields.Clear();
-            foreach (var field in await _pades.ListEmptySignatureFieldsAsync(content, cancellationToken))
+            foreach (var field in emptyFields)
                 AvailableFields.Add(field);
+            FieldLayouts = _fieldLayouts.GetLayouts(content, emptyFields);
+            Raise(nameof(FieldLayouts));
             Raise(nameof(HasFields));
             await GoToPageAsync(1, cancellationToken);
             StatusMessage = $"p{CurrentPage}/{PageCount}";
@@ -635,6 +649,8 @@ public sealed class SignViewModel : ViewModelBase
             PageCount = 0;
             PageImage = null;
             AvailableFields.Clear();
+            FieldLayouts = [];
+            Raise(nameof(FieldLayouts));
             Raise(nameof(HasFields));
             Raise(nameof(HasDocument));
             StatusMessage = displayPath;
@@ -668,7 +684,7 @@ public sealed class SignViewModel : ViewModelBase
     public void AddManualBox()
     {
         var box = AddBox(ManualX, ManualY, ManualWidth, ManualHeight);
-        StatusMessage = box is null ? "Invalid rectangle" : box.ToString();
+        StatusMessage = box is null ? Strings.InvalidRectangle : box.ToString();
     }
 
     /// <summary>Deletes the selected box (or the last one); the only edit allowed while a box exists.</summary>
@@ -715,6 +731,8 @@ public sealed class SignViewModel : ViewModelBase
         PageImage = null;
         Boxes.Clear();
         AvailableFields.Clear();
+        FieldLayouts = [];
+        Raise(nameof(FieldLayouts));
         Raise(nameof(HasFields));
         SelectedField = null;
         IsPlacingBox = false;
@@ -744,12 +762,16 @@ public sealed class SignViewModel : ViewModelBase
     public (double Left, double Top, double Width, double Height) PointsToCanvasPixels(SignatureBox box)
     {
         ArgumentNullException.ThrowIfNull(box);
+        return PointsToCanvasPixels(box.X, box.Y, box.Width, box.Height);
+    }
+
+    /// <summary>Converts a PDF-points rectangle to overlay canvas pixels (left, top, width, height).</summary>
+    public (double Left, double Top, double Width, double Height) PointsToCanvasPixels(double x, double y, double width, double height)
+    {
         var img = PageImage;
         var scale = img?.ScaleFactor ?? DefaultPreviewScale;
         var heightPixels = img?.HeightPixels ?? 0;
-        var width = box.Width * scale;
-        var height = box.Height * scale;
-        return (box.X * scale, heightPixels - ((box.Y + box.Height) * scale), width, height);
+        return (x * scale, heightPixels - ((y + height) * scale), width * scale, height * scale);
     }
 
     /// <summary>Auto-detects the signature format: PDF to PAdES, XML to XAdES, anything else to CAdES.</summary>
@@ -786,6 +808,8 @@ public sealed class SignViewModel : ViewModelBase
         Raise(nameof(AvailableFormats));
         SelectedFormat = DocumentFormat.Cades;
         AvailableFields.Clear();
+        FieldLayouts = [];
+        Raise(nameof(FieldLayouts));
         Raise(nameof(HasFields));
         Raise(nameof(CanPlaceVisibleSignature));
 

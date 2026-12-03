@@ -106,5 +106,7 @@
   <data name="Gui_PluginPassword" xml:space="preserve"><value>Password</value></data>
   <data name="Gui_PluginOtp" xml:space="preserve"><value>Password monouso (OTP)</value></data>
   <data name="Gui_RemoveBox" xml:space="preserve"><value>Rimuovi riquadro selezionato</value></data>
+  <data name="Gui_ShowManualBoxControls" xml:space="preserve"><value>Mostra controlli manuali delle coordinate per i riquadri di firma</value></data>
+  <data name="Gui_InvalidRectangle" xml:space="preserve"><value>Rettangolo non valido</value></data>
   <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Report di verifica salvato in '{0}'.</value></data>
 </root>

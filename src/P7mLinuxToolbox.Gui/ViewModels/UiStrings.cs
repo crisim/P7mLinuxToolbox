@@ -87,6 +87,8 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string PluginPassword => Strings.Get("Gui_PluginPassword");
     public string PluginOtp => Strings.Get("Gui_PluginOtp");
     public string RemoveBox => Strings.Get("Gui_RemoveBox");
+    public string ShowManualBoxControls => Strings.Get("Gui_ShowManualBoxControls");
+    public string InvalidRectangle => Strings.Get("Gui_InvalidRectangle");
 
     public void Refresh()
     {
@@ -103,7 +105,8 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(TsaQualifiedClaim), nameof(TsaStatus), nameof(LevelDescBB), nameof(LevelDescBT),
             nameof(LevelDescBLT), nameof(LevelDescBLTA), nameof(TsaHint), nameof(TsaMissingWarning),
             nameof(MethodPkcs11), nameof(MethodPfx), nameof(Ok), nameof(Cancel),
-            nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp), nameof(RemoveBox)
+            nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp), nameof(RemoveBox),
+            nameof(ShowManualBoxControls), nameof(InvalidRectangle)
         })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
