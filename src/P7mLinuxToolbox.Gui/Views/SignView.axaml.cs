@@ -322,6 +322,7 @@ public partial class SignView : UserControl
         return result;
     }
 
+    /// <summary>Signs first and asks where to save only on success; cancelling the save restores the original document.</summary>
     private async Task SignAsync()
     {
         if (_vm is null || string.IsNullOrWhiteSpace(_vm.InputPath))
@@ -329,15 +330,33 @@ public partial class SignView : UserControl
         var top = TopLevel.GetTopLevel(this);
         if (top is null)
             return;
-        var suggested = _vm.SuggestOutputName(_vm.InputPath);
-        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var originalPath = _vm.InputPath;
+        var suggested = _vm.SuggestOutputName(originalPath);
+        var tmpPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "p7m-" + Guid.NewGuid().ToString("N") + "-" + suggested);
+        try
         {
-            Title = _vm.Strings.SignAction,
-            SuggestedFileName = suggested
-        });
-        if (file is null)
-            return;
-        await _vm.SignAsync(_vm.InputPath, file.Path.LocalPath);
+            if (!await _vm.SignAsync(originalPath, tmpPath))
+                return;
+            var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = _vm.Strings.SignAction,
+                SuggestedFileName = suggested
+            });
+            if (file is null)
+            {
+                await _vm.LoadDocumentAutoAsync(await File.ReadAllBytesAsync(originalPath), originalPath);
+                _vm.SetStatus(_vm.Strings.StatusReady);
+                return;
+            }
+            var finalPath = file.Path.LocalPath;
+            File.Copy(tmpPath, finalPath, overwrite: true);
+            await _vm.LoadDocumentAutoAsync(await File.ReadAllBytesAsync(finalPath), finalPath);
+            _vm.SetStatus(_vm.Strings.SignedOk(finalPath, _vm.LastAchievedLevel));
+        }
+        finally
+        {
+            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
+        }
     }
 
     private void RenderPageImage()

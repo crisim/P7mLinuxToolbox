@@ -424,6 +424,9 @@ public sealed class SignViewModel : ViewModelBase
         Raise(nameof(IsImageFileSource));
     }
 
+    /// <summary>AdES level reported by the last successful signature (used by the host for the final status).</summary>
+    public string LastAchievedLevel { get; private set; } = string.Empty;
+
     public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
     public DocumentFormat SelectedFormat
     {
@@ -650,14 +653,7 @@ public sealed class SignViewModel : ViewModelBase
                     throw new ArgumentOutOfRangeException(nameof(SelectedFormat));
             }
 
-            try
-            {
-                await LoadDocumentAutoAsync(await File.ReadAllBytesAsync(outputPath, cancellationToken), outputPath, cancellationToken);
-            }
-            catch
-            {
-                // The signature was written; previewing it is best effort.
-            }
+            LastAchievedLevel = achievedLevel;
             StatusMessage = Strings.SignedOk(outputPath, achievedLevel);
             return true;
         }
