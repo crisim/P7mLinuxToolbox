@@ -4,7 +4,7 @@ Cross-platform .NET toolbox for **CAdES/P7M**, **PAdES**, and **XAdES** signatur
 
 ## Requirements
 
-- .NET SDK 10+ (project targets `net10.0`, verified with SDK 11.0.100)
+- .NET SDK 10+ (project targets `net10.0`; CI builds with 10.0.x and 11.0.x)
 - Windows or Linux (primary target: Linux)
 - Linux tokens/smart cards: `opensc`, `pcscd`, `libpcsclite1`, plus the vendor PKCS#11 driver
 
@@ -15,17 +15,20 @@ dotnet build P7mLinuxToolbox.slnx -c Release
 dotnet test P7mLinuxToolbox.slnx -c Release
 ```
 
-Token tests are opt-in:
+Token and network-TSA tests are opt-in:
 
 ```bash
-# run only non-token tests (default CI/dev path)
-dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category!=Token"
+# offline suite (skips both opt-in categories)
+dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category!=Token&Category!=Tsa"
 
-# run token tests (requires env vars below)
+# token tests (requires env vars below)
 dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
+
+# real-TSA smoke test (requires P7M_TSA_URL)
+dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Tsa"
 ```
 
-When `P7M_PKCS11_LIBRARY` and `P7M_PKCS11_PIN` are not set, the token test passes with an explanatory message. When they are set but the library or token cannot be opened, it fails with the underlying PKCS#11 error.
+When the corresponding environment variables are not set, the opt-in tests pass with an explanatory message. When they are set but the library/token/TSA cannot be reached, the test fails with the underlying error.
 
 ## Publish for Linux
 
@@ -52,9 +55,22 @@ dotnet run --project src/P7mLinuxToolbox.Cli -- pades verify --input document.si
 dotnet run --project src/P7mLinuxToolbox.Cli -- pades fields --input document.pdf
 dotnet run --project src/P7mLinuxToolbox.Cli -- xades sign --input document.xml --output document.signed.xml --pfx signer.pfx
 dotnet run --project src/P7mLinuxToolbox.Cli -- xades verify --input document.signed.xml --trust signer.cer --json
-dotnet run --project src/P7mLinuxToolbox.Cli -- plugins
+
+# Timestamps, trust policy and reports
+dotnet run --project src/P7mLinuxToolbox.Cli -- tsa list
+dotnet run --project src/P7mLinuxToolbox.Cli -- sign --input document.pdf --output document.pdf.p7m --pfx signer.pfx --level B-T --tsa freetsa
+dotnet run --project src/P7mLinuxToolbox.Cli -- verify --input document.pdf.p7m --trust-system --report report.json
+
+# Plugins, tokens and manual test files
+dotnet run --project src/P7mLinuxToolbox.Cli -- plugins --plugins-dir ./plugins
 dotnet run --project src/P7mLinuxToolbox.Cli -- tokens --library /usr/lib/opensc-pkcs11.so
+dotnet run --project src/P7mLinuxToolbox.Cli -- test-files
+
+# GUI
+dotnet run --project src/P7mLinuxToolbox.Gui -c Release
 ```
+
+`--level` and `--tsa` apply to the CAdES, PAdES and XAdES `sign`/`countersign` commands. `--trust-system` and `--report` apply to every `verify` command. Plugin signers use `--plugin <id> --plugin-opt key=value` instead of `--pfx`/`--library`.
 
 ## PKCS#11 token dependencies (Task 5)
 
@@ -142,7 +158,8 @@ dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 
 ## Localization
 
-- Default UI/CLI language is **English**.
+- The GUI starts in **English** regardless of OS locale and can switch to Italian from the Config page.
+- The CLI follows the process culture: with `LANG=it_IT.UTF-8` it prints Italian, otherwise it falls back to English.
 - Translations use standard .NET `.resx` resources under `src/P7mLinuxToolbox.Core/Localization/` (`Strings.resx` neutral/English, `Strings.<culture>.resx` for additional locales).
 
 ## Development Tooling
@@ -160,27 +177,27 @@ Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `
 
 - Private keys never leave the PKCS#11 device; signing goes through `SimpleSign.Signers.Pkcs11`.
 - Do not commit PINs, private keys, or token config. `.gitignore` excludes common secret/key patterns.
-- Current implemented scope: CAdES B-B (sign/verify/extract/countersign), PAdES B-B (invisible, coordinate/field placement, visible text/image), XAdES B-B (sign/verify/countersign), external signature plugin host, CLI for all three formats, Avalonia GUI (sign/verify/extract/countersign with ETSI report), and `.resx` localization infrastructure. B-T/B-LT/B-LTA, configurable trust anchors, and policy export follow in Phase 4 (see `tasks/plan.md`).
+- Current implemented scope: CAdES B-B/B-T/B-LT/B-LTA (sign/verify/extract/countersign), PAdES B-B/B-T/B-LT/B-LTA (invisible, coordinate/field placement, visible text/image/handwriting, sequential signatures), XAdES B-B/B-T/B-LT/B-LTA (sign/verify/countersign), external signature plugin host (login/OTP prompt and optional plugin-owned Avalonia view), CLI for all formats, Avalonia GUI (sign/verify/extract/countersign with ETSI report, level/TSA selection and trust-anchor input), and `.resx` localization infrastructure. Trust policy is intentionally minimal: `--trust-system` is opt-in and `--report` exports JSON, but revocation checking is not implemented.
 
 ## NuGet package
 
-The plugin host contracts ship as **P7mLinuxToolbox.Core `0.1.0-alpha`** (target `net10.0`, MIT, symbols included).
+The plugin host contracts ship as **P7mLinuxToolbox.Core `0.1.0`** (target `net10.0`, MIT, symbols included) on nuget.org; `0.1.0-alpha` is the earlier pre-release.
 
 ```bash
 # build the package locally
 dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release -o ./artifacts/packages
 
-# publish to nuget.org (needs a nuget.org API key; run by the maintainer)
-dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.1.0-alpha.nupkg --source https://api.nuget.org/v3/index.json
+# publish to nuget.org (CI does this on a v* tag; manual push needs a nuget.org API key)
+dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.1.0.nupkg --source https://api.nuget.org/v3/index.json
 ```
 
 External plugins (see `templates/plugin/`) reference the released package:
 
 ```xml
-<PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0-alpha" />
+<PackageReference Include="P7mLinuxToolbox.Core" Version="0.1.0" />
 ```
 
-Until the first release is published, point the template at a local checkout via the commented `ProjectReference` fallback, or restore against a local feed:
+To develop against an unreleased checkout, point the template at the project via the commented `ProjectReference` fallback, or restore against a local feed:
 
 ```bash
 dotnet build templates/plugin/P7mLinuxToolbox.Plugin.Template.csproj -c Release -p:RestoreAdditionalProjectSources=$PWD/artifacts/packages
