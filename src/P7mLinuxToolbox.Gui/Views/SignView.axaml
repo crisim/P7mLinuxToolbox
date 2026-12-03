@@ -78,15 +78,12 @@
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
         <TextBlock Text="{Binding Strings.PreviewTitle}" FontWeight="Bold" VerticalAlignment="Center" />
         <Button Content="‹" Command="{Binding GoPreviousPageCommand}" />
-        <TextBlock VerticalAlignment="Center">
-          <TextBlock.Text>
-            <MultiBinding StringFormat="{}{0} {1}/{2}">
-              <Binding Path="Strings.PageLabel" />
-              <Binding Path="CurrentPage" />
-              <Binding Path="PageCount" />
-            </MultiBinding>
-          </TextBlock.Text>
-        </TextBlock>
+        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" MinWidth="150">
+          <TextBlock Text="{Binding Strings.PageLabel}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding CurrentPage}" MinWidth="30" TextAlignment="Right" VerticalAlignment="Center" />
+          <TextBlock Text="/" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding PageCount}" MinWidth="30" VerticalAlignment="Center" />
+        </StackPanel>
         <Button Content="›" Command="{Binding GoNextPageCommand}" />
         <Button Content="−" Command="{Binding ZoomOutCommand}" />
         <TextBlock Text="{Binding ZoomLabel}" VerticalAlignment="Center" MinWidth="48" TextAlignment="Center" />
