@@ -7,7 +7,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>P7mLinuxToolbox.Core</PackageId>
-    <Version>0.1.0-alpha</Version>
     <Description>Core contracts and CAdES/PAdES/XAdES signing operations with PKCS#11 tokens and external plugin signers.</Description>
     <PackageTags>cades;pades;xades;pkcs11;pdf;xml;digital-signature;ades</PackageTags>
     <PackageProjectUrl>https://github.com/crisim/P7mLinuxToolbox</PackageProjectUrl>

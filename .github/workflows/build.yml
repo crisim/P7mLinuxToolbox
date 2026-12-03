@@ -49,7 +49,9 @@ jobs:
             11.0.x
 
       - name: Pack Core
-        run: dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release -o ./artifacts/packages
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release -o ./artifacts/packages -p:Version="$VERSION"
 
       - name: NuGet login (OIDC to temp API key)
         uses: NuGet/login@v1
@@ -58,4 +60,4 @@ jobs:
           user: Crisim
 
       - name: NuGet push
-        run: dotnet nuget push ./artifacts/packages/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push ./artifacts/packages/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

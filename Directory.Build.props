@@ -2,6 +2,12 @@
 <!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
 <Project>
   <PropertyGroup>
+    <!-- Single source of truth for the release line. Tag releases as v<Version>
+         (e.g., v0.1.0); CI overrides Version from the tag at pack time. -->
+    <Version>0.1.0</Version>
+    <!-- Plugin host contract: keep assembly identity stable across package bumps,
+         otherwise already-deployed plugins stop loading (type-identity mismatch). -->
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
