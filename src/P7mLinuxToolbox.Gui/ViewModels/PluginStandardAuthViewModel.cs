@@ -20,7 +20,7 @@ public sealed class PluginStandardAuthViewModel : ViewModelBase, IPluginOptionsS
 
     public UiStrings Strings { get; }
 
-    /// <summary>Whether the OTP field is shown (Aruba-style second factor).</summary>
+    /// <summary>Whether the OTP field is shown (remote-signing second factor).</summary>
     public bool ShowOtp { get; }
 
     public string Username { get => _username; set => Set(ref _username, value); }

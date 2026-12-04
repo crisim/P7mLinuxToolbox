@@ -107,9 +107,9 @@ Foundation (solution, projects, models)
 - Verify: CLI end-to-end tests.
 - Files: ~4. Scope: M.
 
-**Task 16 — External signature plugin host (ArubaSign first candidate, external repo)**
+**Task 16 — External signature plugin host (external repo, provider-agnostic)**
 - Host-only contracts in Core: `ISignaturePlugin`, `IRemoteSigner`, `RemoteSignRequest`, `PluginPromptHandler` (OTP/login), `ISignaturePluginViewProvider` (plugin-owned GUI), `PluginLoader`, `RemoteSignerAdapter`; accept `IRemoteSigner` in CAdES/PAdES/XAdES sign/countersign options.
-- No provider code in this repo; ArubaSign plugin lives in its own repository and consumes the host contract over HTTPS.
+- No provider code in this repo; each provider lives in its own repository and consumes the host contract over HTTPS.
 - Acceptance: fake in-memory plugin signs all three formats; OTP-via-prompt flow covered by tests.
 - Verify: `PluginSystemTests`, `PluginOtpTests`.
 - Files: ~8 (+ `templates/plugin/` skeleton). Scope: M.
@@ -145,18 +145,18 @@ Foundation (solution, projects, models)
 - Verify: existing GUI/ViewModel tests green + manual smoke test on Windows and Linux.
 - Files: ~6. Scope: M.
 
-**Task 18 — ArubaSignService Support (first external signature plugin)**
+**Task 18 — External signature plugin support (first remote provider)**
 - Build the first concrete provider plugin on the Task 16 host contract (`IRemoteSigner`, `PluginPromptHandler`, `ISignaturePluginViewProvider`) in a separate repository/package; keep provider secrets out of this repo.
 - CLI: plugin discovery/selection, console login/OTP prompt, and `sign`/`countersign` through `IRemoteSigner` for CAdES/PAdES/XAdES; endpoint/config supplied via CLI/config/env, never logged.
 - GUI: plugin contributes dialog/controls to the existing window via `ISignaturePluginViewProvider` (no wholesale UI rewrite); login/OTP prompt shown in-host; plugin status/errors surfaced in the shell status bar.
-- Acceptance: plugin discovered and usable from both CLI and GUI; fake Aruba-like service signs all three formats in tests; GUI controls open/close cleanly; no PIN/OTP in logs.
+- Acceptance: plugin discovered and usable from both CLI and GUI; a fake remote-signing service signs all three formats in tests; GUI controls open/close cleanly; no PIN/OTP in logs.
 - Verify: `PluginSystemTests`, `PluginOtpTests`, CLI end-to-end test, GUI smoke test.
 - Files: ~8 host/CLI/GUI + external plugin repo; `templates/plugin/` docs updated. Scope: L.
 
 **Task 19 — Plugin localization**
 - External plugins need their own localized strings (Italian at minimum): define how a plugin ships translations (`.resx`/satellite assemblies in the plugin DLL vs. host-provided lookup) and how the host refreshes plugin views on language switch.
 - Acceptance: plugin sign + settings views render in the active language; switching EN/IT updates them without restart.
-- Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with the Aruba plugin loaded.
+- Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with a plugin loaded.
 - Files: Core contract additions, `UiStrings`/refresh hook, `templates/plugin/` docs, external plugin repos. Scope: M.
 
 **Task 20 — Config page scrolls on small windows**
@@ -182,7 +182,7 @@ Foundation (solution, projects, models)
 **Task 23 — Tag-triggered release assets**
 - Reusable packaging scripts (`scripts/package-release.sh`) reproduce the 0.3.0 assets locally:
   host builds CLI+GUI archives for `linux-x64`/`win-x64` (framework-dependent and self-contained)
-  plus `SHA256SUMS.txt`; the plugin builds the `plugins/aruba-sign/` zip plus `SHA256SUMS.txt`.
+  plus `SHA256SUMS.txt`; the plugin builds the `plugins/<plugin-id>/` zip plus `SHA256SUMS.txt`.
 - A `release` job in each repo's `.github/workflows/build.yml` runs on `v*` tags and attaches
   the script output to a GitHub Release. Host NuGet publishing stays in the `publish` job.
 - Acceptance: next `v*` tag push produces a GitHub Release with the expected assets attached.
@@ -204,7 +204,7 @@ Foundation (solution, projects, models)
 - Files: `src/P7mLinuxToolbox.Gui/Assets/**`, `MainWindow.axaml`, `Views/HomeView.axaml`,
   `App.axaml`, GUI `csproj`. Scope: S.
 
-**Phase 3 Checkpoint**: GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI.
+**Phase 3 Checkpoint**: GUI usable, documented, polished, and an external signature plugin reachable from CLI and GUI.
 
 ### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)
 

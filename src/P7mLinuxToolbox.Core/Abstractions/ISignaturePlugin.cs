@@ -3,12 +3,12 @@
 
 namespace P7mLinuxToolbox.Core.Abstractions;
 
-/// <summary>Entry point implemented by external signature plugins (e.g., ArubaSign via HTTPS).</summary>
+/// <summary>Entry point implemented by external signature plugins (for example, an HTTPS remote signer).</summary>
 /// <remarks>Plugins live in separate repositories/packages. This assembly only defines the host contract and discovery.
-/// Use <paramref name="prompt"/> for interactive login/OTP (Aruba-style): CLI reads from console, GUI shows a dialog or the plugin's own view.</remarks>
+/// Use <paramref name="prompt"/> for interactive login/OTP (remote-signing style): CLI reads from console, GUI shows a dialog or the plugin's own view.</remarks>
 public interface ISignaturePlugin
 {
-    /// <summary>Stable plugin identifier, e.g., "aruba-sign". Used by CLI/GUI to select the plugin.</summary>
+    /// <summary>Stable plugin identifier, e.g., "remote-sign". Used by CLI/GUI to select the plugin.</summary>
     string Id { get; }
 
     /// <summary>Human-readable plugin name shown in CLI/GUI.</summary>

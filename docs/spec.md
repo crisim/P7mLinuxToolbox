@@ -19,7 +19,7 @@ Expected outcome: a reusable library + a CLI + an Avalonia GUI, with a working f
 7. First increment: **CAdES B-B / P7M** only (sign, verify, extract, countersign). Timestamp/LTV (B-T/B-LT/B-LTA) are a later phase.
 8. Without a configured TSA, signatures are **B-B** (no timestamp): conservative and testable offline.
 9. PAdES countersignature is modeled as **subsequent signatures in the same PDF** (usual format semantics), not as CMS `counterSignature` attribute.
-10. **External signature plugins**: this repository defines only the host contract (`ISignaturePlugin`, `IRemoteSigner`, `PluginPromptHandler`, `ISignaturePluginViewProvider`, `IPluginSettingsViewProvider`) plus `PluginLoader` discovery. No provider implementation (e.g., ArubaSign) lives here; each provider is a separate repository/package. Interactive login/OTP goes through the host prompt callback (CLI console, GUI dialog) or the plugin's own configuration view. Non-secret connection settings (endpoint, tenant/domain, certificate id) are contributed to the host Config page via `IPluginSettingsViewProvider`; the plugin owns their persistence.
+10. **External signature plugins**: this repository defines only the host contract (`ISignaturePlugin`, `IRemoteSigner`, `PluginPromptHandler`, `ISignaturePluginViewProvider`, `IPluginSettingsViewProvider`) plus `PluginLoader` discovery. No provider implementation lives here; each provider is a separate repository/package. Interactive login/OTP goes through the host prompt callback (CLI console, GUI dialog) or the plugin's own configuration view. Non-secret connection settings (endpoint, tenant/domain, certificate id) are contributed to the host Config page via `IPluginSettingsViewProvider`; the plugin owns their persistence.
     - **Packaging rules (0.3.0)**: the plugin informational version must exactly match `P7mLinuxToolbox.Core` (build metadata after `+` ignored); mismatches are discarded with a `PluginLoadDiagnostic`.
     - Each plugin is deployed in `plugins/<plugin-id>/` (loose top-level DLLs remain supported for compatibility).
     - One collectible `AssemblyLoadContext` per plugin folder. Host-owned assemblies (`P7mLinuxToolbox.Core`, `Avalonia*`, `CommunityToolkit.Mvvm`, BCL/runtime) always resolve from the host; any other DLL is probed in the plugin folder and then falls back to the host application.
@@ -140,7 +140,7 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
 - Network-dependent TSA tests are opt-in via `P7M_TSA_URL` and the `Category=Tsa` trait; default CI/dev filters exclude them.
 - Paid/eIDAS-qualified TSA authentication is deferred as separate plugin territory; it is not the signing plugin (`ISignaturePlugin`) contract.
 - Release automation: pushing a `v*` tag runs `scripts/package-release.sh` in CI and attaches the
-  assets to a GitHub Release (host: CLI+GUI archives; plugin: `plugins/aruba-sign/` zip). Host
+  assets to a GitHub Release (host: CLI+GUI archives; plugin: `plugins/<plugin-id>/` zip). Host
   NuGet publishing stays in the workflow's `publish` job.
 
 ## Open Questions

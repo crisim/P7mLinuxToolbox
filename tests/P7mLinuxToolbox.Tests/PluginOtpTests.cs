@@ -7,14 +7,14 @@ using P7mLinuxToolbox.Core.Abstractions;
 
 namespace P7mLinuxToolbox.Tests;
 
-/// <summary>Simulates an Aruba-style OTP step at connect time: the plugin prompts for a one-time code via the host callback.</summary>
+/// <summary>Simulates a remote-signing OTP step at connect time: the plugin prompts for a one-time code via the host callback.</summary>
 internal sealed class FakeOtpPlugin : ISignaturePlugin
 {
     public string Id => "fake-otp";
 
     public string DisplayName => "Fake OTP Plugin";
 
-    public string Description => "Requires an OTP via host prompt (Aruba-style flow simulation).";
+    public string Description => "Requires an OTP via host prompt (remote-signing flow simulation).";
 
     public async ValueTask<IRemoteSigner> ConnectAsync(
         IReadOnlyDictionary<string, string?> options,

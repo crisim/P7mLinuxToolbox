@@ -10,7 +10,7 @@ public enum PluginAuthKind
     Custom,
     /// <summary>Host shows the standard username/password control.</summary>
     UsernamePassword,
-    /// <summary>Host shows the standard username/password/OTP control (Aruba-style).</summary>
+    /// <summary>Host shows the standard username/password/OTP control (remote-signing style).</summary>
     UsernamePasswordOtp
 }
 

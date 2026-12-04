@@ -48,7 +48,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 - [x] **Task 8** — PAdES B-B (sign, verify, sequential signatures, visible text+image/invisible, coordinates & existing AcroForm fields)
 - [x] **Task 9** — XAdES B-B (sign, verify, countersign)
 - [x] **Task 10** — Extend CLI to PAdES/XAdES (including coordinate/field/image flags)
-- [x] **Task 16** — External signature plugin host (contracts, PluginLoader, OTP prompt, plugin GUI hook; ArubaSign lives in an external repo)
+- [x] **Task 16** — External signature plugin host (contracts, PluginLoader, OTP prompt, plugin GUI hook; provider code lives in an external repo)
 
 ### Phase 2 Checkpoint
 - [x] All three formats working in B-B
@@ -63,13 +63,13 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: coherent layout/status/errors on Windows/Linux; keyboard/focus/accessibility pass; new strings localized
   - Verify: GUI/ViewModel tests green + manual smoke test on Windows and Linux
   - Files: `src/P7mLinuxToolbox.Gui/**`, `src/P7mLinuxToolbox.Core/Localization/*`
-- [ ] **Task 18** — ArubaSignService Support (first external signature plugin, CLI + GUI)
+- [ ] **Task 18** — External signature plugin support (first remote provider, CLI + GUI)
   - Acceptance: plugin discovered from CLI and GUI; login/OTP prompt works in both; sign/countersign via `IRemoteSigner` for CAdES/PAdES/XAdES; GUI adds its own dialog/controls to the current UI; secrets never logged
   - Verify: `PluginSystemTests`, `PluginOtpTests`, CLI end-to-end + GUI smoke test
-  - Files: host wiring in `src/P7mLinuxToolbox.Cli/**`, `src/P7mLinuxToolbox.Gui/**`, external ArubaSign plugin repo + `templates/plugin/` docs
+  - Files: host wiring in `src/P7mLinuxToolbox.Cli/**`, `src/P7mLinuxToolbox.Gui/**`, external plugin repo + `templates/plugin/` docs
 - [ ] **Task 19** — Plugin localization
   - Acceptance: plugins ship their own localized strings (IT at minimum); host Config/Sign pages show plugin strings in the active language; language switch refreshes plugin views without restart
-  - Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with the Aruba plugin loaded
+  - Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with a plugin loaded
   - Files: Core contract additions, `UiStrings`/refresh hook, `templates/plugin/` docs, external plugin repos
 - [ ] **Task 20** — Config page scrolls on small windows
   - Acceptance: Config page (including plugin settings sections) scrolls vertically; no control unreachable at 800x600 or smaller
@@ -83,7 +83,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: plugin version must equal host (`+build` ignored); per-plugin folder load context; host-owned assemblies from host, private deps from folder; host/template/plugin view models on `CommunityToolkit.Mvvm`
   - Verify: `PluginSystemTests` (version normalize, subfolder load, mismatch discard) + full host/plugin suites
 - [ ] **Task 23** — Tag-triggered release assets
-  - Acceptance: pushing a `v*` tag produces a GitHub Release with the expected assets (host: 4 CLI+GUI archives + checksums; plugin: `plugins/aruba-sign/` zip + checksums)
+  - Acceptance: pushing a `v*` tag produces a GitHub Release with the expected assets (host: 4 CLI+GUI archives + checksums; plugin: `plugins/<plugin-id>/` zip + checksums)
   - Verify: `scripts/package-release.sh <version>` checksums pass + packaged CLI discovers the plugin; CI `release` job observed on the next tag
 - [x] **Task 24** — GUI branding: app icon, startup banner, theme-aware top-bar logo
   - Acceptance: suitably licensed icon/banner/logo (Light + Dark variants) shipped under `Gui/Assets/`; icon on window and packages, banner on Home, logo in top bar switching with the theme
@@ -91,7 +91,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Implemented: original MIT-licensed P7m/signature/seal artwork; Light = beige + red, Dark = graphite + cyan; `BrandingTests` cover embedded assets and theme switching
 
 ### Phase 3 Checkpoint
-- [ ] GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI
+- [ ] GUI usable, documented, polished, and an external signature plugin reachable from CLI and GUI
 
 ## Phase 4 ? B-T / B-LT / B-LTA
 

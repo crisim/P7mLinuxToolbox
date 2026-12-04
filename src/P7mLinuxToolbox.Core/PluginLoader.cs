@@ -18,8 +18,8 @@ public sealed record PluginLoadDiagnostic(string Path, string Message);
 /// containing the plugin DLL and any private dependencies:</para>
 /// <code>
 /// plugins/
-///   aruba-sign/
-///     P7mLinuxToolbox.Plugin.Aruba.dll
+///   remote-sign/
+///     P7mLinuxToolbox.Plugin.Example.dll
 ///     SomePrivateDependency.dll
 /// </code>
 /// <para>Top-level <c>*.dll</c> files are still loaded for backward compatibility.</para>

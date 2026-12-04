@@ -315,7 +315,7 @@ public partial class SignView : UserControl
         return await new HandwritingDialog(_vm.Strings).ShowDialog<byte[]?>(owner);
     }
 
-    /// <summary>Host dialog for plugin login/OTP prompts (Aruba-style step-up authentication).</summary>
+    /// <summary>Host dialog for plugin login/OTP prompts (step-up authentication).</summary>
     private async ValueTask<string?> ShowPromptDialogAsync(P7mLinuxToolbox.Core.Abstractions.PluginPromptRequest request, CancellationToken cancellationToken)
     {
         if (_vm is null)

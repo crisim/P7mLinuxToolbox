@@ -58,8 +58,8 @@ Plugin deployment
 Install each plugin in its own folder, for example:
 
   plugins/
-    aruba-sign/
-      P7mLinuxToolbox.Plugin.Aruba.dll
+    remote-sign/
+      P7mLinuxToolbox.Plugin.Example.dll
 
 The plugin version must match this host release. Do not copy
 P7mLinuxToolbox.Core.dll, Avalonia*, CommunityToolkit.Mvvm or BCL DLLs here:

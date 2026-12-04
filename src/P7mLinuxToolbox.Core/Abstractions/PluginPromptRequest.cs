@@ -3,7 +3,7 @@
 
 namespace P7mLinuxToolbox.Core.Abstractions;
 
-/// <summary>Interactive input requested by a signature plugin (username, password, OTP for Aruba-style remote signing).</summary>
+/// <summary>Interactive input requested by a signature plugin (username, password, OTP for remote signing).</summary>
 /// <remarks>Hosts implement the prompt: CLI reads from console, GUI shows a dialog or the plugin's own view. Secrets are never logged.</remarks>
 public sealed record PluginPromptRequest(
     string Title,

@@ -28,7 +28,7 @@ public sealed class TemplateRemoteSigner : IRemoteSigner
 
     public ValueTask<byte[]> SignAsync(RemoteSignRequest request, CancellationToken cancellationToken = default)
     {
-        // TODO: POST the hash to your provider (e.g., Aruba CSC signatures/signHash with the SAD),
+        // TODO: POST the hash to your provider's signing endpoint (for example, a signHash call),
         // e.g. POST {baseUrl}/csc/v1/signatures/signHash { credentialId, hash, hashAlgo, signAlgo }.
         // Return the raw signature bytes from the response.
         _ = _baseUrl;

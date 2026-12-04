@@ -1,6 +1,6 @@
 # Plugin template
 
-Skeleton for an **external** signature plugin (e.g., ArubaSign via HTTPS).
+Skeleton for an **external** signature plugin (for example, an HTTPS remote signer).
 Copy this folder to a **new repository** — provider code must not live in the host repo.
 
 ## Reference the host contracts
@@ -35,7 +35,7 @@ and uncomment the `ProjectReference` fallback.
 ## Use it
 
 1. Copy `templates/plugin/` to your new repo, rename the project/classes/ids
-   (e.g., `template-remote` → `aruba-sign`).
+   (e.g., `template-remote` → `remote-sign`).
 2. Declare what the GUI should collect via `IPluginAuthRequirements`:
    the template uses `Custom` and ships its own working login view
    (`TemplateLoginView*` — a copy of the host standard form, restyle freely).

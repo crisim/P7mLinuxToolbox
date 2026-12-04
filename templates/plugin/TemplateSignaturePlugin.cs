@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
-// Template for an external signature plugin (e.g., ArubaSign via HTTPS).
+// Template for an external signature plugin (for example, an HTTPS remote signer).
 // Copy this folder to a NEW repository, rename the classes/ids, and implement
 // the HTTPS calls to your provider. Nothing provider-specific lives in the host.
 
@@ -26,7 +26,7 @@ public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequi
 
     public string DisplayName => "Template Remote Plugin";
 
-    public string Description => "Template HTTPS remote signer (replace with your provider, e.g., ArubaSign).";
+    public string Description => "Template HTTPS remote signer (replace with your provider).";
 
     public PluginAuthKind AuthKind => PluginAuthKind.Custom;
 
@@ -58,7 +58,7 @@ public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequi
         if (string.IsNullOrWhiteSpace(baseUrl))
             throw new ArgumentException("Missing required plugin option 'base-url'.", nameof(options));
 
-        // 2. Interactive login/OTP (Aruba-style): prefer the collected OTP, fall back to asking
+        // 2. Interactive login/OTP (remote-signing style): prefer the collected OTP, fall back to asking
         //    the host, which prompts via CLI/GUI. Keep the SAD/session token inside the signer.
         string? otp = null;
         options.TryGetValue("otp", out otp);
@@ -78,7 +78,7 @@ public sealed class TemplateSignaturePlugin : ISignaturePlugin, IPluginAuthRequi
         _ = username;
         _ = password;
 
-        // 3. TODO: call your provider here (e.g., Aruba CSC: credentials/authorize),
+        // 3. TODO: call your provider here (for example, credentials/authorize),
         //    fetch the signing certificate + chain, and keep the session for SignAsync.
         //    The stub below generates a throwaway local key so the template compiles
         //    and the host tests pass. Replace it with the downloaded certificate.
