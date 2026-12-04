@@ -48,6 +48,7 @@
   <data name="Gui_Config" xml:space="preserve"><value>Config</value></data>
   <data name="Gui_Back" xml:space="preserve"><value>Back</value></data>
   <data name="Gui_HomeTitle" xml:space="preserve"><value>What do you want to do?</value></data>
+  <data name="Gui_BrandTagline" xml:space="preserve"><value>Sign, verify, extract and countersign CAdES, PAdES and XAdES documents.</value></data>
   <data name="Gui_SignTitle" xml:space="preserve"><value>Sign a document</value></data>
   <data name="Gui_VerifyTitle" xml:space="preserve"><value>Verify a signature</value></data>
   <data name="Gui_ExtractTitle" xml:space="preserve"><value>Extract the original document</value></data>

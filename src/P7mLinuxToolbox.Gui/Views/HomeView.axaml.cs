@@ -11,6 +11,7 @@ public partial class HomeView : UserControl
     public HomeView()
     {
         InitializeComponent();
+        BrandTheme.AttachImagePair(this, "LightBanner", "DarkBanner");
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);

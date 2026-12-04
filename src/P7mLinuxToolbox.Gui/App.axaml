@@ -6,6 +6,35 @@
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="BrandPageBackground" Color="#F8F3EA" />
+                    <SolidColorBrush x:Key="BrandSurface" Color="#FFFDF9" />
+                    <SolidColorBrush x:Key="BrandBorder" Color="#E4D8C8" />
+                    <SolidColorBrush x:Key="BrandText" Color="#2B1D10" />
+                    <SolidColorBrush x:Key="BrandTextSecondary" Color="#6B5A48" />
+                    <SolidColorBrush x:Key="BrandAccent" Color="#C62828" />
+                    <SolidColorBrush x:Key="BrandAccentContrast" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="BrandBannerTitle" Color="#2B1D10" />
+                    <SolidColorBrush x:Key="BrandBannerSecondary" Color="#6B5A48" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="BrandPageBackground" Color="#15191E" />
+                    <SolidColorBrush x:Key="BrandSurface" Color="#1D232A" />
+                    <SolidColorBrush x:Key="BrandBorder" Color="#303842" />
+                    <SolidColorBrush x:Key="BrandText" Color="#F2F6FA" />
+                    <SolidColorBrush x:Key="BrandTextSecondary" Color="#AAB6C4" />
+                    <SolidColorBrush x:Key="BrandAccent" Color="#22D3EE" />
+                    <SolidColorBrush x:Key="BrandAccentContrast" Color="#082028" />
+                    <SolidColorBrush x:Key="BrandBannerTitle" Color="#F2F6FA" />
+                    <SolidColorBrush x:Key="BrandBannerSecondary" Color="#AAB6C4" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
         <FluentTheme />
     </Application.Styles>

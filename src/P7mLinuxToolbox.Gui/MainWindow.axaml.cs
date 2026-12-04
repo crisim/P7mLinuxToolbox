@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using P7mLinuxToolbox.Gui.ViewModels;
 
@@ -19,9 +20,18 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = new MainWindowViewModel();
+        BrandTheme.AttachImagePair(this, "LightBrandLogo", "DarkBrandLogo");
+        ApplyWindowIcon();
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+    }
+
+    private void ApplyWindowIcon()
+    {
+        using var stream = AssetLoader.Open(
+            new Uri("avares://P7mLinuxToolbox.Gui/Assets/app-icon.ico"));
+        Icon = new WindowIcon(stream);
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);

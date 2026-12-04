@@ -5,17 +5,48 @@
              xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
              x:Class="P7mLinuxToolbox.Gui.Views.HomeView"
              x:DataType="vm:HomeViewModel">
-  <StackPanel Spacing="16" Margin="32" MaxWidth="420" DragDrop.AllowDrop="True"
-              VerticalAlignment="Center" HorizontalAlignment="Center">
-    <TextBlock Text="{Binding Strings.HomeTitle}" FontSize="20" FontWeight="Bold"
-               HorizontalAlignment="Center" TextWrapping="Wrap" />
-    <Button Content="{Binding Strings.Sign}" Command="{Binding ShowSignCommand}"
-            HorizontalAlignment="Stretch" MinWidth="320" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="24,16" CornerRadius="8" FontSize="16" />
-    <Button Content="{Binding Strings.Verify}" Command="{Binding ShowVerifyCommand}"
-            HorizontalAlignment="Stretch" MinWidth="320" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="24,16" CornerRadius="8" FontSize="16" />
-    <Button Content="{Binding Strings.Extract}" Command="{Binding ShowExtractCommand}"
-            HorizontalAlignment="Stretch" MinWidth="320" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="24,16" CornerRadius="8" FontSize="16" />
-    <Button Content="{Binding Strings.Config}" Command="{Binding ShowConfigCommand}"
-            HorizontalAlignment="Stretch" MinWidth="320" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="24,16" CornerRadius="8" FontSize="16" />
-  </StackPanel>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="20" Margin="32" MaxWidth="900"
+                HorizontalAlignment="Center" DragDrop.AllowDrop="True">
+      <Border CornerRadius="16" MinHeight="230" ClipToBounds="True">
+        <Grid>
+          <Image x:Name="LightBanner" Source="/Assets/banner-light.png"
+                 Stretch="UniformToFill" />
+          <Image x:Name="DarkBanner" Source="/Assets/banner-dark.png"
+                 Stretch="UniformToFill" IsVisible="False" />
+          <StackPanel Margin="40,32" Spacing="8" MaxWidth="560"
+                      VerticalAlignment="Center" HorizontalAlignment="Left">
+            <TextBlock Text="{Binding Strings.AppTitle}" FontSize="13" FontWeight="SemiBold"
+                       Foreground="{DynamicResource BrandAccent}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Strings.HomeTitle}" FontSize="32" FontWeight="Bold"
+                       Foreground="{DynamicResource BrandBannerTitle}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Strings.BrandTagline}" FontSize="15" LineHeight="22"
+                       Foreground="{DynamicResource BrandBannerSecondary}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+        <Button Content="{Binding Strings.Sign}" Command="{Binding ShowSignCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center" Padding="24,18" CornerRadius="10" FontSize="16"
+                Background="{DynamicResource BrandAccent}"
+                Foreground="{DynamicResource BrandAccentContrast}" />
+        <Button Grid.Column="1" Content="{Binding Strings.Verify}" Command="{Binding ShowVerifyCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center" Padding="24,18" CornerRadius="10" FontSize="16"
+                Background="{DynamicResource BrandAccent}"
+                Foreground="{DynamicResource BrandAccentContrast}" />
+        <Button Grid.Row="1" Content="{Binding Strings.Extract}" Command="{Binding ShowExtractCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center" Padding="24,18" CornerRadius="10" FontSize="16"
+                Background="{DynamicResource BrandAccent}"
+                Foreground="{DynamicResource BrandAccentContrast}" />
+        <Button Grid.Row="1" Grid.Column="1" Content="{Binding Strings.Config}" Command="{Binding ShowConfigCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center" Padding="24,18" CornerRadius="10" FontSize="16"
+                Background="{DynamicResource BrandAccent}"
+                Foreground="{DynamicResource BrandAccentContrast}" />
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

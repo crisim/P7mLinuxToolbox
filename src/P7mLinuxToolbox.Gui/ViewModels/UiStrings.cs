@@ -35,6 +35,7 @@ public sealed class UiStrings : ObservableObject
     public string Config => Strings.Get("Gui_Config");
     public string Back => Strings.Get("Gui_Back");
     public string HomeTitle => Strings.Get("Gui_HomeTitle");
+    public string BrandTagline => Strings.Get("Gui_BrandTagline");
     public string SignTitle => Strings.Get("Gui_SignTitle");
     public string VerifyTitle => Strings.Get("Gui_VerifyTitle");
     public string ExtractTitle => Strings.Get("Gui_ExtractTitle");
@@ -109,7 +110,7 @@ public sealed class UiStrings : ObservableObject
             nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(PreviewTitle),
             nameof(PageLabel), nameof(PlacementTitle), nameof(DrawBox), nameof(FieldsLabel),
             nameof(CoordsHint), nameof(AddBox), nameof(BoxesLabel), nameof(PadTitle),
-            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(OpenFile), nameof(OpenFileMissing), nameof(OpenFileFailed), nameof(ClearSelection), nameof(MethodLabel), nameof(UnsupportedFileType), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor),
+            nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(BrandTagline), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(OpenFile), nameof(OpenFileMissing), nameof(OpenFileFailed), nameof(ClearSelection), nameof(MethodLabel), nameof(UnsupportedFileType), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor),
             nameof(TsaLabel), nameof(TsaNone), nameof(TsaAdd), nameof(TsaRemove), nameof(TsaSave),
             nameof(TsaName), nameof(TsaUrl), nameof(TsaDescription), nameof(TsaWarning), nameof(TsaSelected),
             nameof(LevelLabel), nameof(SelectedTsaLabel), nameof(TsaProviders), nameof(TsaId),

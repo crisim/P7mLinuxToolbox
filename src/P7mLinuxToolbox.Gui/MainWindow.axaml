@@ -10,14 +10,36 @@
         x:Class="P7mLinuxToolbox.Gui.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Strings.AppTitle}" Width="1100" Height="700"
+        Background="{DynamicResource BrandPageBackground}"
         DragDrop.AllowDrop="True">
   <DockPanel>
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
-      <Button Content="{Binding Strings.Back}" Command="{Binding ShowHomeCommand}" IsVisible="{Binding CanGoBack}" />
-      <TextBlock Text="{Binding Strings.AppTitle}" FontWeight="Bold" VerticalAlignment="Center" />
-      <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="80" />
-    </StackPanel>
-    <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Margin="8,4" />
+    <Border DockPanel.Dock="Top" Padding="12,8"
+            Background="{DynamicResource BrandSurface}"
+            BorderBrush="{DynamicResource BrandBorder}"
+            BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Content="{Binding Strings.Back}" Command="{Binding ShowHomeCommand}"
+                  IsVisible="{Binding CanGoBack}" VerticalAlignment="Center" />
+          <Panel Height="32" VerticalAlignment="Center">
+            <Image x:Name="LightBrandLogo" Source="/Assets/logo-light.png"
+                   Height="32" Stretch="Uniform" />
+            <Image x:Name="DarkBrandLogo" Source="/Assets/logo-dark.png"
+                   Height="32" Stretch="Uniform" IsVisible="False" />
+          </Panel>
+        </StackPanel>
+        <ComboBox Grid.Column="2" ItemsSource="{Binding Languages}"
+                  SelectedItem="{Binding SelectedLanguage}" Width="80"
+                  VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Padding="12,6"
+            Background="{DynamicResource BrandSurface}"
+            BorderBrush="{DynamicResource BrandBorder}"
+            BorderThickness="0,1,0,0">
+      <TextBlock Text="{Binding StatusMessage}"
+                 Foreground="{DynamicResource BrandTextSecondary}" />
+    </Border>
     <ContentControl Content="{Binding CurrentView}">
       <ContentControl.DataTemplates>
         <DataTemplate DataType="vm:HomeViewModel">
