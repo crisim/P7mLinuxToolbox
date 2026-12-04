@@ -43,6 +43,15 @@ dotnet publish src/P7mLinuxToolbox.Gui -c Release -r linux-x64 --self-contained 
 
 Add `--self-contained true` to bundle the runtime with the app (no .NET install needed, larger output). The `publish/` directory is git-ignored.
 
+### Release assets and GitHub releases
+
+- `scripts/package-release.sh <version>` builds the four release archives (CLI + GUI for
+  `linux-x64`/`win-x64`, framework-dependent and self-contained) plus `SHA256SUMS.txt` under
+  `artifacts/release/<version>/assets/` (git-ignored).
+- Pushing a tag `v*` runs the same script in CI and attaches the assets to a GitHub Release
+  (the `release` job in `.github/workflows/build.yml`). The `publish` job still publishes
+  `P7mLinuxToolbox.Core` to NuGet via OIDC.
+
 ## CLI quick start
 
 ```bash

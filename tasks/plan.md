@@ -179,6 +179,17 @@ Foundation (solution, projects, models)
 - Verify: `PluginSystemTests` (version normalization, subfolder load, mismatch discard) and the full host/plugin suites.
 - Files: `PluginLoader.cs`, GUI/template/plugin view models, `README.md`, `docs/spec.md`, `templates/plugin/README.md`. Scope: M.
 
+**Task 23 — Tag-triggered release assets**
+- Reusable packaging scripts (`scripts/package-release.sh`) reproduce the 0.3.0 assets locally:
+  host builds CLI+GUI archives for `linux-x64`/`win-x64` (framework-dependent and self-contained)
+  plus `SHA256SUMS.txt`; the plugin builds the `plugins/aruba-sign/` zip plus `SHA256SUMS.txt`.
+- A `release` job in each repo's `.github/workflows/build.yml` runs on `v*` tags and attaches
+  the script output to a GitHub Release. Host NuGet publishing stays in the `publish` job.
+- Acceptance: next `v*` tag push produces a GitHub Release with the expected assets attached.
+- Verify: `scripts/package-release.sh <version>` output checksums pass and the packaged CLI
+  discovers the plugin; CI release job observed on the next tag.
+- Files: `scripts/package-release.sh` (both repos), `.github/workflows/build.yml` (both repos), `README.md` (both repos). Scope: S.
+
 **Phase 3 Checkpoint**: GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI.
 
 ### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)

@@ -82,6 +82,9 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 - [x] **Task 22** — Plugin packaging rules and MVVM Toolkit migration (0.3.0)
   - Acceptance: plugin version must equal host (`+build` ignored); per-plugin folder load context; host-owned assemblies from host, private deps from folder; host/template/plugin view models on `CommunityToolkit.Mvvm`
   - Verify: `PluginSystemTests` (version normalize, subfolder load, mismatch discard) + full host/plugin suites
+- [ ] **Task 23** — Tag-triggered release assets
+  - Acceptance: pushing a `v*` tag produces a GitHub Release with the expected assets (host: 4 CLI+GUI archives + checksums; plugin: `plugins/aruba-sign/` zip + checksums)
+  - Verify: `scripts/package-release.sh <version>` checksums pass + packaged CLI discovers the plugin; CI `release` job observed on the next tag
 
 ### Phase 3 Checkpoint
 - [ ] GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI

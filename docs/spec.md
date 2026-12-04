@@ -139,6 +139,9 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
 - TSA selection is user-configurable via a JSON catalog under `%APPDATA%/P7mLinuxToolbox` (Windows) or `~/.config/P7mLinuxToolbox` (Linux), seeded with FreeTSA and an explicit non-qualified warning.
 - Network-dependent TSA tests are opt-in via `P7M_TSA_URL` and the `Category=Tsa` trait; default CI/dev filters exclude them.
 - Paid/eIDAS-qualified TSA authentication is deferred as separate plugin territory; it is not the signing plugin (`ISignaturePlugin`) contract.
+- Release automation: pushing a `v*` tag runs `scripts/package-release.sh` in CI and attaches the
+  assets to a GitHub Release (host: CLI+GUI archives; plugin: `plugins/aruba-sign/` zip). Host
+  NuGet publishing stays in the workflow's `publish` job.
 
 ## Open Questions
 
