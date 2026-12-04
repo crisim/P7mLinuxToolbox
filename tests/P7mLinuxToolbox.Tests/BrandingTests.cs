@@ -17,8 +17,11 @@ public sealed class BrandingTests
     [Theory]
     [InlineData("avares://P7mLinuxToolbox.Gui/Assets/app-icon.ico")]
     [InlineData("avares://P7mLinuxToolbox.Gui/Assets/app-icon.png")]
+    [InlineData("avares://P7mLinuxToolbox.Gui/Assets/app-icon.svg")]
     [InlineData("avares://P7mLinuxToolbox.Gui/Assets/logo-light.png")]
+    [InlineData("avares://P7mLinuxToolbox.Gui/Assets/logo-light.svg")]
     [InlineData("avares://P7mLinuxToolbox.Gui/Assets/logo-dark.png")]
+    [InlineData("avares://P7mLinuxToolbox.Gui/Assets/logo-dark.svg")]
     [InlineData("avares://P7mLinuxToolbox.Gui/Assets/banner-light.png")]
     [InlineData("avares://P7mLinuxToolbox.Gui/Assets/banner-dark.png")]
     public async Task Branding_assets_are_embedded(string uri)
