@@ -137,12 +137,31 @@ public static class TsaCatalogStore
         try
         {
             File.WriteAllText(tmp, json);
-            File.Move(tmp, path, overwrite: true);
+            MoveWithRetry(tmp, path);
         }
         finally
         {
             if (File.Exists(tmp))
                 File.Delete(tmp);
+        }
+    }
+
+    /// <summary>Moves the temp file over the catalog, retrying transient collisions from
+    /// parallel savers (same or other processes): Windows rejects concurrent replaces.</summary>
+    private static void MoveWithRetry(string tmp, string path)
+    {
+        const int maxAttempts = 10;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(tmp, path, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < maxAttempts)
+            {
+                Thread.Sleep(10 * attempt);
+            }
         }
     }
 
