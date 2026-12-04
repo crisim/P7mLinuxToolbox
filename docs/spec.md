@@ -20,6 +20,11 @@ Expected outcome: a reusable library + a CLI + an Avalonia GUI, with a working f
 8. Without a configured TSA, signatures are **B-B** (no timestamp): conservative and testable offline.
 9. PAdES countersignature is modeled as **subsequent signatures in the same PDF** (usual format semantics), not as CMS `counterSignature` attribute.
 10. **External signature plugins**: this repository defines only the host contract (`ISignaturePlugin`, `IRemoteSigner`, `PluginPromptHandler`, `ISignaturePluginViewProvider`, `IPluginSettingsViewProvider`) plus `PluginLoader` discovery. No provider implementation (e.g., ArubaSign) lives here; each provider is a separate repository/package. Interactive login/OTP goes through the host prompt callback (CLI console, GUI dialog) or the plugin's own configuration view. Non-secret connection settings (endpoint, tenant/domain, certificate id) are contributed to the host Config page via `IPluginSettingsViewProvider`; the plugin owns their persistence.
+    - **Packaging rules (0.3.0)**: the plugin informational version must exactly match `P7mLinuxToolbox.Core` (build metadata after `+` ignored); mismatches are discarded with a `PluginLoadDiagnostic`.
+    - Each plugin is deployed in `plugins/<plugin-id>/` (loose top-level DLLs remain supported for compatibility).
+    - One collectible `AssemblyLoadContext` per plugin folder. Host-owned assemblies (`P7mLinuxToolbox.Core`, `Avalonia*`, `CommunityToolkit.Mvvm`, BCL/runtime) always resolve from the host; any other DLL is probed in the plugin folder and then falls back to the host application.
+    - Contract-boundary types must come from Core; provider DTOs/HTTP helpers stay internal. Avalonia must match the host exactly (`12.0.4`); the MVVM toolkit is `8.4.2`.
+    - The GUI view models use `CommunityToolkit.Mvvm` (`ObservableObject` plus toolkit relay commands) instead of a hand-rolled base class.
 10. **PAdES visible signature fields & PDF viewer**:
     - Signatures can be invisible or visible (**text** metadata: signer, date, reason, location + **optional image** from file or **drawn via mouse/touchscreen** in GUI).
     - Placement supports all three modes: **interactive drag-box** on the native Avalonia bitmap + `Canvas` PDF preview, **existing empty AcroForm signature fields**, and **explicit coordinates** (page, X, Y, width, height) in CLI/GUI.

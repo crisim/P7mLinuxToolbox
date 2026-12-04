@@ -79,6 +79,9 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: decision recorded — keep compiled `.resx`/satellite assemblies or move to external editable files (JSON/XML beside the binary); translators can update strings without recompiling
   - Verify: decision in `docs/spec.md`; if external, edit-file smoke test (change string, restart, UI reflects it)
   - Files: `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`, `src/P7mLinuxToolbox.Gui/ViewModels/UiStrings.cs`
+- [x] **Task 22** — Plugin packaging rules and MVVM Toolkit migration (0.3.0)
+  - Acceptance: plugin version must equal host (`+build` ignored); per-plugin folder load context; host-owned assemblies from host, private deps from folder; host/template/plugin view models on `CommunityToolkit.Mvvm`
+  - Verify: `PluginSystemTests` (version normalize, subfolder load, mismatch discard) + full host/plugin suites
 
 ### Phase 3 Checkpoint
 - [ ] GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI

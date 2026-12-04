@@ -20,6 +20,7 @@
   <data name="Cli_Help_XadesVerify" xml:space="preserve"><value>  xades verify --input &lt;xml&gt; [--original &lt;file&gt;] [--trust &lt;cert.cer;...&gt;] [--trust-system] [--report &lt;file.json&gt;] [--json]</value></data>
   <data name="Cli_Help_XadesCountersign" xml:space="preserve"><value>  xades countersign --input &lt;xml&gt; --output &lt;xml&gt; [--signature-id &lt;id&gt; | --signer-index &lt;n&gt;] (--pfx ... | --library ... | --plugin ...)</value></data>
   <data name="Cli_Error_PluginNotFound" xml:space="preserve"><value>Unknown plugin '{0}'. Use 'plugins' to list available plugins.</value></data>
+  <data name="Plugin_Skipped" xml:space="preserve"><value>Plugin '{0}' was skipped: {1}</value></data>
   <data name="Cli_Error_TooManyCredentials" xml:space="preserve"><value>Use only one credential: --pfx, --library, or --plugin.</value></data>
   <data name="Cli_Error_InvalidPackaging" xml:space="preserve"><value>Invalid packaging '{0}'. Use enveloped, enveloping, or detached.</value></data>
   <data name="Cli_Error_MissingVisibleRect" xml:space="preserve"><value>Visible signature box requires --x, --y, --width, and --height together.</value></data>

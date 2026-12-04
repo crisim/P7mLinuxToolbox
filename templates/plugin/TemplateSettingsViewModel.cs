@@ -7,26 +7,23 @@
 // (for example in ~/.config/P7mLinuxToolbox/<plugin-id>.json) and load them in
 // ConnectAsync. CLI users pass the same keys with --plugin-opt.
 
-using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace P7mLinuxToolbox.Plugin.Template;
 
-public sealed class TemplateSettingsViewModel : INotifyPropertyChanged
+public sealed class TemplateSettingsViewModel : ObservableObject
 {
     private string _endpoint = "https://example.test/sign";
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Endpoint
     {
         get => _endpoint;
         set
         {
-            if (EqualityComparer<string>.Default.Equals(_endpoint, value))
-                return;
-            _endpoint = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Endpoint)));
-            // TODO: save the value in your plugin's own settings store.
+            if (SetProperty(ref _endpoint, value))
+            {
+                // TODO: save the value in your plugin's own settings store.
+            }
         }
     }
 }

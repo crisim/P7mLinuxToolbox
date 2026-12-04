@@ -3,6 +3,7 @@
 
 using System.ComponentModel;
 using System.Globalization;
+using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
 
@@ -41,7 +42,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             catalogPath,
             pluginSource: pluginSource,
             pluginsDir: pluginsDir);
-        ShowHomeCommand = new RelayCommand(_ => ShowHome());
+        ShowHomeCommand = new RelayCommand(ShowHome);
         _currentView = Home;
     }
 
@@ -107,7 +108,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
     }
 
-    public RelayCommand ShowHomeCommand { get; }
+    public IRelayCommand ShowHomeCommand { get; }
 
     public bool CanGoBack => !ReferenceEquals(_currentView, Home);
 

@@ -171,6 +171,14 @@ Foundation (solution, projects, models)
 - Verify: spec review + (if external) edit-file smoke test.
 - Files: `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`, `UiStrings.cs`. Scope: S.
 
+**Task 22 — Plugin packaging rules and MVVM Toolkit migration (0.3.0)**
+- Enforce plugin/host version equality using informational versions (ignore `+build` metadata) and report mismatches through `PluginLoadDiagnostic`.
+- Load `plugins/<plugin-id>/*.dll` in one collectible `AssemblyLoadContext` per folder; resolve `P7mLinuxToolbox.Core`, `Avalonia*`, `CommunityToolkit.Mvvm` and BCL/runtime from the host, private dependencies from the plugin folder, then fall back to the host application.
+- Migrate host, template, and external plugin view models from the hand-rolled base/commands to `CommunityToolkit.Mvvm` 8.4.2.
+- Acceptance: matching plugin loads from a subfolder; mismatched version is discarded with a diagnostic; host builds/tests green; template and satellite docs updated.
+- Verify: `PluginSystemTests` (version normalization, subfolder load, mismatch discard) and the full host/plugin suites.
+- Files: `PluginLoader.cs`, GUI/template/plugin view models, `README.md`, `docs/spec.md`, `templates/plugin/README.md`. Scope: M.
+
 **Phase 3 Checkpoint**: GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI.
 
 ### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)

@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
-using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using P7mLinuxToolbox.Core.Localization;
 
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
 /// <summary>Localized UI labels. Re-reads resources on every access; call <see cref="Refresh"/> after changing culture.</summary>
-public sealed class UiStrings : INotifyPropertyChanged
+public sealed class UiStrings : ObservableObject
 {
-    public event PropertyChangedEventHandler? PropertyChanged;
-
     public string this[string key] => Strings.Get(key);
 
     public string AppTitle => Strings.Get("Gui_AppTitle");
@@ -83,6 +81,7 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string Ok => Strings.Get("Gui_Ok");
     public string Cancel => Strings.Get("Gui_Cancel");
     public string PluginNotFound(string id) => Strings.Format("Gui_PluginNotFound", id);
+    public string PluginSkipped(string path, string message) => Strings.Plugin_Skipped(path, message);
     public string PluginUsername => Strings.Get("Gui_PluginUsername");
     public string PluginPassword => Strings.Get("Gui_PluginPassword");
     public string PluginOtp => Strings.Get("Gui_PluginOtp");
@@ -117,13 +116,13 @@ public sealed class UiStrings : INotifyPropertyChanged
             nameof(TsaQualifiedClaim), nameof(TsaStatus), nameof(LevelDescBB), nameof(LevelDescBT),
             nameof(LevelDescBLT), nameof(LevelDescBLTA), nameof(TsaHint), nameof(TsaMissingWarning),
             nameof(MethodPkcs11), nameof(MethodPfx), nameof(Ok), nameof(Cancel),
-            nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp),
+            nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp), nameof(PluginSkipped),
             nameof(PluginSettings), nameof(PluginSettingsNone), nameof(RemoveBox),
             nameof(ShowManualBoxControls), nameof(InvalidRectangle), nameof(ImageLabel),
             nameof(ImageNone), nameof(ImageFromFile), nameof(ImageHandwritten),
             nameof(FitWidth), nameof(FitPage), nameof(SignCancelled), nameof(ImageMissing),
             nameof(InvisibleSignTitle), nameof(InvisibleSignMessage)
         })
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            OnPropertyChanged(name);
     }
 }

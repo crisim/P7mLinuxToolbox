@@ -8,19 +8,27 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Product>P7mLinuxToolbox Plugin Template</Product>
+    <!-- MUST match the host release line. PluginLoader compares the informational
+         version of your plugin assembly with P7mLinuxToolbox.Core and discards
+         mismatches (build metadata after '+' is ignored). When you copy this
+         template into a new repository, keep this property in sync with the host. -->
+    <Version>0.3.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Released host contracts (default). Until P7mLinuxToolbox.Core 0.2.0
+    <!-- Released host contracts (default). Until P7mLinuxToolbox.Core 0.3.0
          is published on nuget.org, comment the PackageReference below and
          uncomment the ProjectReference for local development. -->
-    <PackageReference Include="P7mLinuxToolbox.Core" Version="0.2.0" />
+    <PackageReference Include="P7mLinuxToolbox.Core" Version="0.3.0" />
     <!-- <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" /> -->
     <!-- Plugin-owned view (see TemplateLoginView*): the version MUST match the host
          (currently Avalonia 12.0.4): a different version loads a second copy of the
          Avalonia types and the host ignores your view. No Avalonia.Desktop or theme
          package is needed; the host provides the window and the Fluent theme. -->
     <PackageReference Include="Avalonia" Version="12.0.4" />
+    <!-- Host-shared MVVM toolkit. Use the same version as the host; PluginLoader
+         always resolves it from the host process, never from your plugin folder. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 
 </Project>

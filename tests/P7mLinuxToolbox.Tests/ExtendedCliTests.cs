@@ -124,7 +124,7 @@ public sealed class ExtendedCliTests
     public async Task Plugins_lists_fake_plugin_and_signs_via_plugin()
     {
         var previous = Program.PluginResolver;
-        Program.PluginResolver = _ => [new FakeSignaturePlugin()];
+        Program.PluginResolver = (_, _) => [new FakeSignaturePlugin()];
         var dir = Path.Combine(Path.GetTempPath(), "p7m-plugincli-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try

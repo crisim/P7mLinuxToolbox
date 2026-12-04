@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using P7mLinuxToolbox.Cli;
 using P7mLinuxToolbox.Core;
@@ -89,6 +90,10 @@ public sealed class TrustPolicyTests
     {
         using var cert = TestCertificates.CreateSelfSigned();
         var dir = Path.Combine(Path.GetTempPath(), $"p7m-trust-{Guid.NewGuid():N}");
+        var previousUiCulture = CultureInfo.CurrentUICulture;
+        // The CLI prints localized text; pin English so this assertion does not depend on
+        // the host locale or on which test initialized the GUI culture first.
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         Directory.CreateDirectory(dir);
         try
         {
@@ -121,6 +126,7 @@ public sealed class TrustPolicyTests
         }
         finally
         {
+            CultureInfo.CurrentUICulture = previousUiCulture;
             Directory.Delete(dir, recursive: true);
         }
     }

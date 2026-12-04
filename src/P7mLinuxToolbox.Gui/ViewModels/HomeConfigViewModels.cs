@@ -3,6 +3,7 @@
 
 using System.Collections.ObjectModel;
 using System.Security.Cryptography.X509Certificates;
+using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
 
@@ -14,18 +15,18 @@ public sealed class HomeViewModel : ViewModelBase
     public HomeViewModel(UiStrings strings, Action showSign, Action showVerify, Action showExtract, Action showConfig)
     {
         Strings = strings;
-        ShowSignCommand = new RelayCommand(_ => showSign());
-        ShowVerifyCommand = new RelayCommand(_ => showVerify());
-        ShowExtractCommand = new RelayCommand(_ => showExtract());
-        ShowConfigCommand = new RelayCommand(_ => showConfig());
+        ShowSignCommand = new RelayCommand(showSign);
+        ShowVerifyCommand = new RelayCommand(showVerify);
+        ShowExtractCommand = new RelayCommand(showExtract);
+        ShowConfigCommand = new RelayCommand(showConfig);
     }
 
     public UiStrings Strings { get; }
 
-    public RelayCommand ShowSignCommand { get; }
-    public RelayCommand ShowVerifyCommand { get; }
-    public RelayCommand ShowExtractCommand { get; }
-    public RelayCommand ShowConfigCommand { get; }
+    public IRelayCommand ShowSignCommand { get; }
+    public IRelayCommand ShowVerifyCommand { get; }
+    public IRelayCommand ShowExtractCommand { get; }
+    public IRelayCommand ShowConfigCommand { get; }
 }
 
 /// <summary>Verify view: validates a signature and shows the ETSI report.</summary>
@@ -264,9 +265,9 @@ public sealed class ConfigViewModel : ViewModelBase
         ApplyConfigTsa();
         LoadPluginSettings();
 
-        AddTsaCommand = new RelayCommand(_ => AddTsa());
-        SaveTsaCommand = new RelayCommand(_ => SaveTsa());
-        RemoveTsaCommand = new RelayCommand(_ => RemoveTsa(), _ => SelectedTsa is not null);
+        AddTsaCommand = new RelayCommand(AddTsa);
+        SaveTsaCommand = new RelayCommand(SaveTsa);
+        RemoveTsaCommand = new RelayCommand(RemoveTsa, () => SelectedTsa is not null);
     }
 
     public UiStrings Strings { get; }
@@ -296,11 +297,11 @@ public sealed class ConfigViewModel : ViewModelBase
 
     public bool HasPluginSettingsError => !string.IsNullOrWhiteSpace(PluginSettingsStatusMessage);
 
-    public RelayCommand AddTsaCommand { get; }
+    public IRelayCommand AddTsaCommand { get; }
 
-    public RelayCommand SaveTsaCommand { get; }
+    public IRelayCommand SaveTsaCommand { get; }
 
-    public RelayCommand RemoveTsaCommand { get; }
+    public IRelayCommand RemoveTsaCommand { get; }
 
     public string SelectedLanguage
     {
@@ -324,7 +325,7 @@ public sealed class ConfigViewModel : ViewModelBase
             LoadEditor(value);
             ApplyConfigTsa();
             Persist();
-            RemoveTsaCommand.RaiseCanExecuteChanged();
+            RemoveTsaCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -340,17 +341,25 @@ public sealed class ConfigViewModel : ViewModelBase
     private void LoadPluginSettings()
     {
         IReadOnlyList<ISignaturePlugin> plugins;
+        var diagnostics = new List<PluginLoadDiagnostic>();
         try
         {
             plugins = _pluginSource is not null
                 ? _pluginSource()
-                : PluginLoader.LoadFromDirectory(_pluginsDir ?? Path.Combine(AppContext.BaseDirectory, "plugins"));
+                : PluginLoader.LoadFromDirectory(
+                    _pluginsDir ?? Path.Combine(AppContext.BaseDirectory, "plugins"),
+                    diagnostics.Add);
         }
         catch (Exception ex)
         {
             PluginSettingsStatusMessage = ex.Message;
             return;
         }
+
+        if (diagnostics.Count > 0)
+            PluginSettingsStatusMessage = string.Join(
+                Environment.NewLine,
+                diagnostics.Select(d => Strings.PluginSkipped(Path.GetFileName(d.Path), d.Message)));
 
         foreach (var plugin in plugins)
         {

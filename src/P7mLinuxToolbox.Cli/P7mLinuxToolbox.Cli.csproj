@@ -4,6 +4,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" />
+    <!-- Host-shared plugin dependency: ensure the CLI also provides the assembly the
+         PluginLoader never loads from a plugin folder. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 
   <PropertyGroup>

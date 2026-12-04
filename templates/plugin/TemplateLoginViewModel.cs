@@ -5,25 +5,22 @@
 // restyle freely (add your logo, help links, extra fields). Values use the same
 // "username"/"password"/"otp" keys so CLI --plugin-opt stays compatible.
 
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
+using CommunityToolkit.Mvvm.ComponentModel;
 using P7mLinuxToolbox.Core.Abstractions;
 
 namespace P7mLinuxToolbox.Plugin.Template;
 
-public sealed class TemplateLoginViewModel : INotifyPropertyChanged, IPluginOptionsSource
+public sealed class TemplateLoginViewModel : ObservableObject, IPluginOptionsSource
 {
     private string _username = string.Empty;
     private string _password = string.Empty;
     private string _otp = string.Empty;
 
-    public event PropertyChangedEventHandler? PropertyChanged;
+    public string Username { get => _username; set => SetProperty(ref _username, value); }
 
-    public string Username { get => _username; set => Set(ref _username, value); }
+    public string Password { get => _password; set => SetProperty(ref _password, value); }
 
-    public string Password { get => _password; set => Set(ref _password, value); }
-
-    public string Otp { get => _otp; set => Set(ref _otp, value); }
+    public string Otp { get => _otp; set => SetProperty(ref _otp, value); }
 
     public IReadOnlyDictionary<string, string?> GetOptions() => new Dictionary<string, string?>
     {
@@ -31,13 +28,4 @@ public sealed class TemplateLoginViewModel : INotifyPropertyChanged, IPluginOpti
         ["password"] = Password,
         ["otp"] = Otp
     };
-
-    private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-            return false;
-        field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-        return true;
-    }
 }

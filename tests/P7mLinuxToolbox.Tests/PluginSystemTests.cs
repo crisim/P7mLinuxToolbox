@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -65,6 +68,79 @@ public sealed class PluginSystemTests
     }
 
     [Fact]
+    public void Host_version_ignores_build_metadata()
+    {
+        Assert.Equal("0.3.0", PluginLoader.NormalizeInformationalVersion("0.3.0+abc123"));
+        Assert.Equal("0.3.0", PluginLoader.NormalizeInformationalVersion("0.3.0"));
+        Assert.Equal("0.3.0-alpha", PluginLoader.NormalizeInformationalVersion("0.3.0-alpha+abc123"));
+    }
+
+    [Fact]
+    public void Plugin_version_must_match_host_informational_version()
+    {
+        Assert.True(PluginLoader.IsHostCompatible(DynamicAssemblyWithVersion(PluginLoader.HostVersion + "+build")));
+        Assert.False(PluginLoader.IsHostCompatible(DynamicAssemblyWithVersion("0.0.1")));
+    }
+
+    [Fact]
+    public void Plugin_loader_discovers_plugin_in_per_plugin_subfolder()
+    {
+        var root = CreatePluginFolderCopy("fake-test");
+        try
+        {
+            var diagnostics = new List<PluginLoadDiagnostic>();
+            var plugins = PluginLoader.LoadFromDirectory(root, diagnostics.Add);
+
+            Assert.Contains(plugins, p => p.Id == "fake-test");
+            Assert.DoesNotContain(diagnostics, d => d.Message.Contains("version mismatch", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            TryDelete(root);
+        }
+    }
+
+    [Fact]
+    public void Plugin_loader_uses_host_core_when_a_copy_ships_in_the_plugin_folder()
+    {
+        var root = CreatePluginFolderCopy("fake-test");
+        try
+        {
+            var core = typeof(PluginLoader).Assembly.Location;
+            File.Copy(core, Path.Combine(root, "fake-test", Path.GetFileName(core)));
+
+            var plugins = PluginLoader.LoadFromDirectory(root, _ => { });
+            var plugin = Assert.Single(plugins, p => p.Id == "fake-test");
+
+            var context = AssemblyLoadContext.GetLoadContext(plugin.GetType().Assembly);
+            Assert.NotNull(context);
+            Assert.DoesNotContain(context.Assemblies, a => a.GetName().Name == "P7mLinuxToolbox.Core");
+        }
+        finally
+        {
+            TryDelete(root);
+        }
+    }
+
+    [Fact]
+    public void Plugin_loader_discards_version_mismatch_and_reports_it()
+    {
+        var root = CreatePluginFolderCopy("fake-test");
+        try
+        {
+            var diagnostics = new List<PluginLoadDiagnostic>();
+            var plugins = PluginLoader.LoadFromDirectory(root, diagnostics.Add, _ => false);
+
+            Assert.DoesNotContain(plugins, p => p.Id == "fake-test");
+            Assert.Contains(diagnostics, d => d.Message.Contains("version mismatch", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            TryDelete(root);
+        }
+    }
+
+    [Fact]
     public async Task Remote_signer_signs_cades_pades_xades_and_verifies()
     {
         var plugin = new FakeSignaturePlugin();
@@ -101,6 +177,38 @@ public sealed class PluginSystemTests
             SignedXml: xadesSigned.SignedXml,
             TrustAnchors: [anchor]));
         Assert.Equal(ValidationIndication.TotalPassed, Assert.Single(xadesReport.Signers).Indication);
+    }
+
+    private static Assembly DynamicAssemblyWithVersion(string version)
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(
+            new AssemblyName("VersionProbe" + Guid.NewGuid().ToString("N")),
+            AssemblyBuilderAccess.Run);
+        var ctor = typeof(AssemblyInformationalVersionAttribute).GetConstructor([typeof(string)])!;
+        assembly.SetCustomAttribute(new CustomAttributeBuilder(ctor, [version]));
+        return assembly;
+    }
+
+    private static string CreatePluginFolderCopy(string folderName)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "p7m-plugins-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(root, folderName);
+        Directory.CreateDirectory(folder);
+        var source = typeof(FakeSignaturePlugin).Assembly.Location;
+        File.Copy(source, Path.Combine(folder, Path.GetFileName(source)));
+        return root;
+    }
+
+    private static void TryDelete(string directory)
+    {
+        try
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        catch
+        {
+            // Best-effort cleanup: a collectible load context may still hold the file.
+        }
     }
 
     private static byte[] MakeMinimalPdf()

@@ -32,6 +32,7 @@ public static class Strings
     public static string Cli_Help_XadesVerify => Get(nameof(Cli_Help_XadesVerify));
     public static string Cli_Help_XadesCountersign => Get(nameof(Cli_Help_XadesCountersign));
     public static string Cli_Error_PluginNotFound(string id) => Format(nameof(Cli_Error_PluginNotFound), id);
+    public static string Plugin_Skipped(string path, string message) => Format(nameof(Plugin_Skipped), path, message);
     public static string Cli_Error_TooManyCredentials => Get(nameof(Cli_Error_TooManyCredentials));
     public static string Cli_Error_InvalidPackaging(string value) => Format(nameof(Cli_Error_InvalidPackaging), value);
     public static string Cli_Error_MissingVisibleRect => Get(nameof(Cli_Error_MissingVisibleRect));

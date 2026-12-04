@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
@@ -103,27 +104,27 @@ public sealed class SignViewModel : ViewModelBase
         AvailableTsas = [];
         AvailableMethods = [];
         AvailableImageSources = [];
+        StatusMessage = Strings.StatusReady;
         RefreshLevels();
         RefreshTsas();
         RefreshMethods();
         RefreshImageSources();
-        StatusMessage = Strings.StatusReady;
 
-        GoPreviousPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage - 1, ct));
-        GoNextPageCommand = new AsyncRelayCommand(async (_, ct) => await GoToPageAsync(CurrentPage + 1, ct));
-        ZoomInCommand = new AsyncRelayCommand(async (_, ct) => await SetZoomAsync(ZoomPercent * 1.25, SignZoomMode.Manual, ct));
-        ZoomOutCommand = new AsyncRelayCommand(async (_, ct) => await SetZoomAsync(ZoomPercent / 1.25, SignZoomMode.Manual, ct));
-        FitWidthCommand = new AsyncRelayCommand(async (_, ct) => await SetZoomAsync(ZoomPercent, SignZoomMode.FitWidth, ct));
-        FitPageCommand = new AsyncRelayCommand(async (_, ct) => await SetZoomAsync(ZoomPercent, SignZoomMode.FitPage, ct));
-        AddManualBoxCommand = new RelayCommand(_ => AddManualBox());
-        RemoveSelectedBoxCommand = new RelayCommand(_ => RemoveSelectedBox(), _ => HasBoxes);
+        GoPreviousPageCommand = new AsyncRelayCommand(ct => GoToPageAsync(CurrentPage - 1, ct));
+        GoNextPageCommand = new AsyncRelayCommand(ct => GoToPageAsync(CurrentPage + 1, ct));
+        ZoomInCommand = new AsyncRelayCommand(ct => SetZoomAsync(ZoomPercent * 1.25, SignZoomMode.Manual, ct));
+        ZoomOutCommand = new AsyncRelayCommand(ct => SetZoomAsync(ZoomPercent / 1.25, SignZoomMode.Manual, ct));
+        FitWidthCommand = new AsyncRelayCommand(ct => SetZoomAsync(ZoomPercent, SignZoomMode.FitWidth, ct));
+        FitPageCommand = new AsyncRelayCommand(ct => SetZoomAsync(ZoomPercent, SignZoomMode.FitPage, ct));
+        AddManualBoxCommand = new RelayCommand(AddManualBox);
+        RemoveSelectedBoxCommand = new RelayCommand(RemoveSelectedBox, () => HasBoxes);
         Boxes.CollectionChanged += (_, _) =>
         {
             Raise(nameof(HasBoxes));
             Raise(nameof(CanDrawBox));
             Raise(nameof(CanSelectField));
             Raise(nameof(IsImageSelectionValid));
-            RemoveSelectedBoxCommand.RaiseCanExecuteChanged();
+            RemoveSelectedBoxCommand.NotifyCanExecuteChanged();
         };
     }
 
@@ -207,10 +208,17 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Discovers signature plugins and refreshes the method selector, preserving option instances and selection.</summary>
     public void RefreshMethods()
     {
+        var diagnostics = new List<PluginLoadDiagnostic>();
         IReadOnlyList<ISignaturePlugin> plugins = _pluginSource is not null
             ? _pluginSource()
-            : PluginLoader.LoadFromDirectory(_pluginsDir ?? Path.Combine(AppContext.BaseDirectory, "plugins"));
+            : PluginLoader.LoadFromDirectory(
+                _pluginsDir ?? Path.Combine(AppContext.BaseDirectory, "plugins"),
+                diagnostics.Add);
         _plugins = plugins;
+        if (diagnostics.Count > 0)
+            StatusMessage = string.Join(
+                Environment.NewLine,
+                diagnostics.Select(d => Strings.PluginSkipped(Path.GetFileName(d.Path), d.Message)));
 
         var wanted = new List<(string Id, string Name, bool IsPlugin)>
         {
@@ -349,17 +357,17 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Preview rectangles for the empty fields, in PDF points. Empty when positions are unknown.</summary>
     public IReadOnlyList<SignatureFieldLayout> FieldLayouts { get; private set; } = [];
 
-    public AsyncRelayCommand GoPreviousPageCommand { get; }
+    public IAsyncRelayCommand GoPreviousPageCommand { get; }
 
-    public AsyncRelayCommand GoNextPageCommand { get; }
+    public IAsyncRelayCommand GoNextPageCommand { get; }
 
-    public AsyncRelayCommand ZoomInCommand { get; }
+    public IAsyncRelayCommand ZoomInCommand { get; }
 
-    public AsyncRelayCommand ZoomOutCommand { get; }
+    public IAsyncRelayCommand ZoomOutCommand { get; }
 
-    public AsyncRelayCommand FitWidthCommand { get; }
+    public IAsyncRelayCommand FitWidthCommand { get; }
 
-    public AsyncRelayCommand FitPageCommand { get; }
+    public IAsyncRelayCommand FitPageCommand { get; }
 
     public double ZoomPercent
     {
@@ -404,9 +412,9 @@ public sealed class SignViewModel : ViewModelBase
             await RenderCurrentPageAsync(cancellationToken);
     }
 
-    public RelayCommand AddManualBoxCommand { get; }
+    public IRelayCommand AddManualBoxCommand { get; }
 
-    public RelayCommand RemoveSelectedBoxCommand { get; }
+    public IRelayCommand RemoveSelectedBoxCommand { get; }
 
     public const string ImageSourceNoneId = "img-none";
     public const string ImageSourceFileId = "img-file";

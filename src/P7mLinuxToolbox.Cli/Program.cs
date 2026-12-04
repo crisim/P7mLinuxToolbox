@@ -12,7 +12,11 @@ namespace P7mLinuxToolbox.Cli;
 
 public static class Program
 {
-    public static Func<string, IReadOnlyList<ISignaturePlugin>> PluginResolver { get; set; } =
+    public delegate IReadOnlyList<ISignaturePlugin> PluginResolverDelegate(
+        string directory,
+        Action<PluginLoadDiagnostic>? onDiagnostic);
+
+    public static PluginResolverDelegate PluginResolver { get; set; } =
         PluginLoader.LoadFromDirectory;
 
     public static async Task<int> Main(string[] args)
@@ -91,7 +95,7 @@ public static class Program
         var contentType = opts.GetValueOrDefault("detached") is not null ? CadesContentType.Detached : CadesContentType.Enveloped;
         var (level, tsaUrl) = ResolveSigning(opts);
         var content = await File.ReadAllBytesAsync(input);
-        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
         var result = await operations.SignAsync(new CadesSignOptions(
             Content: content,
             Signer: credential.Signer,
@@ -185,7 +189,7 @@ public static class Program
         var signerIndex = opts.TryGetValue("signer-index", out var si) && int.TryParse(si, out var i) ? i : 0;
         var (level, tsaUrl) = ResolveSigning(opts);
         var signature = await File.ReadAllBytesAsync(input);
-        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
         var result = await operations.CounterSignAsync(new CadesCounterSignOptions(
             Signature: signature,
             Signer: credential.Signer,
@@ -239,7 +243,10 @@ public static class Program
     static async Task<int> PluginsAsync(Dictionary<string, string?> opts, TextWriter stdout, TextWriter stderr)
     {
         var dir = opts.GetValueOrDefault("plugins-dir") ?? "plugins";
-        var plugins = PluginResolver(dir);
+        var diagnostics = new List<PluginLoadDiagnostic>();
+        var plugins = PluginResolver(dir, diagnostics.Add);
+        foreach (var diagnostic in diagnostics)
+            stderr.WriteLine(Strings.Plugin_Skipped(Path.GetFileName(diagnostic.Path), diagnostic.Message));
         var json = JsonSerializer.Serialize(plugins.Select(p => new
         {
             p.Id, p.DisplayName, p.Description
@@ -320,7 +327,7 @@ public static class Program
         var output = Require(opts, "output");
         var (level, tsaUrl) = ResolveSigning(opts);
         var pdf = await File.ReadAllBytesAsync(input);
-        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
         var visible = BuildVisibleSignature(opts);
         var signed = await operations.SignAsync(new PadesSignOptions(
             PdfDocument: pdf,
@@ -388,7 +395,7 @@ public static class Program
         var packaging = ParsePackaging(opts);
         var (level, tsaUrl) = ResolveSigning(opts);
         var content = await File.ReadAllBytesAsync(input);
-        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
         var dataUri = opts.GetValueOrDefault("data-uri");
         var signed = await operations.SignAsync(new XadesSignOptions(
             Content: content,
@@ -419,7 +426,7 @@ public static class Program
         var input = Require(opts, "input");
         var output = Require(opts, "output");
         var signedXml = await File.ReadAllBytesAsync(input);
-        var credential = await ResolveCredentialAsync(rawArgs, opts);
+        var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
         var signatureId = opts.GetValueOrDefault("signature-id");
         var signerIndex = opts.TryGetValue("signer-index", out var si) && int.TryParse(si, out var i) ? i : 0;
         var (level, tsaUrl) = ResolveSigning(opts);
@@ -498,7 +505,7 @@ public static class Program
 
     sealed record Credential(X509Certificate2? Certificate, Pkcs11SignerSpec? Signer, IRemoteSigner? RemoteSigner);
 
-    static async Task<Credential> ResolveCredentialAsync(string[] rawArgs, Dictionary<string, string?> opts)
+    static async Task<Credential> ResolveCredentialAsync(string[] rawArgs, Dictionary<string, string?> opts, TextWriter stderr)
     {
         var cert = LoadCertificate(opts);
         var signer = BuildSigner(opts);
@@ -511,7 +518,11 @@ public static class Program
             return new Credential(cert, signer, null);
 
         var dir = opts.GetValueOrDefault("plugins-dir") ?? "plugins";
-        var plugin = PluginResolver(dir).FirstOrDefault(p => string.Equals(p.Id, pluginId, StringComparison.OrdinalIgnoreCase))
+        var diagnostics = new List<PluginLoadDiagnostic>();
+        var plugins = PluginResolver(dir, diagnostics.Add);
+        foreach (var diagnostic in diagnostics)
+            stderr.WriteLine(Strings.Plugin_Skipped(Path.GetFileName(diagnostic.Path), diagnostic.Message));
+        var plugin = plugins.FirstOrDefault(p => string.Equals(p.Id, pluginId, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException(Strings.Cli_Error_PluginNotFound(pluginId!));
         var remote = await plugin.ConnectAsync(CollectPluginOptions(rawArgs), ConsolePromptHandler);
         return new Credential(null, null, remote);
