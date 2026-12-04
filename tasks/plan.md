@@ -190,6 +190,20 @@ Foundation (solution, projects, models)
   discovers the plugin; CI release job observed on the next tag.
 - Files: `scripts/package-release.sh` (both repos), `.github/workflows/build.yml` (both repos), `README.md` (both repos). Scope: S.
 
+**Task 24 — GUI branding: app icon, startup banner, theme-aware top-bar logo**
+- Source or create suitably licensed artwork (original or MIT/CC0-compatible; no third-party
+  copyrighted assets): an app/window icon, a Home (startup) banner, and a compact top-bar logo
+  with separate Light and Dark variants.
+- Ship the files under `src/P7mLinuxToolbox.Gui/Assets/` as `AvaloniaResource`; set the window
+  icon, show the banner on the Home view, and place the logo in the `MainWindow` top bar,
+  switching variants with the Fluent theme (actual theme variant), with a sensible default while
+  following the system theme.
+- Acceptance: icon shows on the window and packaged builds; banner visible on startup/Home;
+  top-bar logo legible in both Light and Dark themes on Windows and Linux.
+- Verify: manual smoke test on Windows and Linux x light/dark, plus GUI/ViewModel tests green.
+- Files: `src/P7mLinuxToolbox.Gui/Assets/**`, `MainWindow.axaml`, `Views/HomeView.axaml`,
+  `App.axaml`, GUI `csproj`. Scope: S.
+
 **Phase 3 Checkpoint**: GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI.
 
 ### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)

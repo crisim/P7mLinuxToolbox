@@ -85,6 +85,9 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 - [ ] **Task 23** — Tag-triggered release assets
   - Acceptance: pushing a `v*` tag produces a GitHub Release with the expected assets (host: 4 CLI+GUI archives + checksums; plugin: `plugins/aruba-sign/` zip + checksums)
   - Verify: `scripts/package-release.sh <version>` checksums pass + packaged CLI discovers the plugin; CI `release` job observed on the next tag
+- [ ] **Task 24** — GUI branding: app icon, startup banner, theme-aware top-bar logo
+  - Acceptance: suitably licensed icon/banner/logo (Light + Dark variants) shipped under `Gui/Assets/`; icon on window and packages, banner on Home, logo in top bar switching with the theme
+  - Verify: manual smoke test on Windows and Linux x light/dark + GUI/ViewModel tests green
 
 ### Phase 3 Checkpoint
 - [ ] GUI usable, documented, polished, and ArubaSignService plugin reachable from CLI and GUI
