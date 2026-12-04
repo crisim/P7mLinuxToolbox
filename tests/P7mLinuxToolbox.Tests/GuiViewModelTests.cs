@@ -85,6 +85,49 @@ public sealed class GuiViewModelTests
     }
 
     [Fact]
+    public async Task Leaving_verify_resets_its_form_and_report()
+    {
+        using var _ = new UiCultureScope("en");
+        var shell = new MainWindowViewModel(new FakePreviewService());
+        var missing = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.p7m");
+        shell.ShowVerify();
+        shell.Verify.InputPath = "scan.p7m";
+        shell.Verify.TrustAnchorPath = "anchor.cer";
+        Assert.Equal("CAdES", shell.Verify.DetectedMethod);
+
+        await shell.Verify.VerifyAsync(missing);
+        Assert.NotEmpty(shell.Verify.ReportLines);
+        Assert.NotEqual("Ready", shell.Verify.StatusMessage);
+
+        shell.ShowHome();
+
+        Assert.Equal(string.Empty, shell.Verify.InputPath);
+        Assert.Equal(string.Empty, shell.Verify.TrustAnchorPath);
+        Assert.Equal(string.Empty, shell.Verify.DetectedMethod);
+        Assert.Equal(string.Empty, shell.Verify.OverallIndication);
+        Assert.Empty(shell.Verify.ReportLines);
+        Assert.Equal("Ready", shell.Verify.StatusMessage);
+    }
+
+    [Fact]
+    public async Task Leaving_extract_resets_its_form_and_status()
+    {
+        using var _ = new UiCultureScope("en");
+        var shell = new MainWindowViewModel(new FakePreviewService());
+        var missing = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.p7m");
+        shell.ShowExtract();
+        shell.Extract.InputPath = "document.p7m";
+
+        await shell.Extract.ExtractAsync(missing, Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.bin"));
+        Assert.NotEqual("Ready", shell.Extract.StatusMessage);
+
+        shell.ShowHome();
+
+        Assert.Equal(string.Empty, shell.Extract.InputPath);
+        Assert.Equal("Ready", shell.Extract.StatusMessage);
+    }
+
+    [Fact]
     public void Shell_construction_defaults_ui_culture_to_english()
     {
         using var _ = new UiCultureScope("it");

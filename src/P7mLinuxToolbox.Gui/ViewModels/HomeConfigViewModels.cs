@@ -80,6 +80,17 @@ public sealed class VerifyViewModel : ViewModelBase
         _ => format.ToString().ToUpperInvariant()
     };
 
+    /// <summary>Clears the form and report (Back navigation), so re-entering Verify starts fresh.</summary>
+    public void Reset()
+    {
+        InputPath = string.Empty;
+        TrustAnchorPath = string.Empty;
+        OverallIndication = string.Empty;
+        DetectedMethod = string.Empty;
+        ReportLines.Clear();
+        StatusMessage = Strings.StatusReady;
+    }
+
     public async Task VerifyAsync(string inputPath, CancellationToken cancellationToken = default)
     {
         ReportLines.Clear();
@@ -175,6 +186,13 @@ public sealed class ExtractViewModel : ViewModelBase
     public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
 
     /// <summary>Extracts the original document from a .p7m envelope, or strips signatures from an .xml file.</summary>
+    /// <summary>Clears the form (Back navigation), so re-entering Extract starts fresh.</summary>
+    public void Reset()
+    {
+        InputPath = string.Empty;
+        StatusMessage = Strings.StatusReady;
+    }
+
     public async Task ExtractAsync(string inputPath, string outputPath, CancellationToken cancellationToken = default)
     {
         try
