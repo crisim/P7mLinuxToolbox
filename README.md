@@ -79,7 +79,7 @@ dotnet run --project src/P7mLinuxToolbox.Cli -- test-files
 dotnet run --project src/P7mLinuxToolbox.Gui -c Release
 ```
 
-The GUI has a **Dark theme** toggle in the top bar. The choice is saved in
+The GUI has a **Dark theme** toggle in the top bar. The selected theme and language are saved in
 `%APPDATA%/P7mLinuxToolbox/gui-settings.json` (Windows) or
 `~/.config/P7mLinuxToolbox/gui-settings.json` (Linux) and restored at launch.
 
@@ -171,7 +171,7 @@ dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 
 ## Localization
 
-- The GUI starts in **English** regardless of OS locale and can switch to Italian from the Config page.
+- The GUI starts in **English** regardless of OS locale and can switch to Italian from the Config page; the choice is saved and restored at launch.
 - The CLI follows the process culture: with `LANG=it_IT.UTF-8` it prints Italian, otherwise it falls back to English.
 - Translations use standard .NET `.resx` resources under `src/P7mLinuxToolbox.Core/Localization/` (`Strings.resx` neutral/English, `Strings.<culture>.resx` for additional locales).
 

@@ -89,10 +89,10 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: suitably licensed icon/banner/logo (Light + Dark variants) shipped under `Gui/Assets/`; icon on window and packages, banner on Home, logo in top bar switching with the theme
   - Verify: manual smoke test on Windows and Linux x light/dark + GUI/ViewModel tests green
   - Implemented: original MIT-licensed P7m/signature/seal artwork; Light = beige + red, Dark = graphite + cyan; `BrandingTests` cover embedded assets and theme switching
-- [x] **Task 25** — Runtime Light/Dark theme switch with persisted preference
-  - Acceptance: top-bar toggle changes the active theme immediately; the choice is saved in `gui-settings.json` and restored at launch; labels are localized
+- [x] **Task 25** — Runtime Light/Dark theme switch and language persistence
+  - Acceptance: top-bar toggle changes the active theme immediately; theme and selected language are saved in `gui-settings.json` and restored at launch; labels are localized
   - Verify: `ThemeSwitchTests` + full offline suite green
-  - Files: `MainWindow.axaml(.cs)`, `GuiSettingsStore.cs`, localization resources, tests
+  - Files: `MainWindow.axaml(.cs)`, `GuiSettingsStore.cs`, `MainWindowViewModel.cs`, localization resources, tests
 
 ### Phase 3 Checkpoint
 - [ ] GUI usable, documented, polished, and an external signature plugin reachable from CLI and GUI

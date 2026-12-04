@@ -29,9 +29,12 @@ public partial class MainWindow : Window
     public MainWindow(string? settingsPath)
     {
         _settingsPath = settingsPath ?? GuiSettingsStore.DefaultPath();
-        ApplySavedTheme();
+        var settings = GuiSettingsStore.Load(_settingsPath);
+        ApplySavedTheme(settings.Theme);
         InitializeComponent();
-        DataContext = new MainWindowViewModel();
+        DataContext = new MainWindowViewModel(
+            initialLanguage: settings.Language,
+            persistLanguage: PersistLanguage);
         _themeSwitch = this.FindControl<CheckBox>("ThemeSwitch");
         if (_themeSwitch is not null)
             _themeSwitch.IsCheckedChanged += (_, _) => OnThemeSwitchChanged();
@@ -45,10 +48,9 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
-    private void ApplySavedTheme()
+    private void ApplySavedTheme(string? theme)
     {
-        var saved = GuiSettingsStore.Load(_settingsPath);
-        var variant = saved.Theme?.Trim().ToLowerInvariant() switch
+        var variant = theme?.Trim().ToLowerInvariant() switch
         {
             "dark" => ThemeVariant.Dark,
             "light" => ThemeVariant.Light,
@@ -74,15 +76,25 @@ public partial class MainWindow : Window
         else
             RequestedThemeVariant = variant;
 
+        PersistSettings(settings => settings.Theme = dark
+            ? GuiSettingsStore.DarkTheme
+            : GuiSettingsStore.LightTheme);
+    }
+
+    private void PersistLanguage(string language)
+        => PersistSettings(settings => settings.Language = language);
+
+    private void PersistSettings(Action<GuiSettings> update)
+    {
         try
         {
             var settings = GuiSettingsStore.Load(_settingsPath);
-            settings.Theme = dark ? GuiSettingsStore.DarkTheme : GuiSettingsStore.LightTheme;
+            update(settings);
             GuiSettingsStore.Save(settings, _settingsPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            // Switching theme must keep working even when the config directory is read-only.
+            // UI preferences must keep working even when the config directory is read-only.
         }
     }
 

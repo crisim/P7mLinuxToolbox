@@ -11,6 +11,9 @@ public sealed class GuiSettings
 {
     /// <summary>Saved theme: <see cref="GuiSettingsStore.LightTheme"/> or <see cref="GuiSettingsStore.DarkTheme"/>; null follows the system.</summary>
     public string? Theme { get; set; }
+
+    /// <summary>Selected UI language code, for example <c>en</c> or <c>it</c>.</summary>
+    public string? Language { get; set; }
 }
 
 /// <summary>Loads and saves GUI preferences under the application data/config directory.</summary>

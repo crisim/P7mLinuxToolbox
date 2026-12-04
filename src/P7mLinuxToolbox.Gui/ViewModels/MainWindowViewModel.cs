@@ -3,6 +3,7 @@
 
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
@@ -12,6 +13,7 @@ namespace P7mLinuxToolbox.Gui.ViewModels;
 /// <summary>Shell navigator: home chooser plus Sign/Verify/Extract/Config views.</summary>
 public sealed class MainWindowViewModel : ViewModelBase
 {
+    private readonly Action<string>? _persistLanguage;
     private ViewModelBase _currentView;
     private string _selectedLanguage = "en";
 
@@ -19,8 +21,13 @@ public sealed class MainWindowViewModel : ViewModelBase
         IPdfPreviewService? preview = null,
         string? pluginsDir = null,
         Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null,
-        string? catalogPath = null)
+        string? catalogPath = null,
+        string? initialLanguage = null,
+        Action<string>? persistLanguage = null)
     {
+        Languages = ["en", "it"];
+        _selectedLanguage = NormalizeLanguage(initialLanguage);
+        _persistLanguage = persistLanguage;
         var culture = CultureInfo.GetCultureInfo(_selectedLanguage);
         CultureInfo.CurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
@@ -28,7 +35,6 @@ public sealed class MainWindowViewModel : ViewModelBase
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         Strings = new UiStrings();
         Config = new ToolConfig();
-        Languages = ["en", "it"];
         Home = new HomeViewModel(Strings, ShowSign, ShowVerify, ShowExtract, ShowConfig);
         Sign = new SignViewModel(
             Strings, Config, preview, catalogPath, pluginSource: pluginSource, pluginsDir: pluginsDir);
@@ -42,6 +48,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             catalogPath,
             pluginSource: pluginSource,
             pluginsDir: pluginsDir);
+        ConfigView.SyncLanguage(_selectedLanguage);
         ShowHomeCommand = new RelayCommand(ShowHome);
         _currentView = Home;
     }
@@ -143,7 +150,13 @@ public sealed class MainWindowViewModel : ViewModelBase
         Sign.RefreshImageSources();
         Raise(nameof(SelectedLanguage));
         Raise(nameof(StatusMessage));
+        _persistLanguage?.Invoke(language);
     }
+
+    private string NormalizeLanguage(string? language)
+        => language is not null && Languages.Contains(language, StringComparer.OrdinalIgnoreCase)
+            ? language.ToLowerInvariant()
+            : "en";
 
     private void ForwardStatus(object? sender, PropertyChangedEventArgs e)
     {
