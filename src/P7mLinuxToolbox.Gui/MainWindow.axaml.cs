@@ -5,26 +5,101 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using P7mLinuxToolbox.Gui.ViewModels;
 
 namespace P7mLinuxToolbox.Gui;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly string _settingsPath;
+    private readonly CheckBox? _themeSwitch;
+    private bool _syncingTheme;
+
+    public MainWindow() : this(null)
     {
+    }
+
+    public MainWindow(string? settingsPath)
+    {
+        _settingsPath = settingsPath ?? GuiSettingsStore.DefaultPath();
+        ApplySavedTheme();
         InitializeComponent();
         DataContext = new MainWindowViewModel();
+        _themeSwitch = this.FindControl<CheckBox>("ThemeSwitch");
+        if (_themeSwitch is not null)
+            _themeSwitch.IsCheckedChanged += (_, _) => OnThemeSwitchChanged();
         BrandTheme.AttachImagePair(this, "LightBrandLogo", "DarkBrandLogo");
+        ActualThemeVariantChanged += (_, _) => SyncThemeSwitch();
+        AttachedToVisualTree += (_, _) => SyncThemeSwitch();
+        SyncThemeSwitch();
         ApplyWindowIcon();
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+    }
+
+    private void ApplySavedTheme()
+    {
+        var saved = GuiSettingsStore.Load(_settingsPath);
+        var variant = saved.Theme?.Trim().ToLowerInvariant() switch
+        {
+            "dark" => ThemeVariant.Dark,
+            "light" => ThemeVariant.Light,
+            _ => null
+        };
+        if (variant is null)
+            return;
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = variant;
+        else
+            RequestedThemeVariant = variant;
+    }
+
+    private void OnThemeSwitchChanged()
+    {
+        if (_syncingTheme)
+            return;
+
+        var dark = _themeSwitch?.IsChecked == true;
+        var variant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = variant;
+        else
+            RequestedThemeVariant = variant;
+
+        try
+        {
+            var settings = GuiSettingsStore.Load(_settingsPath);
+            settings.Theme = dark ? GuiSettingsStore.DarkTheme : GuiSettingsStore.LightTheme;
+            GuiSettingsStore.Save(settings, _settingsPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // Switching theme must keep working even when the config directory is read-only.
+        }
+    }
+
+    private void SyncThemeSwitch()
+    {
+        if (_themeSwitch is null)
+            return;
+
+        _syncingTheme = true;
+        try
+        {
+            _themeSwitch.IsChecked = ActualThemeVariant == ThemeVariant.Dark;
+        }
+        finally
+        {
+            _syncingTheme = false;
+        }
     }
 
     private void ApplyWindowIcon()

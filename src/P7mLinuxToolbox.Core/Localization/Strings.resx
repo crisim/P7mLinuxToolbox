@@ -31,6 +31,7 @@
   <data name="Gui_LibraryLabel" xml:space="preserve"><value>PKCS#11 library</value></data>
   <data name="Gui_PinLabel" xml:space="preserve"><value>PIN</value></data>
   <data name="Gui_LanguageLabel" xml:space="preserve"><value>Language</value></data>
+  <data name="Gui_ThemeDark" xml:space="preserve"><value>Dark theme</value></data>
   <data name="Gui_PreviewTitle" xml:space="preserve"><value>PDF preview</value></data>
   <data name="Gui_PageLabel" xml:space="preserve"><value>Page</value></data>
   <data name="Gui_PlacementTitle" xml:space="preserve"><value>Signature placement</value></data>

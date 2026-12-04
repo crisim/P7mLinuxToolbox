@@ -18,6 +18,7 @@ public sealed class UiStrings : ObservableObject
     public string LibraryLabel => Strings.Get("Gui_LibraryLabel");
     public string PinLabel => Strings.Get("Gui_PinLabel");
     public string LanguageLabel => Strings.Get("Gui_LanguageLabel");
+    public string ThemeDark => Strings.Get("Gui_ThemeDark");
     public string PreviewTitle => Strings.Get("Gui_PreviewTitle");
     public string PageLabel => Strings.Get("Gui_PageLabel");
     public string PlacementTitle => Strings.Get("Gui_PlacementTitle");
@@ -107,7 +108,7 @@ public sealed class UiStrings : ObservableObject
         foreach (var name in new[]
         {
             "Item[]", nameof(AppTitle), nameof(FileLabel), nameof(Browse), nameof(FormatLabel),
-            nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(PreviewTitle),
+            nameof(LibraryLabel), nameof(PinLabel), nameof(LanguageLabel), nameof(ThemeDark), nameof(PreviewTitle),
             nameof(PageLabel), nameof(PlacementTitle), nameof(DrawBox), nameof(FieldsLabel),
             nameof(CoordsHint), nameof(AddBox), nameof(BoxesLabel), nameof(PadTitle),
             nameof(ClearPad), nameof(StatusReady), nameof(Sign), nameof(Verify), nameof(Extract), nameof(Config), nameof(Back), nameof(HomeTitle), nameof(BrandTagline), nameof(SignTitle), nameof(VerifyTitle), nameof(ExtractTitle), nameof(ConfigTitle), nameof(CounterSignNotice), nameof(OpenInnerFile), nameof(OpenFile), nameof(OpenFileMissing), nameof(OpenFileFailed), nameof(ClearSelection), nameof(MethodLabel), nameof(UnsupportedFileType), nameof(PfxLabel), nameof(PfxPassword), nameof(PackagingLabel), nameof(SignAction), nameof(NeedCredential), nameof(SignedOk), nameof(TrustAnchor),

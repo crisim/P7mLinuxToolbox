@@ -18,6 +18,7 @@ public sealed class LanguageSwitchTests
         shell.ConfigView.SelectedLanguage = "it";
 
         Assert.Equal("Annulla", shell.Strings.Cancel);
+        Assert.Equal("Tema scuro", shell.Strings.ThemeDark);
         Assert.Equal("Token hardware (PKCS#11)", shell.Sign.AvailableMethods[0].DisplayName);
         Assert.Equal("File certificato (.pfx)", shell.Sign.AvailableMethods[1].DisplayName);
         Assert.Equal("Nessuna immagine", shell.Sign.AvailableImageSources[0].DisplayName);
@@ -28,6 +29,7 @@ public sealed class LanguageSwitchTests
         shell.ConfigView.SelectedLanguage = "en";
 
         Assert.Equal("Cancel", shell.Strings.Cancel);
+        Assert.Equal("Dark theme", shell.Strings.ThemeDark);
         Assert.Equal("Hardware token (PKCS#11)", shell.Sign.AvailableMethods[0].DisplayName);
         Assert.Equal("No image", shell.Sign.AvailableImageSources[0].DisplayName);
         Assert.Equal("Basic signature, no timestamp", shell.Sign.AvailableLevels[0].Description);

@@ -79,6 +79,10 @@ dotnet run --project src/P7mLinuxToolbox.Cli -- test-files
 dotnet run --project src/P7mLinuxToolbox.Gui -c Release
 ```
 
+The GUI has a **Dark theme** toggle in the top bar. The choice is saved in
+`%APPDATA%/P7mLinuxToolbox/gui-settings.json` (Windows) or
+`~/.config/P7mLinuxToolbox/gui-settings.json` (Linux) and restored at launch.
+
 `--level` and `--tsa` apply to the CAdES, PAdES and XAdES `sign`/`countersign` commands. `--trust-system` and `--report` apply to every `verify` command. Plugin signers use `--plugin <id> --plugin-opt key=value` instead of `--pfx`/`--library`.
 
 ## PKCS#11 token dependencies (Task 5)
@@ -186,7 +190,7 @@ Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `
 
 - Private keys never leave the PKCS#11 device; signing goes through `SimpleSign.Signers.Pkcs11`.
 - Do not commit PINs, private keys, or token config. `.gitignore` excludes common secret/key patterns.
-- Current implemented scope: CAdES B-B/B-T/B-LT/B-LTA (sign/verify/extract/countersign), PAdES B-B/B-T/B-LT/B-LTA (invisible, coordinate/field placement, visible text/image/handwriting, sequential signatures), XAdES B-B/B-T/B-LT/B-LTA (sign/verify/countersign), external signature plugin host (login/OTP prompt, optional plugin-owned Avalonia view, and plugin settings on the Config page), CLI for all formats, Avalonia GUI (sign/verify/extract/countersign with ETSI report, level/TSA selection and trust-anchor input), and `.resx` localization infrastructure. Trust policy is intentionally minimal: `--trust-system` is opt-in and `--report` exports JSON, but revocation checking is not implemented.
+- Current implemented scope: CAdES B-B/B-T/B-LT/B-LTA (sign/verify/extract/countersign), PAdES B-B/B-T/B-LT/B-LTA (invisible, coordinate/field placement, visible text/image/handwriting, sequential signatures), XAdES B-B/B-T/B-LT/B-LTA (sign/verify/countersign), external signature plugin host (login/OTP prompt, optional plugin-owned Avalonia view, and plugin settings on the Config page), CLI for all formats, Avalonia GUI (sign/verify/extract/countersign with ETSI report, level/TSA selection, trust-anchor input and a persisted Light/Dark theme toggle), and `.resx` localization infrastructure. Trust policy is intentionally minimal: `--trust-system` is opt-in and `--report` exports JSON, but revocation checking is not implemented.
 
 ## NuGet package
 

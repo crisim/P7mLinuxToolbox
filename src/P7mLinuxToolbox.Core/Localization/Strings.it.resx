@@ -31,6 +31,7 @@
   <data name="Gui_LibraryLabel" xml:space="preserve"><value>Libreria PKCS#11</value></data>
   <data name="Gui_PinLabel" xml:space="preserve"><value>PIN</value></data>
   <data name="Gui_LanguageLabel" xml:space="preserve"><value>Lingua</value></data>
+  <data name="Gui_ThemeDark" xml:space="preserve"><value>Tema scuro</value></data>
   <data name="Gui_PreviewTitle" xml:space="preserve"><value>Anteprima PDF</value></data>
   <data name="Gui_PageLabel" xml:space="preserve"><value>Pagina</value></data>
   <data name="Gui_PlacementTitle" xml:space="preserve"><value>Posizionamento firma</value></data>

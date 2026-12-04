@@ -206,6 +206,15 @@ Foundation (solution, projects, models)
 - Files: `src/P7mLinuxToolbox.Gui/Assets/**`, `MainWindow.axaml`, `Views/HomeView.axaml`,
   `App.axaml`, GUI `csproj`. Scope: S.
 
+**Task 25 — Runtime Light/Dark theme switch with persisted preference**
+- Add a localized top-bar toggle for the active theme; apply the change immediately through `Application.RequestedThemeVariant`.
+- Persist the selected theme in `gui-settings.json` under `%APPDATA%/P7mLinuxToolbox` (Windows) or `~/.config/P7mLinuxToolbox` (Linux), and restore it when the main window is created.
+- Keep the system theme until the user makes an explicit choice; once chosen, launch with the saved Light or Dark variant.
+- Acceptance: toggle changes the whole shell and branding immediately; restart restores the saved theme; no unlocalized UI text.
+- Verify: `ThemeSwitchTests` cover save/load and launch behavior; full offline suite green.
+- Files: `src/P7mLinuxToolbox.Gui/MainWindow.axaml(.cs)`, `GuiSettingsStore.cs`, localization
+  resources, `UiStrings.cs`, tests. Scope: S.
+
 **Phase 3 Checkpoint**: GUI usable, documented, polished, and an external signature plugin reachable from CLI and GUI.
 
 ### Phase 4 ? B-T / B-LT / B-LTA (after TSA confirmation)
