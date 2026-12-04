@@ -22,6 +22,7 @@ Mark concept: the historical P7m container name, a signature flourish, and a gen
 notary-seal accent. The artwork is original and intentionally generic; third-party
 company logos and brand assets are not included.
 
-Note: in the icon the text band (rows 150–370, x ≥ 360) is compressed 92% about
-x=360 so the "P7m" clears the canvas edge; the badge ring pixels are restored
-verbatim from the pre-fix art, so the border is pixel-identical.
+Note: in the icon the text band (rows 150–410, x ≥ 360) is compressed 92% about
+x=360 so the "P7m" clears the canvas edge; the badge ring window is beige-filled
+first and then restored verbatim from the pre-fix art, so the border is
+pixel-identical with no ghost edge.
