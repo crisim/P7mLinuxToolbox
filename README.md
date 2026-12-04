@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/P7mLinuxToolbox.Gui/Assets/logo-dark.png" />
+    <img src="src/P7mLinuxToolbox.Gui/Assets/logo-light.png" alt="P7mLinuxToolbox" width="450" />
+  </picture>
+</p>
+
 # P7mLinuxToolbox
 
 Cross-platform .NET toolbox for **CAdES/P7M**, **PAdES**, and **XAdES** signatures: sign, verify, extract, and countersign with PKCS#11 hardware tokens or local PFX files. Built with SimpleSign 0.19.0.
