@@ -14,7 +14,7 @@
                  Stretch="UniformToFill" />
           <Image x:Name="DarkBanner" Source="/Assets/banner-dark.png"
                  Stretch="UniformToFill" IsVisible="False" />
-          <StackPanel Margin="40,32" Spacing="8" MaxWidth="560"
+          <StackPanel Margin="40,32" Spacing="8" MaxWidth="470"
                       VerticalAlignment="Center" HorizontalAlignment="Left">
             <TextBlock Text="{Binding Strings.AppTitle}" FontSize="13" FontWeight="SemiBold"
                        Foreground="{DynamicResource BrandAccent}" TextWrapping="Wrap" />

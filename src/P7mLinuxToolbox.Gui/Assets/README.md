@@ -8,8 +8,8 @@ No third-party logos, marks, or brand assets are included.
 | `app-icon.png` / `app-icon.ico` | Window icon and Windows executable icon. |
 | `logo-light.png` | Top-bar lockup for the Light theme (warm beige + red). |
 | `logo-dark.png` | Top-bar lockup for the Dark theme (graphite + cyan). |
-| `banner-light.png` | Home banner for the Light theme. |
-| `banner-dark.png` | Home banner for the Dark theme. |
+| `banner-light.png` | Home banner for the Light theme, reusing the top-bar lockup. |
+| `banner-dark.png` | Home banner for the Dark theme, reusing the top-bar lockup. |
 
 Mark concept: the historical P7m container name, a signature flourish, and a generic
 notary-seal accent. The artwork is original and intentionally generic; third-party

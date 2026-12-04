@@ -88,7 +88,7 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
 - [x] **Task 24** — GUI branding: app icon, startup banner, theme-aware top-bar logo
   - Acceptance: suitably licensed icon/banner/logo (Light + Dark variants) shipped under `Gui/Assets/`; icon on window and packages, banner on Home, logo in top bar switching with the theme
   - Verify: manual smoke test on Windows and Linux x light/dark + GUI/ViewModel tests green
-  - Implemented: original MIT-licensed P7m/signature/seal artwork; Light = beige + red, Dark = graphite + cyan; `BrandingTests` cover embedded assets and theme switching
+  - Implemented: original MIT-licensed P7m/signature/seal artwork; Light = beige + red, Dark = graphite + cyan; the Home banner reuses the top-bar lockup instead of a separate watermark; `BrandingTests` cover embedded assets and theme switching
 - [x] **Task 25** — Runtime Light/Dark theme switch and language persistence
   - Acceptance: top-bar toggle changes the active theme immediately; theme and selected language are saved in `gui-settings.json` and restored at launch; labels are localized
   - Verify: `ThemeSwitchTests` + full offline suite green
