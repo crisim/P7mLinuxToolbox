@@ -167,6 +167,8 @@ Foundation (solution, projects, models)
 
 **Task 21 — External (post-deploy editable) localization resources**
 - Decide whether UI strings stay compiled (`.resx`/satellite assemblies) or move to an external editable format (JSON/XML beside the binary) that translators can update without recompiling; record the decision.
+- Candidate Avalonia libraries to evaluate: `Jeek.Avalonia.Localization` and `DynamicLocalization.Avalonia`. Target model: load the active locale at runtime from an external folder such as `locale/it.json`.
+- Evaluation criteria: Avalonia 12 compatibility, runtime language switching, JSON support, maintenance/activity, license compatibility, and packaging impact.
 - Acceptance: decision recorded in `docs/spec.md`; if external, editing the file changes the UI after restart.
 - Verify: spec review + (if external) edit-file smoke test.
 - Files: `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`, `UiStrings.cs`. Scope: S.
