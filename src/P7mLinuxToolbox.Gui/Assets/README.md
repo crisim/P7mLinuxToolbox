@@ -6,8 +6,8 @@ No third-party logos, marks, or brand assets are included.
 | File | Purpose |
 | --- | --- |
 | `app-icon.png` / `app-icon.ico` | Window icon and Windows executable icon. |
-| `app-icon.svg` | Vector master of the icon (kept for future reference; content scaled 96% about the center so the wordmark clears the right edge). |
-| `logo-light.svg` / `logo-dark.svg` | Vector masters of the top-bar lockups (kept for future reference; wordmark paths shifted 14 px left so the text clears the right edge). |
+| `app-icon.svg` | Vector master of the icon (kept for future reference; content scaled 92% about the center so the wordmark clears the canvas edge while the badge stays centered). |
+| `logo-light.svg` / `logo-dark.svg` | Vector masters of the top-bar lockups (kept for future reference; wordmark paths carry `translate(-12 0)` so the text clears the right edge). |
 | `logo-light.png` | Top-bar lockup for the Light theme (warm beige + red). |
 | `logo-dark.png` | Top-bar lockup for the Dark theme (graphite + cyan). |
 | `banner-light.png` | Home banner for the Light theme, reusing the top-bar lockup. |
