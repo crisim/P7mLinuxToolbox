@@ -26,7 +26,7 @@ public sealed class ConfigViewTests
                     pluginSource: () => [new FakeSettingsPlugin()],
                     catalogPath: Path.Combine(directory, "tsa-providers.json"));
                 var view = new ConfigView { DataContext = shell.ConfigView };
-                var window = new Window { Content = view, Width = 900, Height = 600 };
+                var window = new Window { Content = view, Width = 800, Height = 600 };
                 window.Show();
                 try
                 {
@@ -44,9 +44,17 @@ public sealed class ConfigViewTests
                         .FirstOrDefault(t => t.Name == "SigningTabControl");
                     Assert.NotNull(signing);
                     Assert.Equal(3, signing.ItemCount);
+
+                    shell.SelectedLanguage = "it";
+                    window.UpdateLayout();
+                    Assert.Equal("Generale", ((TabItem)sections.Items[0]!).Header);
+                    Assert.Equal("Firma", ((TabItem)sections.Items[1]!).Header);
+                    Assert.Equal("TSA", ((TabItem)sections.Items[2]!).Header);
+                    shell.SelectedLanguage = "en";
                 }
                 finally
                 {
+                    shell.SelectedLanguage = "en";
                     window.Close();
                 }
             }
