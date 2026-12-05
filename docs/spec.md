@@ -142,6 +142,15 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
 - Release automation: pushing a `v*` tag runs `scripts/package-release.sh` in CI and attaches the
   assets to a GitHub Release (host: CLI+GUI archives; plugin: `plugins/<plugin-id>/` zip). Host
   NuGet publishing stays in the workflow's `publish` job.
+- The Config page is split into `General | Signing | TSA`; Signing uses `PKCS#11 | PFX | <plugin>`
+  tabs, where each plugin that implements `IPluginSettingsViewProvider` contributes its own tab.
+- Smart-card ATR recognition uses PC/SC through the `PCSC` package (7.0.1, BSD-2-Clause); PKCS#11
+  exposes slots/tokens but not the ATR. Card profiles persist ATR, friendly name and PKCS#11 driver
+  path in `signing-profiles.json` next to the TSA catalog.
+- PFX profiles persist only display name and file path; passwords are never stored and are requested
+  per session on the signing page.
+- Third-party licenses and required notices are recorded in `THIRD-PARTY-NOTICES.md`, included in
+  release archives and the Core NuGet package.
 
 ## Open Questions
 

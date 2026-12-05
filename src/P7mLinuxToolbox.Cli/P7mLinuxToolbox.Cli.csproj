@@ -7,6 +7,8 @@
     <!-- Host-shared plugin dependency: ensure the CLI also provides the assembly the
          PluginLoader never loads from a plugin folder. -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md"
+          CopyToOutputDirectory="PreserveNewest" Pack="false" />
   </ItemGroup>
 
   <PropertyGroup>

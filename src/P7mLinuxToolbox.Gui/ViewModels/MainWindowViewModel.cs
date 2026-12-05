@@ -23,7 +23,9 @@ public sealed class MainWindowViewModel : ViewModelBase
         Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null,
         string? catalogPath = null,
         string? initialLanguage = null,
-        Action<string>? persistLanguage = null)
+        Action<string>? persistLanguage = null,
+        string? signingProfilesPath = null,
+        ISmartCardReaderService? smartCardReader = null)
     {
         Languages = ["en", "it"];
         _selectedLanguage = NormalizeLanguage(initialLanguage);
@@ -47,7 +49,9 @@ public sealed class MainWindowViewModel : ViewModelBase
             ApplyLanguage,
             catalogPath,
             pluginSource: pluginSource,
-            pluginsDir: pluginsDir);
+            pluginsDir: pluginsDir,
+            signingProfilesPath: signingProfilesPath,
+            smartCardReader: smartCardReader);
         ConfigView.SyncLanguage(_selectedLanguage);
         ShowHomeCommand = new RelayCommand(ShowHome);
         _currentView = Home;

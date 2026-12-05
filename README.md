@@ -176,6 +176,15 @@ export P7M_PKCS11_PIN=1234
 dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 ```
 
+## Config page
+
+The GUI Config page is split into `General`, `Signing` and `TSA` tabs:
+
+- **Signing → PKCS#11** scans connected PC/SC readers (requires `pcscd` and `libpcsclite1` on Linux), shows each card's ATR, and saves a friendly name with the PKCS#11 driver that supports it. *Use driver* copies the saved driver into the shared library path used by the Sign page.
+- **Signing → PFX** keeps a named list of `.pfx`/`.p12` files (display name and path only). Passwords are never persisted; the Sign page asks for them at signing time.
+- **Signing → \\<plugin\\>** shows the settings view supplied by an installed plugin, one tab per plugin.
+- **TSA** edits the timestamp-provider catalog (FreeTSA by default, with a non-qualified warning).
+
 ## Localization
 
 - The GUI starts in **English** regardless of OS locale and can switch to Italian from the Config page; the choice is saved and restored at launch.
@@ -248,3 +257,7 @@ dotnet build templates/plugin/P7mLinuxToolbox.Plugin.Template.csproj -c Release 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The GUI and CLI bundles third-party components; their licenses and required
+notices are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which is
+also shipped inside every release archive.

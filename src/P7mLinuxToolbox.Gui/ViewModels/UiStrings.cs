@@ -89,6 +89,47 @@ public sealed class UiStrings : ObservableObject
     public string PluginOtp => Strings.Get("Gui_PluginOtp");
     public string PluginSettings => Strings.Get("Gui_PluginSettings");
     public string PluginSettingsNone => Strings.Get("Gui_PluginSettingsNone");
+    public string ConfigGeneral => Strings.Get("Gui_ConfigGeneral");
+    public string ConfigSigning => Strings.Get("Gui_ConfigSigning");
+    public string ConfigTsa => Strings.Get("Gui_ConfigTsa");
+    public string ConfigSigningPkcs11 => Strings.Get("Gui_ConfigSigningPkcs11");
+    public string ConfigSigningPfx => Strings.Get("Gui_ConfigSigningPfx");
+    public string SigningPinHint => Strings.Get("Gui_SigningPinHint");
+    public string SmartCardScanTitle => Strings.Get("Gui_SmartCardScanTitle");
+    public string SmartCardScanHint => Strings.Get("Gui_SmartCardScanHint");
+    public string SmartCardScan => Strings.Get("Gui_SmartCardScan");
+    public string SmartCardScanning => Strings.Get("Gui_SmartCardScanning");
+    public string SmartCardDetected => Strings.Get("Gui_SmartCardDetected");
+    public string SmartCardNone => Strings.Get("Gui_SmartCardNone");
+    public string SmartCardSaved => Strings.Get("Gui_SmartCardSaved");
+    public string SmartCardSavedNone => Strings.Get("Gui_SmartCardSavedNone");
+    public string SmartCardScanFailed(string message) => Strings.Format("Gui_SmartCardScanFailed", message);
+    public string SmartCardFound(int count) => Strings.Format("Gui_SmartCardFound", count);
+    public string SmartCardUnavailable => Strings.Get("Gui_SmartCardUnavailable");
+    public string SmartCardEditor => Strings.Get("Gui_SmartCardEditor");
+    public string SmartCardNameLabel => Strings.Get("Gui_SmartCardNameLabel");
+    public string SmartCardAtrLabel => Strings.Get("Gui_SmartCardAtrLabel");
+    public string SmartCardDriverLabel => Strings.Get("Gui_SmartCardDriverLabel");
+    public string SmartCardSave => Strings.Get("Gui_SmartCardSave");
+    public string SmartCardRemove => Strings.Get("Gui_SmartCardRemove");
+    public string SmartCardUseDriver => Strings.Get("Gui_SmartCardUseDriver");
+    public string SmartCardNeedName => Strings.Get("Gui_SmartCardNeedName");
+    public string SmartCardNeedDriver => Strings.Get("Gui_SmartCardNeedDriver");
+    public string SmartCardSavedStatus => Strings.Get("Gui_SmartCardSavedStatus");
+    public string SmartCardRemovedStatus => Strings.Get("Gui_SmartCardRemovedStatus");
+    public string SmartCardDriverApplied(string name) => Strings.Format("Gui_SmartCardDriverApplied", name);
+    public string PfxProfiles => Strings.Get("Gui_PfxProfiles");
+    public string PfxPasswordHint => Strings.Get("Gui_PfxPasswordHint");
+    public string PfxNone => Strings.Get("Gui_PfxNone");
+    public string PfxNameLabel => Strings.Get("Gui_PfxNameLabel");
+    public string PfxFileLabel => Strings.Get("Gui_PfxFileLabel");
+    public string PfxAdd => Strings.Get("Gui_PfxAdd");
+    public string PfxRemove => Strings.Get("Gui_PfxRemove");
+    public string PfxNeedName => Strings.Get("Gui_PfxNeedName");
+    public string PfxNeedPath => Strings.Get("Gui_PfxNeedPath");
+    public string PfxMissing(string path) => Strings.Format("Gui_PfxMissing", path);
+    public string PfxAddedStatus => Strings.Get("Gui_PfxAddedStatus");
+    public string PfxRemovedStatus => Strings.Get("Gui_PfxRemovedStatus");
     public string RemoveBox => Strings.Get("Gui_RemoveBox");
     public string ShowManualBoxControls => Strings.Get("Gui_ShowManualBoxControls");
     public string InvalidRectangle => Strings.Get("Gui_InvalidRectangle");
@@ -120,6 +161,19 @@ public sealed class UiStrings : ObservableObject
             nameof(MethodPkcs11), nameof(MethodPfx), nameof(Ok), nameof(Cancel),
             nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp), nameof(PluginSkipped),
             nameof(PluginSettings), nameof(PluginSettingsNone), nameof(RemoveBox),
+            nameof(ConfigGeneral), nameof(ConfigSigning), nameof(ConfigTsa),
+            nameof(ConfigSigningPkcs11), nameof(ConfigSigningPfx), nameof(SigningPinHint),
+            nameof(SmartCardScanTitle), nameof(SmartCardScanHint), nameof(SmartCardScan),
+            nameof(SmartCardScanning), nameof(SmartCardDetected), nameof(SmartCardNone),
+            nameof(SmartCardSaved), nameof(SmartCardSavedNone), nameof(SmartCardScanFailed),
+            nameof(SmartCardFound), nameof(SmartCardUnavailable), nameof(SmartCardEditor),
+            nameof(SmartCardNameLabel), nameof(SmartCardAtrLabel), nameof(SmartCardDriverLabel),
+            nameof(SmartCardSave), nameof(SmartCardRemove), nameof(SmartCardUseDriver),
+            nameof(SmartCardNeedName), nameof(SmartCardNeedDriver), nameof(SmartCardSavedStatus),
+            nameof(SmartCardRemovedStatus), nameof(SmartCardDriverApplied),
+            nameof(PfxProfiles), nameof(PfxPasswordHint), nameof(PfxNone), nameof(PfxNameLabel),
+            nameof(PfxFileLabel), nameof(PfxAdd), nameof(PfxRemove), nameof(PfxNeedName),
+            nameof(PfxNeedPath), nameof(PfxMissing), nameof(PfxAddedStatus), nameof(PfxRemovedStatus),
             nameof(ShowManualBoxControls), nameof(InvalidRectangle), nameof(ImageLabel),
             nameof(ImageNone), nameof(ImageFromFile), nameof(ImageHandwritten),
             nameof(FitWidth), nameof(FitPage), nameof(SignCancelled), nameof(ImageMissing),

@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
     <InternalsVisibleTo Include="P7mLinuxToolbox.Tests" />
   </ItemGroup>
 

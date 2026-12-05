@@ -47,9 +47,14 @@ publish_variant() {
     # Merge both apps into one folder so CLI and GUI share plugins/ at the package root.
     # GNU coreutils >= 9.1: --update=none is the portable replacement for cp -n.
     cp -a "${base}/gui/." "${base}/pkg/"
+    # Docnet.Core ships the native PDFium license as LICENSE at the publish root. Keep it
+    # under a distinct name before the project's own MIT LICENSE takes that well-known path.
+    if [[ -f "${base}/pkg/LICENSE" ]]; then
+        mv "${base}/pkg/LICENSE" "${base}/pkg/PDFium-LICENSE.txt"
+    fi
     cp -a --update=none "${base}/cli/." "${base}/pkg/"
 
-    cp README.md LICENSE "${base}/pkg/"
+    cp README.md LICENSE THIRD-PARTY-NOTICES.md "${base}/pkg/"
     mkdir -p "${base}/pkg/plugins"
     cat > "${base}/pkg/plugins/README.txt" <<'EOF'
 Plugin deployment

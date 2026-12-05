@@ -6,6 +6,7 @@ using System.Security.Cryptography.X509Certificates;
 using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
+using P7mLinuxToolbox.Gui.Services;
 
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
@@ -230,6 +231,9 @@ public sealed class ConfigViewModel : ViewModelBase
     private readonly Func<IReadOnlyList<ISignaturePlugin>>? _pluginSource;
     private readonly string? _pluginsDir;
     private readonly TsaCatalog _catalog;
+    private readonly SigningProfileCatalog _profiles;
+    private readonly string? _signingProfilesPath;
+    private readonly Action<SigningProfileCatalog>? _saveSigningProfiles;
     private TsaProvider? _selectedTsa;
     private string _tsaName = string.Empty;
     private string _tsaUrl = string.Empty;
@@ -246,7 +250,10 @@ public sealed class ConfigViewModel : ViewModelBase
         string? catalogPath = null,
         Action<TsaCatalog>? saveCatalog = null,
         Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null,
-        string? pluginsDir = null)
+        string? pluginsDir = null,
+        string? signingProfilesPath = null,
+        ISmartCardReaderService? smartCardReader = null,
+        Action<SigningProfileCatalog>? saveSigningProfiles = null)
     {
         Strings = strings ?? throw new ArgumentNullException(nameof(strings));
         Config = config ?? throw new ArgumentNullException(nameof(config));
@@ -257,9 +264,24 @@ public sealed class ConfigViewModel : ViewModelBase
         _saveCatalog = saveCatalog;
         _pluginSource = pluginSource;
         _pluginsDir = pluginsDir;
+        _saveSigningProfiles = saveSigningProfiles;
+        // Keep test/custom catalogs self-contained: when a TSA catalog path is injected,
+        // put the signing profiles beside it instead of writing to the real app data folder.
+        _signingProfilesPath = signingProfilesPath
+            ?? (catalogPath is not null
+                ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(catalogPath))!, "signing-profiles.json")
+                : null);
         _catalog = TsaCatalogStore.LoadOrCreate(catalogPath);
+        _profiles = SigningProfileStore.LoadOrCreate(_signingProfilesPath);
         Tsas = new ObservableCollection<TsaProvider>(_catalog.Providers);
         PluginSettings = [];
+        Pkcs11 = new Pkcs11ConfigViewModel(Strings, Config, _profiles, PersistProfiles, smartCardReader);
+        Pfx = new PfxConfigViewModel(Strings, _profiles, PersistProfiles);
+        SigningTabs =
+        [
+            new ConfigTab(Strings, "Gui_ConfigSigningPkcs11", Pkcs11),
+            new ConfigTab(Strings, "Gui_ConfigSigningPfx", Pfx)
+        ];
         _selectedTsa = _catalog.SelectedProvider;
         LoadEditor(_selectedTsa);
         ApplyConfigTsa();
@@ -275,6 +297,13 @@ public sealed class ConfigViewModel : ViewModelBase
     public ToolConfig Config { get; }
 
     public IReadOnlyList<string> Languages { get; }
+
+    /// <summary>Signing sub-tabs: built-in PKCS#11 and PFX, then one tab per plugin with a settings view.</summary>
+    public ObservableCollection<ConfigTab> SigningTabs { get; }
+
+    public Pkcs11ConfigViewModel Pkcs11 { get; }
+
+    public PfxConfigViewModel Pfx { get; }
 
     public TsaCatalog Catalog => _catalog;
 
@@ -335,7 +364,12 @@ public sealed class ConfigViewModel : ViewModelBase
     public bool TsaQualifiedClaim { get => _tsaQualifiedClaim; set => Set(ref _tsaQualifiedClaim, value); }
     public string TsaStatusMessage { get => _tsaStatusMessage; private set => Set(ref _tsaStatusMessage, value); }
 
-    internal void SyncLanguage(string language) => Set(ref _selectedLanguage, language);
+    internal void SyncLanguage(string language)
+    {
+        Set(ref _selectedLanguage, language);
+        foreach (var tab in SigningTabs)
+            tab.RefreshHeader();
+    }
 
     /// <summary>Discovers plugins once and keeps only those that expose a settings view.</summary>
     private void LoadPluginSettings()
@@ -368,10 +402,12 @@ public sealed class ConfigViewModel : ViewModelBase
 
             try
             {
-                PluginSettings.Add(new PluginSettingsEntry(
+                var entry = new PluginSettingsEntry(
                     plugin.Id,
                     plugin.DisplayName,
-                    provider.CreateSettingsView()));
+                    provider.CreateSettingsView());
+                PluginSettings.Add(entry);
+                SigningTabs.Add(new ConfigTab(entry.DisplayName, entry.View));
             }
             catch (Exception ex)
             {
@@ -478,6 +514,14 @@ public sealed class ConfigViewModel : ViewModelBase
             _saveCatalog(_catalog);
         else
             TsaCatalogStore.Save(_catalog, _catalogPath);
+    }
+
+    private void PersistProfiles()
+    {
+        if (_saveSigningProfiles is not null)
+            _saveSigningProfiles(_profiles);
+        else
+            SigningProfileStore.Save(_profiles, _signingProfilesPath);
     }
 }
 

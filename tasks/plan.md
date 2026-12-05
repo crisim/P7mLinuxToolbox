@@ -159,11 +159,12 @@ Foundation (solution, projects, models)
 - Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with a plugin loaded.
 - Files: Core contract additions, `UiStrings`/refresh hook, `templates/plugin/` docs, external plugin repos. Scope: M.
 
-**Task 20 — Config page scrolls on small windows**
-- The Config page content (token, language, TSA catalog, plugin settings sections) can grow taller than the window; wrap it in a scroll container so no control is unreachable.
-- Acceptance: Config page scrolls vertically; all sections reachable at 800x600 or smaller.
-- Verify: manual smoke test at small window size on Linux.
-- Files: `src/P7mLinuxToolbox.Gui/Views/ConfigView.axaml`. Scope: XS.
+**Task 20 — Config page redesign: Signing / TSA split**
+- The flat Config page mixes signing inputs, plugin sections and the TSA catalog. Split it into `General | Signing | TSA`; Signing gets `PKCS#11 | PFX | <plugin>` tabs (one per `IPluginSettingsViewProvider`).
+- PKCS#11: detect connected smart cards through PC/SC (`PCSC` package) because PKCS#11 exposes no ATR; keep a persisted catalog of ATR -> friendly name -> driver. PFX: keep a named list of files (display name + path only; never passwords).
+- Acceptance: all three sections and inner signing tabs render; each tab scrolls vertically and stays reachable at 800x600 or smaller; card and PFX profiles survive restart.
+- Verify: `SigningProfileCatalogTests`, `ConfigViewTests`, `PluginSettingsConfigTests`, full offline suite, manual smoke test at small window size on Linux.
+- Files: `src/P7mLinuxToolbox.Gui/Views/ConfigView.axaml`, `Pkcs11ConfigView.axaml`, `PfxConfigView.axaml`, `ViewModels/SigningConfigViewModels.cs`, `Core/Abstractions/SigningProfileCatalog.cs`, `Gui/Services/*SmartCard*`. Scope: M.
 
 **Task 21 — External (post-deploy editable) localization resources**
 - Decide whether UI strings stay compiled (`.resx`/satellite assemblies) or move to an external editable format (JSON/XML beside the binary) that translators can update without recompiling; record the decision.

@@ -110,6 +110,47 @@
   <data name="Gui_PluginOtp" xml:space="preserve"><value>Password monouso (OTP)</value></data>
   <data name="Gui_PluginSettings" xml:space="preserve"><value>Impostazioni plugin</value></data>
   <data name="Gui_PluginSettingsNone" xml:space="preserve"><value>Nessun plugin installato espone impostazioni di configurazione.</value></data>
+  <data name="Gui_ConfigGeneral" xml:space="preserve"><value>Generale</value></data>
+  <data name="Gui_ConfigSigning" xml:space="preserve"><value>Firma</value></data>
+  <data name="Gui_ConfigTsa" xml:space="preserve"><value>TSA</value></data>
+  <data name="Gui_ConfigSigningPkcs11" xml:space="preserve"><value>PKCS#11</value></data>
+  <data name="Gui_ConfigSigningPfx" xml:space="preserve"><value>PFX</value></data>
+  <data name="Gui_SigningPinHint" xml:space="preserve"><value>Il PIN resta valido solo per questa sessione e non viene mai salvato.</value></data>
+  <data name="Gui_SmartCardScanTitle" xml:space="preserve"><value>Smart card</value></data>
+  <data name="Gui_SmartCardScanHint" xml:space="preserve"><value>Inserisci una carta e cerca i lettori PC/SC collegati; salva il suo ATR con il driver PKCS#11 che la supporta.</value></data>
+  <data name="Gui_SmartCardScan" xml:space="preserve"><value>Cerca lettori</value></data>
+  <data name="Gui_SmartCardScanning" xml:space="preserve"><value>Ricerca in corso…</value></data>
+  <data name="Gui_SmartCardDetected" xml:space="preserve"><value>Carte rilevate</value></data>
+  <data name="Gui_SmartCardNone" xml:space="preserve"><value>Nessuna smart card rilevata. Inserisci una carta e cerca di nuovo.</value></data>
+  <data name="Gui_SmartCardSaved" xml:space="preserve"><value>Carte salvate</value></data>
+  <data name="Gui_SmartCardSavedNone" xml:space="preserve"><value>Nessun profilo carta salvato.</value></data>
+  <data name="Gui_SmartCardScanFailed" xml:space="preserve"><value>Ricerca smart card non riuscita: {0}</value></data>
+  <data name="Gui_SmartCardFound" xml:space="preserve"><value>Rilevate {0} smart card.</value></data>
+  <data name="Gui_SmartCardUnavailable" xml:space="preserve"><value>Il rilevamento delle smart card non è disponibile in questa build.</value></data>
+  <data name="Gui_SmartCardEditor" xml:space="preserve"><value>Profilo carta</value></data>
+  <data name="Gui_SmartCardNameLabel" xml:space="preserve"><value>Nome carta</value></data>
+  <data name="Gui_SmartCardAtrLabel" xml:space="preserve"><value>ATR (esadecimale)</value></data>
+  <data name="Gui_SmartCardDriverLabel" xml:space="preserve"><value>Driver PKCS#11</value></data>
+  <data name="Gui_SmartCardSave" xml:space="preserve"><value>Salva carta</value></data>
+  <data name="Gui_SmartCardRemove" xml:space="preserve"><value>Rimuovi carta salvata</value></data>
+  <data name="Gui_SmartCardUseDriver" xml:space="preserve"><value>Usa driver</value></data>
+  <data name="Gui_SmartCardNeedName" xml:space="preserve"><value>Inserisci un nome per la carta.</value></data>
+  <data name="Gui_SmartCardNeedDriver" xml:space="preserve"><value>Seleziona il driver PKCS#11 della carta.</value></data>
+  <data name="Gui_SmartCardSavedStatus" xml:space="preserve"><value>Profilo carta salvato.</value></data>
+  <data name="Gui_SmartCardRemovedStatus" xml:space="preserve"><value>Profilo carta rimosso.</value></data>
+  <data name="Gui_SmartCardDriverApplied" xml:space="preserve"><value>Driver per {0} selezionato.</value></data>
+  <data name="Gui_PfxProfiles" xml:space="preserve"><value>File certificato salvati</value></data>
+  <data name="Gui_PfxPasswordHint" xml:space="preserve"><value>Le password non vengono mai salvate; la pagina di firma chiederà la password del PFX quando serve.</value></data>
+  <data name="Gui_PfxNone" xml:space="preserve"><value>Nessun file PFX salvato.</value></data>
+  <data name="Gui_PfxNameLabel" xml:space="preserve"><value>Nome visualizzato</value></data>
+  <data name="Gui_PfxFileLabel" xml:space="preserve"><value>File PFX</value></data>
+  <data name="Gui_PfxAdd" xml:space="preserve"><value>Aggiungi PFX</value></data>
+  <data name="Gui_PfxRemove" xml:space="preserve"><value>Rimuovi PFX</value></data>
+  <data name="Gui_PfxNeedName" xml:space="preserve"><value>Inserisci un nome per il PFX.</value></data>
+  <data name="Gui_PfxNeedPath" xml:space="preserve"><value>Seleziona un file PFX.</value></data>
+  <data name="Gui_PfxMissing" xml:space="preserve"><value>File non trovato: {0}</value></data>
+  <data name="Gui_PfxAddedStatus" xml:space="preserve"><value>PFX aggiunto alla lista.</value></data>
+  <data name="Gui_PfxRemovedStatus" xml:space="preserve"><value>PFX rimosso dalla lista.</value></data>
   <data name="Gui_RemoveBox" xml:space="preserve"><value>Rimuovi riquadro selezionato</value></data>
   <data name="Gui_ShowManualBoxControls" xml:space="preserve"><value>Mostra controlli manuali delle coordinate per i riquadri di firma</value></data>
   <data name="Gui_InvalidRectangle" xml:space="preserve"><value>Rettangolo non valido</value></data>

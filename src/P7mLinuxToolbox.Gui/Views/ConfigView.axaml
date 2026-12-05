@@ -3,66 +3,89 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
+             xmlns:views="clr-namespace:P7mLinuxToolbox.Gui.Views"
              xmlns:abstractions="clr-namespace:P7mLinuxToolbox.Core.Abstractions;assembly=P7mLinuxToolbox.Core"
              x:Class="P7mLinuxToolbox.Gui.Views.ConfigView"
              x:DataType="vm:ConfigViewModel">
-  <StackPanel Spacing="8" Margin="16" MaxWidth="600">
-    <TextBlock Text="{Binding Strings.ConfigTitle}" FontWeight="Bold" FontSize="16" />
-    <TextBlock Text="{Binding Strings.LibraryLabel}" />
-    <TextBox Text="{Binding Config.LibraryPath}" />
-    <Button Content="{Binding Strings.Browse}" x:Name="BrowseLibraryButton" />
-    <TextBlock Text="{Binding Strings.PinLabel}" />
-    <TextBox x:Name="PinBox" PasswordChar="•" />
-    <TextBlock Text="{Binding Strings.LanguageLabel}" />
-    <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="200" />
-    <CheckBox Content="{Binding Strings.ShowManualBoxControls}" IsChecked="{Binding Config.ShowManualBoxControls}" />
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:Pkcs11ConfigViewModel">
+      <views:Pkcs11ConfigView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:PfxConfigViewModel">
+      <views:PfxConfigView />
+    </DataTemplate>
+  </UserControl.DataTemplates>
 
-    <TextBlock Text="{Binding Strings.PluginSettings}" FontWeight="Bold" Margin="0,12,0,0" />
-    <ItemsControl ItemsSource="{Binding PluginSettings}">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="vm:PluginSettingsEntry">
-          <Border BorderBrush="#33888888" BorderThickness="0,1,0,0" Padding="0,8,0,8">
-            <StackPanel Spacing="6">
-              <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
-              <ContentControl Content="{Binding View}" />
-            </StackPanel>
-          </Border>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-    <TextBlock Text="{Binding Strings.PluginSettingsNone}"
-               IsVisible="{Binding !HasPluginSettings}"
-               Opacity="0.7"
-               TextWrapping="Wrap" />
-    <TextBlock Text="{Binding PluginSettingsStatusMessage}"
-               IsVisible="{Binding HasPluginSettingsError}"
-               Foreground="#C62828"
-               TextWrapping="Wrap" />
+  <TabControl x:Name="ConfigSections">
+    <TabItem Header="{Binding Strings.ConfigGeneral}">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="8" Margin="16" MaxWidth="600" HorizontalAlignment="Left">
+          <TextBlock Text="{Binding Strings.LanguageLabel}" />
+          <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="200" />
+          <CheckBox Content="{Binding Strings.ShowManualBoxControls}" IsChecked="{Binding Config.ShowManualBoxControls}" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
 
-    <TextBlock Text="{Binding Strings.TsaProviders}" FontWeight="Bold" Margin="0,12,0,0" />
-    <ComboBox ItemsSource="{Binding Tsas}" SelectedItem="{Binding SelectedTsa}" Width="320">
-      <ComboBox.ItemTemplate>
-        <DataTemplate x:DataType="abstractions:TsaProvider">
-          <TextBlock Text="{Binding Name}" />
-        </DataTemplate>
-      </ComboBox.ItemTemplate>
-    </ComboBox>
-    <TextBlock Text="{Binding Strings.TsaSelected}" />
-    <TextBlock Text="{Binding SelectedTsa.Url}" TextWrapping="Wrap" />
-    <TextBlock Text="{Binding Strings.TsaWarning}" TextWrapping="Wrap" Foreground="DarkOrange" />
+    <TabItem Header="{Binding Strings.ConfigSigning}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="16,0,16,12">
+          <TextBlock Text="{Binding Strings.PluginSettingsNone}"
+                     IsVisible="{Binding !HasPluginSettings}"
+                     Opacity="0.7"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PluginSettingsStatusMessage}"
+                     IsVisible="{Binding HasPluginSettingsError}"
+                     Foreground="#C62828"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+        <TabControl ItemsSource="{Binding SigningTabs}" x:Name="SigningTabControl">
+          <TabControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ConfigTab">
+              <TextBlock Text="{Binding Header}" />
+            </DataTemplate>
+          </TabControl.ItemTemplate>
+          <TabControl.ContentTemplate>
+            <DataTemplate x:DataType="vm:ConfigTab">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ContentControl Content="{Binding Content}" />
+              </ScrollViewer>
+            </DataTemplate>
+          </TabControl.ContentTemplate>
+        </TabControl>
+      </DockPanel>
+    </TabItem>
 
-    <TextBlock Text="{Binding Strings.TsaName}" />
-    <TextBox Text="{Binding TsaName}" />
-    <TextBlock Text="{Binding Strings.TsaUrl}" />
-    <TextBox Text="{Binding TsaUrl}" />
-    <TextBlock Text="{Binding Strings.TsaDescription}" />
-    <TextBox Text="{Binding TsaDescription}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" />
-    <CheckBox Content="{Binding Strings.TsaQualifiedClaim}" IsChecked="{Binding TsaQualifiedClaim}" />
-    <StackPanel Orientation="Horizontal" Spacing="8">
-      <Button Content="{Binding Strings.TsaAdd}" Command="{Binding AddTsaCommand}" />
-      <Button Content="{Binding Strings.TsaSave}" Command="{Binding SaveTsaCommand}" />
-      <Button Content="{Binding Strings.TsaRemove}" Command="{Binding RemoveTsaCommand}" />
-    </StackPanel>
-    <TextBlock Text="{Binding TsaStatusMessage}" TextWrapping="Wrap" />
-  </StackPanel>
+    <TabItem Header="{Binding Strings.ConfigTsa}">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="8" Margin="16" MaxWidth="600" HorizontalAlignment="Left">
+          <TextBlock Text="{Binding Strings.TsaProviders}" FontWeight="Bold" FontSize="15" />
+          <ComboBox ItemsSource="{Binding Tsas}" SelectedItem="{Binding SelectedTsa}" Width="320">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="abstractions:TsaProvider">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="{Binding Strings.TsaSelected}" />
+          <TextBlock Text="{Binding SelectedTsa.Url}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Strings.TsaWarning}" TextWrapping="Wrap" Foreground="DarkOrange" />
+
+          <TextBlock Text="{Binding Strings.TsaName}" Margin="0,8,0,0" />
+          <TextBox Text="{Binding TsaName}" />
+          <TextBlock Text="{Binding Strings.TsaUrl}" />
+          <TextBox Text="{Binding TsaUrl}" />
+          <TextBlock Text="{Binding Strings.TsaDescription}" />
+          <TextBox Text="{Binding TsaDescription}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" />
+          <CheckBox Content="{Binding Strings.TsaQualifiedClaim}" IsChecked="{Binding TsaQualifiedClaim}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{Binding Strings.TsaAdd}" Command="{Binding AddTsaCommand}" />
+            <Button Content="{Binding Strings.TsaSave}" Command="{Binding SaveTsaCommand}" />
+            <Button Content="{Binding Strings.TsaRemove}" Command="{Binding RemoveTsaCommand}" />
+          </StackPanel>
+          <TextBlock Text="{Binding TsaStatusMessage}" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+  </TabControl>
 </UserControl>
