@@ -5,10 +5,10 @@ Copy this folder to a **new repository** — provider code must not live in the 
 
 ## Reference the host contracts
 
-Default: NuGet package (requires published `P7mLinuxToolbox.Core 0.3.0` or later on nuget.org):
+Default: NuGet package (requires published `P7mLinuxToolbox.Core 0.3.5` or later on nuget.org):
 
 ```xml
-<PackageReference Include="P7mLinuxToolbox.Core" Version="0.3.0" />
+<PackageReference Include="P7mLinuxToolbox.Core" Version="0.3.5" />
 ```
 
 Local development before first publish (or against an unreleased checkout):
@@ -18,7 +18,7 @@ and uncomment the `ProjectReference` fallback.
 ## Packaging rules
 
 1. **Version match is enforced.** Your plugin assembly's informational version must equal the host
-   version. The template sets `<Version>0.3.0</Version>`; keep it in sync with the host release.
+   version. The template sets `<Version>0.3.5</Version>`; keep it in sync with the host release.
    `PluginLoader` discards a plugin whose version differs and reports the mismatch.
 2. **One folder per plugin.** Deploy `plugins/<plugin-id>/<YourPlugin>.dll` plus any private
    dependencies. Do not put Core, Avalonia, the MVVM toolkit, or BCL DLLs there: the host supplies

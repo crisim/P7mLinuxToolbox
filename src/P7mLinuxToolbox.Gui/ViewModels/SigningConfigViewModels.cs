@@ -95,7 +95,6 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RemoveCardCommand))]
-    [NotifyCanExecuteChangedFor(nameof(UseDriverCommand))]
     private SmartCardProfile? _selectedSavedCard;
 
     [ObservableProperty]
@@ -304,17 +303,6 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
 
     private bool CanRemoveCard() => SelectedSavedCard is not null;
 
-    [RelayCommand(CanExecute = nameof(CanUseDriver))]
-    private void UseDriver()
-    {
-        if (SelectedSavedCard is not { } profile)
-            return;
-        _config.LibraryPath = profile.DriverPath;
-        StatusMessage = _strings.SmartCardDriverApplied(profile.Name);
-    }
-
-    private bool CanUseDriver() => SelectedSavedCard is not null;
-
     /// <summary>Raised after the token accepted the PIN, with the certificates that can sign.</summary>
     public event EventHandler<IReadOnlyList<SigningCertificateInfo>>? CertificatesTested;
 
@@ -401,7 +389,6 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
         SelectedSavedCard = select;
         OnPropertyChanged(nameof(HasSavedCards));
         RemoveCardCommand.NotifyCanExecuteChanged();
-        UseDriverCommand.NotifyCanExecuteChanged();
     }
 }
 

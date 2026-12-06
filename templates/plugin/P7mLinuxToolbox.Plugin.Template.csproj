@@ -12,14 +12,14 @@
          version of your plugin assembly with P7mLinuxToolbox.Core and discards
          mismatches (build metadata after '+' is ignored). When you copy this
          template into a new repository, keep this property in sync with the host. -->
-    <Version>0.3.0</Version>
+    <Version>0.3.5</Version>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Released host contracts (default). Until P7mLinuxToolbox.Core 0.3.0
+    <!-- Released host contracts (default). Until P7mLinuxToolbox.Core 0.3.5
          is published on nuget.org, comment the PackageReference below and
          uncomment the ProjectReference for local development. -->
-    <PackageReference Include="P7mLinuxToolbox.Core" Version="0.3.0" />
+    <PackageReference Include="P7mLinuxToolbox.Core" Version="0.3.5" />
     <!-- <ProjectReference Include="..\..\src\P7mLinuxToolbox.Core\P7mLinuxToolbox.Core.csproj" /> -->
     <!-- Plugin-owned view (see TemplateLoginView*): the version MUST match the host
          (currently Avalonia 12.0.4): a different version loads a second copy of the

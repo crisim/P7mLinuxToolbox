@@ -300,9 +300,10 @@ public sealed partial class SignViewModel : ViewModelBase
 
     partial void OnSelectedCardChanged(SmartCardProfile? value)
     {
-        // Picking a saved card also picks its driver, matching Config's "Use driver" action.
+        // Picking a saved card also shows its driver in the read-only path box.
         if (!string.IsNullOrWhiteSpace(value?.DriverPath))
             LibraryPath = value.DriverPath;
+        OnPropertyChanged(nameof(SigningLibraryPath));
         RefreshPresenceFromScan();
     }
 
@@ -757,8 +758,17 @@ public sealed partial class SignViewModel : ViewModelBase
         {
             _config.LibraryPath = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(SigningLibraryPath));
         }
     }
+
+    /// <summary>The PKCS#11 module used for signing: the selected card profile's driver,
+    /// falling back to the configured library when no card is selected.</summary>
+    /// <remarks>The Sign page shows this path read-only; the profile owns it.</remarks>
+    public string SigningLibraryPath =>
+        !string.IsNullOrWhiteSpace(SelectedCard?.DriverPath)
+            ? SelectedCard.DriverPath
+            : _config.LibraryPath;
 
     partial void OnIsPlacingBoxChanged(bool value)
     {
@@ -1019,9 +1029,9 @@ public sealed partial class SignViewModel : ViewModelBase
                 System.Security.Cryptography.X509Certificates.X509KeyStorageFlags.EphemeralKeySet);
             return (certificate, null, null);
         }
-        if (string.IsNullOrWhiteSpace(_config.LibraryPath))
+        if (string.IsNullOrWhiteSpace(SigningLibraryPath))
             throw new InvalidOperationException(Strings.NeedCredential);
-        return (null, new Pkcs11SignerSpec(_config.LibraryPath, Pin), null);
+        return (null, new Pkcs11SignerSpec(SigningLibraryPath, Pin), null);
     }
 
 

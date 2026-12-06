@@ -261,9 +261,6 @@ public sealed class SigningProfileCatalogTests
             var persisted = SigningProfileStore.LoadOrCreate(Path.Combine(Path.GetDirectoryName(path)!, "signing-profiles.json"));
             Assert.Equal("Corporate card", Assert.Single(persisted.Cards).Name);
 
-            vm.Pkcs11.UseDriverCommand.Execute(null);
-            Assert.Equal("/usr/lib/opensc-pkcs11.so", config.LibraryPath);
-
             vm.Pkcs11.RemoveCardCommand.Execute(null);
             Assert.Empty(vm.Pkcs11.SavedCards);
             persisted = SigningProfileStore.LoadOrCreate(Path.Combine(Path.GetDirectoryName(path)!, "signing-profiles.json"));

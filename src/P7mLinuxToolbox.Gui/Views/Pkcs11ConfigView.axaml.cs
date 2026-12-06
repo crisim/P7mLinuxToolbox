@@ -22,10 +22,6 @@ public partial class Pkcs11ConfigView : UserControl
         if (browseDriver is not null)
             browseDriver.Click += async (_, _) => await BrowseDriverAsync();
 
-        var browseLibrary = this.FindControl<Button>("BrowseLibraryButton");
-        if (browseLibrary is not null)
-            browseLibrary.Click += async (_, _) => await BrowseLibraryAsync();
-
         DataContextChanged += (_, _) => AttachViewModel();
         AttachedToVisualTree += async (_, _) => await AutoScanAsync();
         AttachViewModel();
@@ -74,15 +70,6 @@ public partial class Pkcs11ConfigView : UserControl
         var path = await PickFileAsync("PKCS#11 driver");
         if (!string.IsNullOrWhiteSpace(path))
             vm.CardDriverPath = path;
-    }
-
-    private async Task BrowseLibraryAsync()
-    {
-        if (DataContext is not Pkcs11ConfigViewModel vm)
-            return;
-        var path = await PickFileAsync("PKCS#11 library");
-        if (!string.IsNullOrWhiteSpace(path))
-            vm.Config.LibraryPath = path;
     }
 
     private async Task<string?> PickFileAsync(string title)

@@ -3,10 +3,10 @@
 <Project>
   <PropertyGroup>
     <!-- Single source of truth for the release line. Tag releases as v<Version>
-         (e.g., v0.3.0); CI overrides Version from the tag at pack time.
+         (e.g., v0.3.5); CI overrides Version from the tag at pack time.
          External plugins must declare the same Version: PluginLoader compares the
          informational version (build metadata after '+' is ignored). -->
-    <Version>0.3.0</Version>
+    <Version>0.3.5</Version>
     <!-- Plugin host contract: keep assembly identity stable across package bumps,
          otherwise already-deployed plugins stop loading (type-identity mismatch). -->
     <AssemblyVersion>1.0.0.0</AssemblyVersion>

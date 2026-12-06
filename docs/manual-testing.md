@@ -129,9 +129,10 @@ id `01`, and the certificate subject `CN=P7mTest`.
 ### Use the token in the app
 
 - **GUI:** open `Config → Signing → PKCS#11`. The scan normally finds the SoftHSM token; the saved
-  card appears as `SoftHSM · P7mTest`. Choose the module path and use *Use driver*. On the Sign
+  card appears as `SoftHSM · P7mTest`. Save the card with the detected module path. On the Sign
   page select the token method: the saved card combo box shows the card with a green **Ready to
-  sign** indicator while the token is visible. Launching the GUI with a different `SOFTHSM2_CONF`
+  sign** indicator while the token is visible, and the driver path from the card profile is shown
+  read-only (signing always uses it). Launching the GUI with a different `SOFTHSM2_CONF`
   makes the token disappear and the same page shows the yellow not-detected hint instead; press
   **Refresh** after restoring the configuration. Enter PIN `1234` and certificate label `testsign`.
 - **CLI:** from the repository root:

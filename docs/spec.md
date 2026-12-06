@@ -153,7 +153,9 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
 - The Sign page lists saved card profiles in PKCS#11 mode and shows whether the selected card or
   software token is currently present. Presence uses the same PC/SC plus software-token scan as
   Config, matching ATRs (or synthetic software-token ATRs): green "Ready to sign" when found, yellow
-  "card not detected" guidance when absent. Selecting a card also selects its PKCS#11 driver. A
+  "card not detected" guidance when absent. Selecting a card also selects its PKCS#11 driver: the
+  driver path is shown read-only on the Sign page and signing always uses the selected profile's
+  driver, falling back to the configured library only when no card is selected. A
   Refresh action repeats the scan, which never logs in and never asks for a PIN.
 - The Sign page lists saved certificate files in PFX mode and shows whether the selected file
   exists on disk: green "Ready to sign" when found, yellow "file was not found" guidance when

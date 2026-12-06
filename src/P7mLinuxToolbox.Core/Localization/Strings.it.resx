@@ -29,7 +29,6 @@
   <data name="Gui_Browse" xml:space="preserve"><value>Sfoglia…</value></data>
   <data name="Gui_FormatLabel" xml:space="preserve"><value>Formato</value></data>
   <data name="Gui_LibraryLabel" xml:space="preserve"><value>Libreria PKCS#11</value></data>
-  <data name="Gui_Pkcs11ModuleHint" xml:space="preserve"><value>Modulo PKCS#11 usato per la firma. Digita il percorso o scegli il file .dll / .so del driver; la ricerca controlla anche i percorsi di installazione usuali di SoftHSM ed elenca sotto i token di test.</value></data>
   <data name="Gui_PinLabel" xml:space="preserve"><value>PIN</value></data>
   <data name="Gui_LanguageLabel" xml:space="preserve"><value>Lingua</value></data>
   <data name="Gui_ThemeDark" xml:space="preserve"><value>Tema scuro</value></data>
@@ -151,12 +150,10 @@
   <data name="Gui_SmartCardDriverLabel" xml:space="preserve"><value>Driver PKCS#11</value></data>
   <data name="Gui_SmartCardSave" xml:space="preserve"><value>Salva carta</value></data>
   <data name="Gui_SmartCardRemove" xml:space="preserve"><value>Rimuovi carta salvata</value></data>
-  <data name="Gui_SmartCardUseDriver" xml:space="preserve"><value>Usa driver</value></data>
   <data name="Gui_SmartCardNeedName" xml:space="preserve"><value>Inserisci un nome per la carta.</value></data>
   <data name="Gui_SmartCardNeedDriver" xml:space="preserve"><value>Seleziona il driver PKCS#11 della carta.</value></data>
   <data name="Gui_SmartCardSavedStatus" xml:space="preserve"><value>Profilo carta salvato.</value></data>
   <data name="Gui_SmartCardRemovedStatus" xml:space="preserve"><value>Profilo carta rimosso.</value></data>
-  <data name="Gui_SmartCardDriverApplied" xml:space="preserve"><value>Driver per {0} selezionato.</value></data>
   <data name="Gui_SmartCardNoReaders" xml:space="preserve"><value>PC/SC funziona ma non è collegato alcun lettore. Collega un lettore di smart card e cerca di nuovo.</value></data>
   <data name="Gui_SmartCardLibraryMissing" xml:space="preserve"><value>Libreria PC/SC non trovata. Su Linux installa 'pcscd' e 'libpcsclite1'; su Windows il servizio Smart Card fornisce winscard.dll.</value></data>
   <data name="Gui_SmartCardServiceUnavailable" xml:space="preserve"><value>Il servizio PC/SC non è in esecuzione. Su Linux avvia 'pcscd'; su Windows avvia il servizio 'Smart Card', quindi cerca di nuovo.</value></data>

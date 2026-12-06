@@ -68,7 +68,7 @@
             <Button Content="{Binding Strings.SignRefreshCard}" Command="{Binding RefreshCardPresenceCommand}"
                     x:Name="RefreshCardButton" HorizontalAlignment="Left" IsVisible="{Binding HasSavedCards}" />
             <TextBlock Text="{Binding Strings.LibraryLabel}" />
-            <TextBox Text="{Binding LibraryPath}" />
+            <TextBox x:Name="LibraryPathBox" Text="{Binding LibraryPath}" IsReadOnly="True" />
             <TextBlock Text="{Binding Strings.PinLabel}" />
             <TextBox x:Name="PinBox" PasswordChar="•" />
           </StackPanel>

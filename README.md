@@ -213,24 +213,24 @@ Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `
 
 ## NuGet package
 
-The plugin host contracts ship as **P7mLinuxToolbox.Core `0.3.0`** (target `net10.0`, MIT, symbols included) on nuget.org; `0.2.0` added the Config-page settings view, `0.1.0` is the first stable release and `0.1.0-alpha` the earlier pre-release.
+The plugin host contracts ship as **P7mLinuxToolbox.Core `0.3.5`** (target `net10.0`, MIT, symbols included) on nuget.org; `0.3.0` added strict plugin packaging rules and the MVVM Toolkit migration, `0.2.0` added the Config-page settings view, `0.1.0` is the first stable release and `0.1.0-alpha` the earlier pre-release.
 
-`0.3.0` adds strict plugin packaging rules: the plugin release version must match the host, and each
-plugin is deployed in its own folder with an isolated dependency context (see below). It also moves
-the GUI view models to `CommunityToolkit.Mvvm`.
+`0.3.5` adds PFX certificate testing, saved-card / saved-file selectors with presence
+indicators on the Sign page, and makes the card profile's driver the authority for PKCS#11
+signing (shown read-only; the Config library box is gone).
 
 ```bash
 # build the package locally
 dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release -o ./artifacts/packages
 
 # publish to nuget.org (CI does this on a v* tag; manual push needs a nuget.org API key)
-dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.3.0.nupkg --source https://api.nuget.org/v3/index.json
+dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.3.5.nupkg --source https://api.nuget.org/v3/index.json
 ```
 
 External plugins (see `templates/plugin/`) reference the released package:
 
 ```xml
-<PackageReference Include="P7mLinuxToolbox.Core" Version="0.3.0" />
+<PackageReference Include="P7mLinuxToolbox.Core" Version="0.3.5" />
 ```
 
 To develop against an unreleased checkout, point the template at the project via the commented `ProjectReference` fallback, or restore against a local feed:
@@ -242,7 +242,7 @@ dotnet build templates/plugin/P7mLinuxToolbox.Plugin.Template.csproj -c Release 
 ### Plugin packaging rules
 
 1. **Version match.** The plugin assembly's informational version must equal the host's
-   `P7mLinuxToolbox.Core` version (`0.3.0`). Build metadata after `+` is ignored. A mismatch is
+   `P7mLinuxToolbox.Core` version (`0.3.5`). Build metadata after `+` is ignored. A mismatch is
    discarded with a diagnostic instead of being loaded.
 2. **One folder per plugin.** Deploy `plugins/<plugin-id>/` containing the plugin DLL and any private
    dependencies. Loose `plugins/*.dll` files are still accepted for backward compatibility.

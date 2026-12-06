@@ -73,6 +73,27 @@ public sealed class SignCardPresenceTests
     }
 
     [Fact]
+    public void Signing_uses_the_selected_card_profile_driver()
+    {
+        using var _ = new UiCultureScope("en");
+        var config = new ToolConfig { LibraryPath = "/stale/driver.so" };
+        var catalog = SigningProfileCatalog.CreateDefault();
+        catalog.Cards.Add(new SmartCardProfile("3B8D8001", "Corporate card", "/profile/driver.so"));
+        var vm = new SignViewModel(new UiStrings(), config, new FakePreviewService(), signingProfiles: catalog);
+
+        // The profile driver wins over the configured library for signing ...
+        Assert.Equal("/profile/driver.so", vm.SigningLibraryPath);
+
+        // ... and stays authoritative even if the shared config changes afterwards.
+        config.LibraryPath = "/other/driver.so";
+        Assert.Equal("/profile/driver.so", vm.SigningLibraryPath);
+
+        // Without a selected card the configured library is the fallback.
+        vm.SelectedCard = null;
+        Assert.Equal("/other/driver.so", vm.SigningLibraryPath);
+    }
+
+    [Fact]
     public async Task Selection_change_reuses_the_last_scan_without_rescanning()
     {
         using var _ = new UiCultureScope("en");
@@ -202,6 +223,10 @@ public sealed class SignCardPresenceTests
                 Assert.NotNull(absent);
                 Assert.True(present.IsVisible);
                 Assert.False(absent.IsVisible);
+
+                var libraryBox = view.FindControl<TextBox>("LibraryPathBox");
+                Assert.NotNull(libraryBox);
+                Assert.True(libraryBox.IsReadOnly);
             }
             finally
             {
