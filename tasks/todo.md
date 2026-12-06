@@ -71,10 +71,16 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: plugins ship their own localized strings (IT at minimum); host Config/Sign pages show plugin strings in the active language; language switch refreshes plugin views without restart
   - Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with a plugin loaded
   - Files: Core contract additions, `UiStrings`/refresh hook, `templates/plugin/` docs, external plugin repos
-- [ ] **Task 20** — Config page redesign: separate Signing and TSA, scrollable tabs
-  - Acceptance: Config page has `General | Signing | TSA` tabs; Signing exposes `PKCS#11 | PFX | <one tab per plugin>`; PKCS#11 detects plugged smart cards (PC/SC) and keeps a saved ATR-to-driver catalog; PFX keeps a named file list (name + path only, never passwords); TSA keeps the provider catalog editor; every tab scrolls vertically, so no control is unreachable at 800x600 or smaller
+- [x] **Task 20** — Config page redesign: General/Signing structure, scrollable tabs (signing side completed)
+  - Acceptance: Config page has `General | Signing | TSA` tabs; Signing exposes `PKCS#11 | PFX | <one tab per plugin>`; PKCS#11 detects plugged smart cards (PC/SC) and keeps a saved ATR-to-driver catalog; PFX keeps a named file list (name + path only, never passwords); every signing tab scrolls vertically, so no control is unreachable at 800x600 or smaller
   - Verify: `SigningProfileCatalogTests`, `PluginSettingsConfigTests`, full offline suite, manual smoke test at small window size on Linux
   - Files: `src/P7mLinuxToolbox.Gui/Views/ConfigView.axaml`, `Pkcs11ConfigView.axaml`, `PfxConfigView.axaml`, `ViewModels/HomeConfigViewModels.cs`, `ViewModels/SigningConfigViewModels.cs`, `Core/Abstractions/SigningProfileCatalog.cs`, `Gui/Services/*SmartCard*`, localization resources
+  - Note: TSA tab/catalog editor exists; remaining TSA/plugin-config work is tracked in Task 20b.
+- [ ] **Task 20b** — TSA config polish and plugin signing-config contracts (pending)
+  - Acceptance: TSA config UX is finalized (scrolling/validation/edge cases as needed); plugin config contract supports plugin-defined remote-signing configuration without hardcoding provider fields in the host (candidate needs: multiple endpoints, multiple accounts per endpoint, per-account OTP-required flag/flow). Contract decision recorded before implementation.
+  - Verify: contract tests + GUI/ViewModel tests + manual smoke test
+  - Files: `src/P7mLinuxToolbox.Core/Abstractions/*Plugin*`, `src/P7mLinuxToolbox.Gui/**`; plugin implementation tracked in the plugin repo's own todo (not in this repo)
+
 - [ ] **Task 21** — External (post-deploy editable) localization resources
   - Acceptance: decision recorded — keep compiled `.resx`/satellite assemblies or move to external editable files (JSON/XML beside the binary); translators can update strings without recompiling
   - Verify: decision in `docs/spec.md`; if external, edit-file smoke test (change string, restart, UI reflects it)
