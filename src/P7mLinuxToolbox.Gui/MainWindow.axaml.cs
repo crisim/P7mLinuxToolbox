@@ -37,7 +37,8 @@ public partial class MainWindow : Window
             initialLanguage: settings.Language,
             persistLanguage: PersistLanguage,
             signingProfilesPath: Path.Combine(Path.GetDirectoryName(_settingsPath)!, "signing-profiles.json"),
-            smartCardReader: new PcscSmartCardReaderService());
+            smartCardReader: new PcscSmartCardReaderService(),
+            tokenScanner: new Pkcs11TokenScanner());
         _themeSwitch = this.FindControl<CheckBox>("ThemeSwitch");
         if (_themeSwitch is not null)
             _themeSwitch.IsCheckedChanged += (_, _) => OnThemeSwitchChanged();

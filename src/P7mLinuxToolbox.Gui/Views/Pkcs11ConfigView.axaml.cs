@@ -79,7 +79,15 @@ public partial class Pkcs11ConfigView : UserControl
         var files = await provider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = title,
-            AllowMultiple = false
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("PKCS#11 module")
+                {
+                    Patterns = OperatingSystem.IsWindows() ? ["*.dll"] : ["*.so", "*.dylib", "*.dll"]
+                },
+                new FilePickerFileType("All files") { Patterns = ["*"] }
+            ]
         });
         return files.Count > 0 ? files[0].Path.LocalPath : null;
     }

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
@@ -33,7 +34,7 @@ public sealed class ConfigTab : ViewModelBase
 
     public object Content { get; }
 
-    public void RefreshHeader() => Raise(nameof(Header));
+    public void RefreshHeader() => OnPropertyChanged(nameof(Header));
 }
 
 /// <summary>A detected smart card, annotated with the saved profile that matches its ATR.</summary>
@@ -43,11 +44,15 @@ public sealed class DetectedCardEntry
     {
         ReaderName = card.ReaderName;
         Atr = card.Atr;
+        IsSoftwareToken = card.IsSoftwareToken;
+        ModulePath = card.ModulePath ?? string.Empty;
         SavedProfile = savedProfile;
     }
 
     public string ReaderName { get; }
     public string Atr { get; }
+    public bool IsSoftwareToken { get; }
+    public string ModulePath { get; }
     public SmartCardProfile? SavedProfile { get; }
     public bool IsKnown => SavedProfile is not null;
     public string KnownAs => SavedProfile?.Name ?? string.Empty;
@@ -55,19 +60,40 @@ public sealed class DetectedCardEntry
 }
 
 /// <summary>Config / Signing / PKCS#11: detect cards through PC/SC and keep ATR-to-driver profiles.</summary>
-public sealed class Pkcs11ConfigViewModel : ViewModelBase
+public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
 {
     private readonly UiStrings _strings;
     private readonly ToolConfig _config;
     private readonly SigningProfileCatalog _catalog;
     private readonly Action? _persistProfiles;
     private readonly ISmartCardReaderService? _readerService;
+    private readonly IPkcs11TokenScanner? _tokenScanner;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
     private bool _isScanning;
+
+    [ObservableProperty]
+    private SmartCardSupportState? _supportState;
+
+    [ObservableProperty]
     private string _statusMessage = string.Empty;
+
+    [ObservableProperty]
     private DetectedCardEntry? _selectedDetectedCard;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RemoveCardCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UseDriverCommand))]
     private SmartCardProfile? _selectedSavedCard;
+
+    [ObservableProperty]
     private string _cardName = string.Empty;
+
+    [ObservableProperty]
     private string _cardAtr = string.Empty;
+
+    [ObservableProperty]
     private string _cardDriverPath = string.Empty;
 
     public Pkcs11ConfigViewModel(
@@ -75,21 +101,21 @@ public sealed class Pkcs11ConfigViewModel : ViewModelBase
         ToolConfig config,
         SigningProfileCatalog catalog,
         Action? persistProfiles = null,
-        ISmartCardReaderService? readerService = null)
+        ISmartCardReaderService? readerService = null,
+        IPkcs11TokenScanner? tokenScanner = null)
     {
         _strings = strings ?? throw new ArgumentNullException(nameof(strings));
         _config = config ?? throw new ArgumentNullException(nameof(config));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _persistProfiles = persistProfiles;
         _readerService = readerService;
+        // Null means "no software-token scan" (tests, unsupported platforms);
+        // production wires a real Pkcs11TokenScanner through MainWindow.
+        _tokenScanner = tokenScanner;
 
         DetectedCards = [];
         SavedCards = [];
 
-        ScanCommand = new AsyncRelayCommand(ScanAsync, () => !IsScanning);
-        SaveCardCommand = new RelayCommand(SaveCard);
-        RemoveCardCommand = new RelayCommand(RemoveCard, () => SelectedSavedCard is not null);
-        UseDriverCommand = new RelayCommand(UseDriver, () => SelectedSavedCard is not null);
         ReloadSavedCards();
         StatusMessage = Strings.StatusReady;
     }
@@ -106,73 +132,44 @@ public sealed class Pkcs11ConfigViewModel : ViewModelBase
 
     public bool HasSavedCards => SavedCards.Count > 0;
 
-    public bool IsScanning
+    partial void OnSelectedDetectedCardChanged(DetectedCardEntry? value)
     {
-        get => _isScanning;
-        private set
+        if (value is null)
+            return;
+        CardAtr = value.Atr;
+        if (value.SavedProfile is { } saved)
         {
-            if (Set(ref _isScanning, value))
-                ScanCommand.NotifyCanExecuteChanged();
+            CardName = saved.Name;
+            CardDriverPath = saved.DriverPath;
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(CardName))
+                CardName = value.ReaderName;
+            if (value.IsSoftwareToken)
+                CardDriverPath = value.ModulePath;
+            else if (string.IsNullOrWhiteSpace(CardDriverPath))
+                CardDriverPath = _config.LibraryPath;
         }
     }
 
-    public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
-
-    public DetectedCardEntry? SelectedDetectedCard
+    partial void OnSelectedSavedCardChanged(SmartCardProfile? value)
     {
-        get => _selectedDetectedCard;
-        set
+        if (value is not null)
         {
-            if (!Set(ref _selectedDetectedCard, value) || value is null)
-                return;
+            CardName = value.Name;
             CardAtr = value.Atr;
-            if (value.SavedProfile is { } saved)
-            {
-                CardName = saved.Name;
-                CardDriverPath = saved.DriverPath;
-            }
-            else
-            {
-                if (string.IsNullOrWhiteSpace(CardName))
-                    CardName = value.ReaderName;
-                if (string.IsNullOrWhiteSpace(CardDriverPath))
-                    CardDriverPath = _config.LibraryPath;
-            }
+            CardDriverPath = value.DriverPath;
         }
     }
 
-    public SmartCardProfile? SelectedSavedCard
-    {
-        get => _selectedSavedCard;
-        set
-        {
-            if (!Set(ref _selectedSavedCard, value))
-                return;
-            if (value is not null)
-            {
-                CardName = value.Name;
-                CardAtr = value.Atr;
-                CardDriverPath = value.DriverPath;
-            }
-            RemoveCardCommand.NotifyCanExecuteChanged();
-            UseDriverCommand.NotifyCanExecuteChanged();
-        }
-    }
-
-    public string CardName { get => _cardName; set => Set(ref _cardName, value); }
-    public string CardAtr { get => _cardAtr; set => Set(ref _cardAtr, value); }
-    public string CardDriverPath { get => _cardDriverPath; set => Set(ref _cardDriverPath, value); }
-
-    public IAsyncRelayCommand ScanCommand { get; }
-    public IRelayCommand SaveCardCommand { get; }
-    public IRelayCommand RemoveCardCommand { get; }
-    public IRelayCommand UseDriverCommand { get; }
-
-    /// <summary>Scans PC/SC readers; failures are shown in the status line instead of escaping the UI.</summary>
+    /// <summary>Scans PC/SC readers and software PKCS#11 modules; failures stay in the status line.</summary>
+    [RelayCommand(CanExecute = nameof(CanScan))]
     public async Task ScanAsync()
     {
-        if (_readerService is null)
+        if (_readerService is null && _tokenScanner is null)
         {
+            SupportState = SmartCardSupportState.Unsupported;
             StatusMessage = _strings.SmartCardUnavailable;
             return;
         }
@@ -181,20 +178,54 @@ public sealed class Pkcs11ConfigViewModel : ViewModelBase
         StatusMessage = _strings.SmartCardScanning;
         try
         {
-            var cards = await _readerService.GetCardsAsync();
+            SmartCardScanResult? pcsc = null;
+            if (_readerService is not null)
+            {
+                try
+                {
+                    pcsc = await _readerService.GetCardsAsync();
+                }
+                catch (Exception ex)
+                {
+                    pcsc = SmartCardScanResult.Failed(ex.Message);
+                }
+            }
+
+            IReadOnlyList<DetectedSoftwareToken> tokens = [];
+            string? tokenError = null;
+            if (_tokenScanner is not null)
+            {
+                try
+                {
+                    var scanned = await _tokenScanner.ScanAsync(_config.LibraryPath);
+                    tokens = scanned.Tokens;
+                    tokenError = scanned.Error;
+                }
+                catch (Exception ex)
+                {
+                    tokenError = ex.Message;
+                }
+            }
+
             DetectedCards.Clear();
-            foreach (var card in cards)
+            if (pcsc is not null)
+            {
+                foreach (var card in pcsc.Cards)
+                    DetectedCards.Add(new DetectedCardEntry(card, _catalog.FindCard(card.Atr)));
+            }
+            foreach (var token in tokens)
+            {
+                var card = new DetectedSmartCard(
+                    SoftwareTokenIdentity.DisplayName(token),
+                    SoftwareTokenIdentity.SyntheticAtr(token),
+                    IsSoftwareToken: true,
+                    ModulePath: token.ModulePath);
                 DetectedCards.Add(new DetectedCardEntry(card, _catalog.FindCard(card.Atr)));
-            Raise(nameof(HasDetectedCards));
-            StatusMessage = cards.Count == 0
-                ? _strings.SmartCardNone
-                : _strings.SmartCardFound(cards.Count);
-        }
-        catch (Exception ex)
-        {
-            DetectedCards.Clear();
-            Raise(nameof(HasDetectedCards));
-            StatusMessage = _strings.SmartCardScanFailed(ex.Message);
+            }
+            OnPropertyChanged(nameof(HasDetectedCards));
+
+            SupportState = pcsc?.State ?? SmartCardSupportState.Unsupported;
+            StatusMessage = DescribeScan(pcsc, tokens.Count, tokenError);
         }
         finally
         {
@@ -202,6 +233,39 @@ public sealed class Pkcs11ConfigViewModel : ViewModelBase
         }
     }
 
+    private bool CanScan() => !IsScanning;
+
+    /// <summary>Turns the PC/SC state and software-token count into actionable guidance instead of a raw error.</summary>
+    private string DescribeScan(SmartCardScanResult? result, int softwareTokenCount, string? tokenError)
+    {
+        var parts = new List<string>();
+        if (result is not null)
+        {
+            parts.Add(result.State switch
+            {
+                SmartCardSupportState.Ready when result.Cards.Count > 0 => _strings.SmartCardFound(result.Cards.Count),
+                SmartCardSupportState.Ready when result.ReaderCount == 0 => _strings.SmartCardNoReaders,
+                SmartCardSupportState.Ready => _strings.SmartCardNone,
+                SmartCardSupportState.LibraryMissing => _strings.SmartCardLibraryMissing,
+                SmartCardSupportState.ServiceUnavailable => _strings.SmartCardServiceUnavailable,
+                SmartCardSupportState.Unsupported => _strings.SmartCardUnavailable,
+                _ => _strings.SmartCardScanFailed(result.Error ?? string.Empty)
+            });
+        }
+        else if (softwareTokenCount == 0)
+        {
+            parts.Add(_strings.SmartCardUnavailable);
+        }
+
+        if (softwareTokenCount > 0)
+            parts.Add(_strings.SoftwareTokensFound(softwareTokenCount));
+        if (!string.IsNullOrWhiteSpace(tokenError))
+            parts.Add(_strings.SoftwareTokenScanFailed(tokenError));
+
+        return string.Join(Environment.NewLine, parts);
+    }
+
+    [RelayCommand]
     private void SaveCard()
     {
         try
@@ -236,6 +300,7 @@ public sealed class Pkcs11ConfigViewModel : ViewModelBase
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanRemoveCard))]
     private void RemoveCard()
     {
         var profile = SelectedSavedCard;
@@ -247,6 +312,9 @@ public sealed class Pkcs11ConfigViewModel : ViewModelBase
         StatusMessage = _strings.SmartCardRemovedStatus;
     }
 
+    private bool CanRemoveCard() => SelectedSavedCard is not null;
+
+    [RelayCommand(CanExecute = nameof(CanUseDriver))]
     private void UseDriver()
     {
         if (SelectedSavedCard is not { } profile)
@@ -255,28 +323,38 @@ public sealed class Pkcs11ConfigViewModel : ViewModelBase
         StatusMessage = _strings.SmartCardDriverApplied(profile.Name);
     }
 
+    private bool CanUseDriver() => SelectedSavedCard is not null;
+
     private void ReloadSavedCards(SmartCardProfile? select = null)
     {
         SavedCards.Clear();
         foreach (var profile in _catalog.Cards)
             SavedCards.Add(profile);
-        _selectedSavedCard = select;
-        Raise(nameof(SelectedSavedCard));
-        Raise(nameof(HasSavedCards));
+        SelectedSavedCard = select;
+        OnPropertyChanged(nameof(HasSavedCards));
         RemoveCardCommand.NotifyCanExecuteChanged();
         UseDriverCommand.NotifyCanExecuteChanged();
     }
 }
 
 /// <summary>Config / Signing / PFX: remembered PFX files by display name and path.</summary>
-public sealed class PfxConfigViewModel : ViewModelBase
+public sealed partial class PfxConfigViewModel : ViewModelBase
 {
     private readonly UiStrings _strings;
     private readonly SigningProfileCatalog _catalog;
     private readonly Action? _persistProfiles;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     private PfxProfile? _selectedProfile;
+
+    [ObservableProperty]
     private string _profileName = string.Empty;
+
+    [ObservableProperty]
     private string _profilePath = string.Empty;
+
+    [ObservableProperty]
     private string _statusMessage = string.Empty;
 
     public PfxConfigViewModel(UiStrings strings, SigningProfileCatalog catalog, Action? persistProfiles = null)
@@ -286,8 +364,6 @@ public sealed class PfxConfigViewModel : ViewModelBase
         _persistProfiles = persistProfiles;
 
         Profiles = [];
-        AddCommand = new RelayCommand(AddProfile);
-        RemoveCommand = new RelayCommand(RemoveProfile, () => SelectedProfile is not null);
         ReloadProfiles();
         StatusMessage = Strings.StatusReady;
     }
@@ -298,30 +374,17 @@ public sealed class PfxConfigViewModel : ViewModelBase
 
     public bool HasProfiles => Profiles.Count > 0;
 
-    public PfxProfile? SelectedProfile
+    partial void OnSelectedProfileChanged(PfxProfile? value)
     {
-        get => _selectedProfile;
-        set
+        if (value is not null)
         {
-            if (!Set(ref _selectedProfile, value))
-                return;
-            if (value is not null)
-            {
-                ProfileName = value.Name;
-                ProfilePath = value.Path;
-            }
-            RemoveCommand.NotifyCanExecuteChanged();
+            ProfileName = value.Name;
+            ProfilePath = value.Path;
         }
     }
 
-    public string ProfileName { get => _profileName; set => Set(ref _profileName, value); }
-    public string ProfilePath { get => _profilePath; set => Set(ref _profilePath, value); }
-    public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
-
-    public IRelayCommand AddCommand { get; }
-    public IRelayCommand RemoveCommand { get; }
-
-    private void AddProfile()
+    [RelayCommand]
+    private void Add()
     {
         try
         {
@@ -362,7 +425,8 @@ public sealed class PfxConfigViewModel : ViewModelBase
         }
     }
 
-    private void RemoveProfile()
+    [RelayCommand(CanExecute = nameof(CanRemoveProfile))]
+    private void Remove()
     {
         if (SelectedProfile is not { } profile)
             return;
@@ -371,6 +435,8 @@ public sealed class PfxConfigViewModel : ViewModelBase
         _persistProfiles?.Invoke();
         StatusMessage = _strings.PfxRemovedStatus;
     }
+
+    private bool CanRemoveProfile() => SelectedProfile is not null;
 
     private string GenerateId(string name)
     {
@@ -393,9 +459,8 @@ public sealed class PfxConfigViewModel : ViewModelBase
         Profiles.Clear();
         foreach (var profile in _catalog.PfxFiles)
             Profiles.Add(profile);
-        _selectedProfile = select;
-        Raise(nameof(SelectedProfile));
-        Raise(nameof(HasProfiles));
+        SelectedProfile = select;
+        OnPropertyChanged(nameof(HasProfiles));
         RemoveCommand.NotifyCanExecuteChanged();
     }
 }

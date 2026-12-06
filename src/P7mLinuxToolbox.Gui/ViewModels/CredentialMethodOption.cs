@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
 /// <summary>A credential source shown in the Sign page method selector: stable identity, updatable display name.</summary>
-public sealed class CredentialMethodOption : ViewModelBase
+public sealed partial class CredentialMethodOption : ViewModelBase
 {
     public const string Pkcs11Id = "pkcs11";
     public const string CertificateFileId = "pfx";
 
+    [ObservableProperty]
     private string _displayName;
 
     public CredentialMethodOption(string id, string displayName, bool isPlugin = false)
@@ -19,8 +22,6 @@ public sealed class CredentialMethodOption : ViewModelBase
     }
 
     public string Id { get; }
-
-    public string DisplayName { get => _displayName; private set => Set(ref _displayName, value); }
 
     public bool IsPlugin { get; }
 

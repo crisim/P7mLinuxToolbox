@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
@@ -38,7 +39,7 @@ public enum SignZoomMode
 
 /// <summary>Sign view state: file/format/token selection, PDF preview, and signature placement.</summary>
 /// <remarks>Signing actions arrive in Task 12; this ViewModel gathers validated inputs.</remarks>
-public sealed class SignViewModel : ViewModelBase
+public sealed partial class SignViewModel : ViewModelBase
 {
     public const double DefaultZoomPercent = 100.0;
     public const double MinZoomPercent = 10.0;
@@ -53,33 +54,99 @@ public sealed class SignViewModel : ViewModelBase
     private readonly Func<IReadOnlyList<ISignaturePlugin>>? _pluginSource;
     private readonly string? _pluginsDir;
     private List<SignLevelOption> _levels = [];
-    private TsaProvider? _selectedTsa;
     private IReadOnlyList<ISignaturePlugin> _plugins = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConfiguredTsa))]
+    [NotifyPropertyChangedFor(nameof(IsTsaMissing))]
+    private TsaProvider? _selectedTsa;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPfxMethod))]
+    [NotifyPropertyChangedFor(nameof(IsPkcs11Method))]
+    [NotifyPropertyChangedFor(nameof(IsPluginMethod))]
     private CredentialMethodOption? _selectedMethod;
+
+    [ObservableProperty]
     private object? _pluginView;
 
+    [ObservableProperty]
     private string _inputPath = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPlaceVisibleSignature))]
+    [NotifyPropertyChangedFor(nameof(ShowPlacementControls))]
+    [NotifyPropertyChangedFor(nameof(IsXadesFormat))]
+    [NotifyPropertyChangedFor(nameof(IsImageSelectionValid))]
     private DocumentFormat _selectedFormat = DocumentFormat.Cades;
+
+    [ObservableProperty]
     private int _pageCount;
+
+    [ObservableProperty]
     private int _currentPage = 1;
+
+    [ObservableProperty]
     private PdfBitmap? _pageImage;
+
+    [ObservableProperty]
     private string _statusMessage = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPanning))]
     private bool _isPlacingBox;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPanning))]
+    [NotifyPropertyChangedFor(nameof(CanDrawBox))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedField))]
+    [NotifyPropertyChangedFor(nameof(IsImageSelectionValid))]
     private string? _selectedField;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ZoomLabel))]
     private double _zoomPercent = DefaultZoomPercent;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFitWidthMode))]
+    [NotifyPropertyChangedFor(nameof(IsFitPageMode))]
     private SignZoomMode _zoomMode = SignZoomMode.FitWidth;
+
     private double _viewportWidth;
     private double _viewportHeight;
+
+    [ObservableProperty]
     private double _manualX = 40;
+
+    [ObservableProperty]
     private double _manualY = 40;
+
+    [ObservableProperty]
     private double _manualWidth = 180;
+
+    [ObservableProperty]
     private double _manualHeight = 60;
+
+    [ObservableProperty]
     private byte[]? _freehandPng;
+
     private byte[]? _loadedPdf;
     private bool _pdfSigned;
+
+    [ObservableProperty]
     private string _pfxPath = string.Empty;
+
+    [ObservableProperty]
     private string _pfxPassword = string.Empty;
-    private XadesPackaging _packaging = XadesPackaging.Enveloped;
+
+    [ObservableProperty]
+    private XadesPackaging _xadesPackagingOption = XadesPackaging.Enveloped;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSigningControls))]
+    [NotifyPropertyChangedFor(nameof(ShowPreview))]
+    [NotifyPropertyChangedFor(nameof(ShowPlacementControls))]
+    [NotifyPropertyChangedFor(nameof(ShowOpen))]
     private SignDocumentKind _documentKind = SignDocumentKind.None;
 
     public SignViewModel(
@@ -110,38 +177,18 @@ public sealed class SignViewModel : ViewModelBase
         RefreshMethods();
         RefreshImageSources();
 
-        GoPreviousPageCommand = new AsyncRelayCommand(ct => GoToPageAsync(CurrentPage - 1, ct));
-        GoNextPageCommand = new AsyncRelayCommand(ct => GoToPageAsync(CurrentPage + 1, ct));
-        ZoomInCommand = new AsyncRelayCommand(ct => SetZoomAsync(ZoomPercent * 1.25, SignZoomMode.Manual, ct));
-        ZoomOutCommand = new AsyncRelayCommand(ct => SetZoomAsync(ZoomPercent / 1.25, SignZoomMode.Manual, ct));
-        FitWidthCommand = new AsyncRelayCommand(ct => SetZoomAsync(ZoomPercent, SignZoomMode.FitWidth, ct));
-        FitPageCommand = new AsyncRelayCommand(ct => SetZoomAsync(ZoomPercent, SignZoomMode.FitPage, ct));
-        AddManualBoxCommand = new RelayCommand(AddManualBox);
-        RemoveSelectedBoxCommand = new RelayCommand(RemoveSelectedBox, () => HasBoxes);
         Boxes.CollectionChanged += (_, _) =>
         {
-            Raise(nameof(HasBoxes));
-            Raise(nameof(CanDrawBox));
-            Raise(nameof(CanSelectField));
-            Raise(nameof(IsImageSelectionValid));
+            OnPropertyChanged(nameof(HasBoxes));
+            OnPropertyChanged(nameof(CanDrawBox));
+            OnPropertyChanged(nameof(CanSelectField));
+            OnPropertyChanged(nameof(IsImageSelectionValid));
             RemoveSelectedBoxCommand.NotifyCanExecuteChanged();
         };
     }
 
     /// <summary>Reports an operation result in the shell status bar.</summary>
     public void SetStatus(string message) => StatusMessage = message;
-
-    private void SetDocumentKind(SignDocumentKind kind)
-    {
-        if (_documentKind == kind)
-            return;
-        _documentKind = kind;
-        Raise(nameof(DocumentKind));
-        Raise(nameof(ShowSigningControls));
-        Raise(nameof(ShowPreview));
-        Raise(nameof(ShowPlacementControls));
-        Raise(nameof(ShowOpen));
-    }
 
     public UiStrings Strings { get; }
 
@@ -161,9 +208,9 @@ public sealed class SignViewModel : ViewModelBase
             if (value is null || _config.SignLevel == value.Level)
                 return;
             _config.SignLevel = value.Level;
-            Raise();
-            Raise(nameof(IsTsaSelectionEnabled));
-            Raise(nameof(IsTsaMissing));
+            OnPropertyChanged(string.Empty);
+            OnPropertyChanged(nameof(IsTsaSelectionEnabled));
+            OnPropertyChanged(nameof(IsTsaMissing));
         }
     }
 
@@ -171,33 +218,13 @@ public sealed class SignViewModel : ViewModelBase
 
     public ObservableCollection<CredentialMethodOption> AvailableMethods { get; }
 
-    public CredentialMethodOption? SelectedMethod
-    {
-        get => _selectedMethod;
-        set
-        {
-            // Null write-backs from list resets are ignored; the object is re-matched afterwards.
-            if (value is null || !Set(ref _selectedMethod, value))
-                return;
-            UpdatePluginView();
-            Raise(nameof(IsPfxMethod));
-            Raise(nameof(IsPkcs11Method));
-            Raise(nameof(IsPluginMethod));
-        }
-    }
+    partial void OnSelectedMethodChanged(CredentialMethodOption? value) => UpdatePluginView();
 
-    public bool IsPfxMethod => _selectedMethod?.Id == CredentialMethodOption.CertificateFileId;
+    public bool IsPfxMethod => SelectedMethod?.Id == CredentialMethodOption.CertificateFileId;
 
-    public bool IsPkcs11Method => _selectedMethod is null || _selectedMethod.Id == CredentialMethodOption.Pkcs11Id;
+    public bool IsPkcs11Method => SelectedMethod is null || SelectedMethod.Id == CredentialMethodOption.Pkcs11Id;
 
-    public bool IsPluginMethod => _selectedMethod?.IsPlugin == true;
-
-    /// <summary>Configuration/login view supplied by the selected plugin's DLL (null when it provides none).</summary>
-    public object? PluginView
-    {
-        get => _pluginView;
-        private set => Set(ref _pluginView, value);
-    }
+    public bool IsPluginMethod => SelectedMethod?.IsPlugin == true;
 
     /// <summary>Host dialog for plugin login/OTP prompts. Set by the view; null skips interactive prompts.</summary>
     public PluginPromptHandler? PluginPrompt { get; set; }
@@ -235,29 +262,24 @@ public sealed class SignViewModel : ViewModelBase
             return;
         }
 
-        var previousId = _selectedMethod?.Id;
+        var previousId = SelectedMethod?.Id;
         AvailableMethods.Clear();
         foreach (var (id, name, isPlugin) in wanted)
             AvailableMethods.Add(new CredentialMethodOption(id, name, isPlugin));
 
-        _selectedMethod = AvailableMethods.FirstOrDefault(m => string.Equals(m.Id, previousId, StringComparison.OrdinalIgnoreCase))
+        SelectedMethod = AvailableMethods.FirstOrDefault(m => string.Equals(m.Id, previousId, StringComparison.OrdinalIgnoreCase))
             ?? AvailableMethods[0];
-        UpdatePluginView();
-        Raise(nameof(SelectedMethod));
-        Raise(nameof(IsPfxMethod));
-        Raise(nameof(IsPkcs11Method));
-        Raise(nameof(IsPluginMethod));
     }
 
     private void UpdatePluginView()
     {
-        if (_selectedMethod?.IsPlugin != true)
+        if (SelectedMethod?.IsPlugin != true)
         {
             PluginView = null;
             return;
         }
 
-        var plugin = _plugins.FirstOrDefault(p => string.Equals(p.Id, _selectedMethod.Id, StringComparison.OrdinalIgnoreCase));
+        var plugin = _plugins.FirstOrDefault(p => string.Equals(p.Id, SelectedMethod.Id, StringComparison.OrdinalIgnoreCase));
         if (plugin is null)
         {
             PluginView = null;
@@ -290,18 +312,7 @@ public sealed class SignViewModel : ViewModelBase
         PluginView = new PluginStandardAuthViewModel(Strings, showOtp);
     }
 
-    public TsaProvider? SelectedTsa
-    {
-        get => _selectedTsa;
-        set
-        {
-            if (!Set(ref _selectedTsa, value))
-                return;
-            _config.TsaUrl = value?.Url;
-            Raise(nameof(ConfiguredTsa));
-            Raise(nameof(IsTsaMissing));
-        }
-    }
+    partial void OnSelectedTsaChanged(TsaProvider? value) => _config.TsaUrl = value?.Url;
 
     public string ConfiguredTsa => _config.TsaUrl ?? Strings.TsaNone;
 
@@ -342,12 +353,7 @@ public sealed class SignViewModel : ViewModelBase
         if (current is null && catalog.SelectedProvider is { } selected)
             current = AvailableTsas.FirstOrDefault(p => string.Equals(p.Id, selected.Id, StringComparison.OrdinalIgnoreCase));
         current ??= AvailableTsas.FirstOrDefault();
-        _selectedTsa = current;
-        if (current is not null)
-            _config.TsaUrl = current.Url;
-        Raise(nameof(SelectedTsa));
-        Raise(nameof(ConfiguredTsa));
-        Raise(nameof(IsTsaMissing));
+        SelectedTsa = current;
     }
 
     public ObservableCollection<SignatureBox> Boxes { get; }
@@ -357,42 +363,31 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Preview rectangles for the empty fields, in PDF points. Empty when positions are unknown.</summary>
     public IReadOnlyList<SignatureFieldLayout> FieldLayouts { get; private set; } = [];
 
-    public IAsyncRelayCommand GoPreviousPageCommand { get; }
+    [RelayCommand]
+    private Task GoPreviousPageAsync(CancellationToken cancellationToken) =>
+        GoToPageAsync(CurrentPage - 1, cancellationToken);
 
-    public IAsyncRelayCommand GoNextPageCommand { get; }
+    [RelayCommand]
+    private Task GoNextPageAsync(CancellationToken cancellationToken) =>
+        GoToPageAsync(CurrentPage + 1, cancellationToken);
 
-    public IAsyncRelayCommand ZoomInCommand { get; }
+    [RelayCommand]
+    private Task ZoomInAsync(CancellationToken cancellationToken) =>
+        SetZoomAsync(ZoomPercent * 1.25, SignZoomMode.Manual, cancellationToken);
 
-    public IAsyncRelayCommand ZoomOutCommand { get; }
+    [RelayCommand]
+    private Task ZoomOutAsync(CancellationToken cancellationToken) =>
+        SetZoomAsync(ZoomPercent / 1.25, SignZoomMode.Manual, cancellationToken);
 
-    public IAsyncRelayCommand FitWidthCommand { get; }
+    [RelayCommand]
+    private Task FitWidthAsync(CancellationToken cancellationToken) =>
+        SetZoomAsync(ZoomPercent, SignZoomMode.FitWidth, cancellationToken);
 
-    public IAsyncRelayCommand FitPageCommand { get; }
-
-    public double ZoomPercent
-    {
-        get => _zoomPercent;
-        private set
-        {
-            if (Set(ref _zoomPercent, value))
-                Raise(nameof(ZoomLabel));
-        }
-    }
+    [RelayCommand]
+    private Task FitPageAsync(CancellationToken cancellationToken) =>
+        SetZoomAsync(ZoomPercent, SignZoomMode.FitPage, cancellationToken);
 
     public string ZoomLabel => $"{ZoomPercent:0}%";
-
-    public SignZoomMode ZoomMode
-    {
-        get => _zoomMode;
-        private set
-        {
-            if (Set(ref _zoomMode, value))
-            {
-                Raise(nameof(IsFitWidthMode));
-                Raise(nameof(IsFitPageMode));
-            }
-        }
-    }
 
     public bool IsFitWidthMode => ZoomMode == SignZoomMode.FitWidth;
 
@@ -412,42 +407,19 @@ public sealed class SignViewModel : ViewModelBase
             await RenderCurrentPageAsync(cancellationToken);
     }
 
-    public IRelayCommand AddManualBoxCommand { get; }
-
-    public IRelayCommand RemoveSelectedBoxCommand { get; }
-
     public const string ImageSourceNoneId = "img-none";
     public const string ImageSourceFileId = "img-file";
     public const string ImageSourceHandwrittenId = "img-hand";
 
     public ObservableCollection<CredentialMethodOption> AvailableImageSources { get; }
 
-    public CredentialMethodOption? SelectedImageSource
+    partial void OnSelectedImageSourceChanged(CredentialMethodOption? value)
     {
-        get => _selectedImageSource;
-        set
-        {
-            // Null write-backs from list resets are ignored; the object is re-matched afterwards.
-            if (value is null || !Set(ref _selectedImageSource, value))
-                return;
-            if (value.Id != ImageSourceHandwrittenId)
-                FreehandPng = null;
-            Raise(nameof(IsImageFileSource));
-            Raise(nameof(IsImageSelectionValid));
-        }
+        if (value is not null && value.Id != ImageSourceHandwrittenId)
+            FreehandPng = null;
     }
 
-    public bool IsImageFileSource => _selectedImageSource?.Id == ImageSourceFileId;
-
-    public string ImagePath
-    {
-        get => _imagePath;
-        set
-        {
-            if (Set(ref _imagePath, value))
-                Raise(nameof(IsImageSelectionValid));
-        }
-    }
+    public bool IsImageFileSource => SelectedImageSource?.Id == ImageSourceFileId;
 
     /// <summary>Refreshes the signature-image selector, preserving option instances and selection.</summary>
     public void RefreshImageSources()
@@ -462,9 +434,7 @@ public sealed class SignViewModel : ViewModelBase
         {
             foreach (var (id, name) in names)
                 AvailableImageSources.Add(new CredentialMethodOption(id, name));
-            _selectedImageSource = AvailableImageSources[0];
-            Raise(nameof(SelectedImageSource));
-            Raise(nameof(IsImageFileSource));
+            SelectedImageSource = AvailableImageSources[0];
             return;
         }
         foreach (var option in AvailableImageSources)
@@ -477,67 +447,36 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>AdES level reported by the last successful signature (used by the host for the final status).</summary>
     public string LastAchievedLevel { get; private set; } = string.Empty;
 
-    public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
-    public DocumentFormat SelectedFormat
-    {
-        get => _selectedFormat;
-        set
-        {
-            if (Set(ref _selectedFormat, value))
-            {
-                Raise(nameof(CanPlaceVisibleSignature));
-                Raise(nameof(ShowPlacementControls));
-                Raise(nameof(IsXadesFormat));
-                Raise(nameof(IsImageSelectionValid));
-            }
-        }
-    }
-
     public string LibraryPath
     {
         get => _config.LibraryPath;
-        set { _config.LibraryPath = value; Raise(); }
+        set
+        {
+            _config.LibraryPath = value;
+            OnPropertyChanged();
+        }
     }
 
     public string Pin
     {
         get => _config.Pin;
-        set { _config.Pin = value; Raise(); }
-    }
-
-    public int PageCount { get => _pageCount; private set => Set(ref _pageCount, value); }
-    public int CurrentPage { get => _currentPage; private set => Set(ref _currentPage, value); }
-    public PdfBitmap? PageImage { get => _pageImage; private set => Set(ref _pageImage, value); }
-    public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
-    public bool IsPlacingBox
-    {
-        get => _isPlacingBox;
         set
         {
-            if (Set(ref _isPlacingBox, value))
-            {
-                if (value)
-                    SelectedField = null;
-                Raise(nameof(IsPanning));
-            }
+            _config.Pin = value;
+            OnPropertyChanged();
         }
     }
 
-    public string? SelectedField
+    partial void OnIsPlacingBoxChanged(bool value)
     {
-        get => _selectedField;
-        set
-        {
-            if (Set(ref _selectedField, value))
-            {
-                if (value is not null)
-                    IsPlacingBox = false;
-                Raise(nameof(IsPanning));
-                Raise(nameof(CanDrawBox));
-                Raise(nameof(HasSelectedField));
-                Raise(nameof(IsImageSelectionValid));
-            }
-        }
+        if (value)
+            SelectedField = null;
+    }
+
+    partial void OnSelectedFieldChanged(string? value)
+    {
+        if (value is not null)
+            IsPlacingBox = false;
     }
 
     /// <summary>Whether the document exposes empty signature fields to sign into.</summary>
@@ -556,12 +495,6 @@ public sealed class SignViewModel : ViewModelBase
 
     /// <summary>True while the preview is in click-drag pan mode (no box drawing, no field targeted).</summary>
     public bool IsPanning => !IsPlacingBox && SelectedField is null;
-    public double ManualX { get => _manualX; set => Set(ref _manualX, value); }
-    public double ManualY { get => _manualY; set => Set(ref _manualY, value); }
-    public double ManualWidth { get => _manualWidth; set => Set(ref _manualWidth, value); }
-    public double ManualHeight { get => _manualHeight; set => Set(ref _manualHeight, value); }
-    /// <summary>Handwritten signature PNG from the handwriting dialog (null when cancelled or unused).</summary>
-    public byte[]? FreehandPng { get => _freehandPng; set => Set(ref _freehandPng, value); }
 
     public bool HasDocument => PageCount > 0;
 
@@ -574,36 +507,34 @@ public sealed class SignViewModel : ViewModelBase
 
     public bool HasExtractedInnerFile => IsCountersign && InnerContent is { Length: > 0 };
 
-    /// <summary>What kind of file is loaded; drives which parts of the page are visible.</summary>
-    public SignDocumentKind DocumentKind => _documentKind;
+    private void SetDocumentKind(SignDocumentKind kind) => DocumentKind = kind;
 
     /// <summary>Signing controls are shown as soon as any file is loaded.</summary>
-    public bool ShowSigningControls => _documentKind != SignDocumentKind.None;
+    public bool ShowSigningControls => DocumentKind != SignDocumentKind.None;
 
     /// <summary>The PDF preview is shown for PDFs and CAdES-signed PDFs.</summary>
-    public bool ShowPreview => _documentKind is SignDocumentKind.Pdf or SignDocumentKind.CadesPdf;
+    public bool ShowPreview => DocumentKind is SignDocumentKind.Pdf or SignDocumentKind.CadesPdf;
 
     /// <summary>The placement column is shown only for plain PDFs where placement is allowed.</summary>
-    public bool ShowPlacementControls => _documentKind == SignDocumentKind.Pdf && CanPlaceVisibleSignature;
+    public bool ShowPlacementControls => DocumentKind == SignDocumentKind.Pdf && CanPlaceVisibleSignature;
 
     /// <summary>Files without a PDF preview offer an Open action.</summary>
-    public bool ShowOpen => _documentKind == SignDocumentKind.Other;
+    public bool ShowOpen => DocumentKind == SignDocumentKind.Other;
 
     /// <summary>Visible boxes/images apply to PAdES, and to CAdES only while the PDF is still unsigned.</summary>
     public bool CanPlaceVisibleSignature => SelectedFormat == DocumentFormat.Pades || (SelectedFormat == DocumentFormat.Cades && !_pdfSigned);
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsImageSelectionValid))]
     private string _imagePath = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsImageFileSource))]
+    [NotifyPropertyChangedFor(nameof(IsImageSelectionValid))]
     private CredentialMethodOption? _selectedImageSource;
-
-    public string PfxPath { get => _pfxPath; set => Set(ref _pfxPath, value); }
-
-    public string PfxPassword { get => _pfxPassword; set => Set(ref _pfxPassword, value); }
 
     public IReadOnlyList<XadesPackaging> PackagingOptions { get; } =
         [XadesPackaging.Enveloped, XadesPackaging.Enveloping, XadesPackaging.Detached];
-
-    public XadesPackaging XadesPackagingOption { get => _packaging; set => Set(ref _packaging, value); }
 
     public bool IsXadesFormat => SelectedFormat == DocumentFormat.Xades;
 
@@ -718,7 +649,7 @@ public sealed class SignViewModel : ViewModelBase
 
     /// <summary>Whether signing may proceed: a file image source must point at an existing file when the image would be embedded.</summary>
     public bool IsImageSelectionValid =>
-        _selectedImageSource?.Id != ImageSourceFileId
+        SelectedImageSource?.Id != ImageSourceFileId
         || SelectedFormat != DocumentFormat.Pades
         || (!HasBoxes && SelectedField is null)
         || (!string.IsNullOrWhiteSpace(ImagePath) && File.Exists(ImagePath));
@@ -742,7 +673,7 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Collects the handwritten image at sign time; false when the dialog is cancelled or unavailable.</summary>
     private async Task<bool> EnsureHandwrittenImageAsync()
     {
-        if (_selectedImageSource?.Id != ImageSourceHandwrittenId)
+        if (SelectedImageSource?.Id != ImageSourceHandwrittenId)
             return true;
         // The image is only embedded in visible PAdES signatures; otherwise there is nothing to draw.
         if (SelectedFormat != DocumentFormat.Pades || (!HasBoxes && SelectedField is null))
@@ -757,7 +688,7 @@ public sealed class SignViewModel : ViewModelBase
     /// <summary>Loads the selected signature image (file or handwritten dialog result).</summary>
     private (byte[]? Png, byte[]? Jpeg) LoadSignatureImage()
     {
-        var source = _selectedImageSource?.Id;
+        var source = SelectedImageSource?.Id;
         if (source == ImageSourceHandwrittenId)
             return (FreehandPng is { Length: > 0 } ? FreehandPng : null, null);
         if (source != ImageSourceFileId)
@@ -775,10 +706,10 @@ public sealed class SignViewModel : ViewModelBase
 
     private async Task<(System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate, Pkcs11SignerSpec? Signer, IRemoteSigner? Remote)> LoadCredentialAsync(CancellationToken cancellationToken)
     {
-        if (IsPluginMethod && _selectedMethod is not null)
+        if (IsPluginMethod && SelectedMethod is not null)
         {
-            var plugin = _plugins.FirstOrDefault(p => string.Equals(p.Id, _selectedMethod.Id, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidOperationException(Strings.PluginNotFound(_selectedMethod.Id));
+            var plugin = _plugins.FirstOrDefault(p => string.Equals(p.Id, SelectedMethod.Id, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException(Strings.PluginNotFound(SelectedMethod.Id));
             var options = PluginView is IPluginOptionsSource source
                 ? source.GetOptions()
                 : new Dictionary<string, string?>();
@@ -830,20 +761,20 @@ public sealed class SignViewModel : ViewModelBase
         _pdfSigned = false;
         InnerContent = null;
         InnerFileName = null;
-        Raise(nameof(HasExtractedInnerFile));
+        OnPropertyChanged(nameof(HasExtractedInnerFile));
         AvailableFormats = DetectFormat(content, displayPath) switch
         {
             DocumentFormat.Pades => [DocumentFormat.Pades, DocumentFormat.Cades],
             DocumentFormat.Xades => [DocumentFormat.Xades, DocumentFormat.Cades],
             _ => [DocumentFormat.Cades]
         };
-        Raise(nameof(AvailableFormats));
+        OnPropertyChanged(nameof(AvailableFormats));
         if (!AvailableFormats.Contains(SelectedFormat))
             SelectedFormat = AvailableFormats[0];
         var isPdf = IsPdf(content);
         _pdfSigned = isPdf && await HasPdfSignaturesAsync(content, cancellationToken);
-        Raise(nameof(CanPlaceVisibleSignature));
-        Raise(nameof(ShowPlacementControls));
+        OnPropertyChanged(nameof(CanPlaceVisibleSignature));
+        OnPropertyChanged(nameof(ShowPlacementControls));
         SetDocumentKind(isPdf ? SignDocumentKind.Pdf : SignDocumentKind.Other);
         _loadedPdf = SelectedFormat == DocumentFormat.Pades && isPdf ? content : null;
         Boxes.Clear();
@@ -857,8 +788,8 @@ public sealed class SignViewModel : ViewModelBase
             AvailableFields.Clear();
             foreach (var field in OrderFieldsByPosition(emptyFields))
                 AvailableFields.Add(field);
-            Raise(nameof(FieldLayouts));
-            Raise(nameof(HasFields));
+            OnPropertyChanged(nameof(FieldLayouts));
+            OnPropertyChanged(nameof(HasFields));
             await GoToPageAsync(1, cancellationToken);
             StatusMessage = $"p{CurrentPage}/{PageCount}";
         }
@@ -868,12 +799,12 @@ public sealed class SignViewModel : ViewModelBase
             PageImage = null;
             AvailableFields.Clear();
             FieldLayouts = [];
-            Raise(nameof(FieldLayouts));
-            Raise(nameof(HasFields));
-            Raise(nameof(HasDocument));
+            OnPropertyChanged(nameof(FieldLayouts));
+            OnPropertyChanged(nameof(HasFields));
+            OnPropertyChanged(nameof(HasDocument));
             StatusMessage = displayPath;
         }
-        Raise(nameof(HasDocument));
+        OnPropertyChanged(nameof(HasDocument));
     }
 
     public async Task GoToPageAsync(int page, CancellationToken cancellationToken = default)
@@ -932,8 +863,6 @@ public sealed class SignViewModel : ViewModelBase
         if (Math.Abs(fitted - ZoomPercent) < 0.5)
             return false;
         ZoomPercent = fitted;
-        Raise(nameof(ZoomPercent));
-        Raise(nameof(ZoomLabel));
         return true;
     }
 
@@ -950,6 +879,7 @@ public sealed class SignViewModel : ViewModelBase
         return box;
     }
 
+    [RelayCommand]
     public void AddManualBox()
     {
         var box = AddBox(ManualX, ManualY, ManualWidth, ManualHeight);
@@ -983,12 +913,15 @@ public sealed class SignViewModel : ViewModelBase
     }
 
     /// <summary>Deletes the selected box (or the last one); the only edit allowed while a box exists.</summary>
+    [RelayCommand(CanExecute = nameof(CanRemoveSelectedBox))]
     public void RemoveSelectedBox()
     {
         var box = Boxes.FirstOrDefault(b => b.IsSelected) ?? Boxes.LastOrDefault();
         if (box is not null)
             Boxes.Remove(box);
     }
+
+    private bool CanRemoveSelectedBox() => HasBoxes;
 
     public void SelectBox(SignatureBox? box)
     {
@@ -1027,8 +960,8 @@ public sealed class SignViewModel : ViewModelBase
         Boxes.Clear();
         AvailableFields.Clear();
         FieldLayouts = [];
-        Raise(nameof(FieldLayouts));
-        Raise(nameof(HasFields));
+        OnPropertyChanged(nameof(FieldLayouts));
+        OnPropertyChanged(nameof(HasFields));
         SelectedField = null;
         IsPlacingBox = false;
         FreehandPng = null;
@@ -1039,10 +972,10 @@ public sealed class SignViewModel : ViewModelBase
         ManualWidth = 180;
         ManualHeight = 60;
         AvailableFormats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
-        Raise(nameof(AvailableFormats));
-        Raise(nameof(CanPlaceVisibleSignature));
+        OnPropertyChanged(nameof(AvailableFormats));
+        OnPropertyChanged(nameof(CanPlaceVisibleSignature));
         StatusMessage = Strings.StatusReady;
-        Raise(nameof(HasDocument));
+        OnPropertyChanged(nameof(HasDocument));
     }
 
     /// <summary>Converts overlay canvas pixels to PDF points (flips Y: PDF origin is bottom-left).</summary>
@@ -1099,15 +1032,15 @@ public sealed class SignViewModel : ViewModelBase
     {
         IsCountersign = true;
         _pdfSigned = true;
-        Raise(nameof(CanPlaceVisibleSignature));
+        OnPropertyChanged(nameof(CanPlaceVisibleSignature));
         AvailableFormats = [DocumentFormat.Cades];
-        Raise(nameof(AvailableFormats));
+        OnPropertyChanged(nameof(AvailableFormats));
         SelectedFormat = DocumentFormat.Cades;
         AvailableFields.Clear();
         FieldLayouts = [];
-        Raise(nameof(FieldLayouts));
-        Raise(nameof(HasFields));
-        Raise(nameof(CanPlaceVisibleSignature));
+        OnPropertyChanged(nameof(FieldLayouts));
+        OnPropertyChanged(nameof(HasFields));
+        OnPropertyChanged(nameof(CanPlaceVisibleSignature));
 
         InnerContent = null;
         InnerFileName = null;
@@ -1120,12 +1053,12 @@ public sealed class SignViewModel : ViewModelBase
                 PageCount = _preview.GetPageCount(inner.Content);
                 await GoToPageAsync(1, cancellationToken);
                 StatusMessage = Strings.CounterSignNotice;
-                Raise(nameof(HasDocument));
+                OnPropertyChanged(nameof(HasDocument));
                 return;
             }
             InnerContent = inner.Content;
             InnerFileName = Path.GetFileNameWithoutExtension(displayPath);
-            Raise(nameof(HasExtractedInnerFile));
+            OnPropertyChanged(nameof(HasExtractedInnerFile));
         }
         catch (InvalidOperationException)
         {
@@ -1135,7 +1068,7 @@ public sealed class SignViewModel : ViewModelBase
         PageCount = 0;
         PageImage = null;
         StatusMessage = Strings.CounterSignNotice;
-        Raise(nameof(HasDocument));
+        OnPropertyChanged(nameof(HasDocument));
     }
 
     private async Task<bool> HasPdfSignaturesAsync(byte[] content, CancellationToken cancellationToken)

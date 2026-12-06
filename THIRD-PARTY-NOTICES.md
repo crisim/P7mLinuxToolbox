@@ -96,3 +96,7 @@ package into each platform archive as `PDFium-LICENSE.txt`.
 
 The embedded Inter font is licensed under the SIL Open Font License, Version 1.1.
 A copy of the license is available at <https://openfontlicense.org>.
+
+The app icon and wordmark SVG masters (`src/P7mLinuxToolbox.Gui/Assets/*.svg`)
+also reference Inter (with a generic `sans-serif` fallback) so the branding needs
+no proprietary font. The shipped PNG/ICO renders contain no font software.

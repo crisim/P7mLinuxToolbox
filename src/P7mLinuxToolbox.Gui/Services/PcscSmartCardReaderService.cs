@@ -10,13 +10,21 @@ namespace P7mLinuxToolbox.Gui.Services;
 /// <summary>Reads smart-card ATRs from connected PC/SC readers.</summary>
 public sealed class PcscSmartCardReaderService : ISmartCardReaderService
 {
-    public Task<IReadOnlyList<DetectedSmartCard>> GetCardsAsync(CancellationToken cancellationToken = default)
-        => Task.Run<IReadOnlyList<DetectedSmartCard>>(() =>
-        {
-            var cards = new List<DetectedSmartCard>();
-            using var context = ContextFactory.Instance.Establish(SCardScope.System);
+    public Task<SmartCardScanResult> GetCardsAsync(CancellationToken cancellationToken = default)
+        => Task.Run(() => Scan(cancellationToken), cancellationToken);
 
-            foreach (var readerName in context.GetReaders())
+    private static SmartCardScanResult Scan(CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
+            return SmartCardScanResult.Unsupported();
+
+        try
+        {
+            using var context = ContextFactory.Instance.Establish(SCardScope.System);
+            var readers = context.GetReaders();
+            var cards = new List<DetectedSmartCard>(readers.Length);
+
+            foreach (var readerName in readers)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 try
@@ -40,6 +48,32 @@ public sealed class PcscSmartCardReaderService : ISmartCardReaderService
                 }
             }
 
-            return cards;
-        }, cancellationToken);
+            return SmartCardScanResult.Ready(cards, readers.Length);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (PCSCException ex) when (ex.SCardError is SCardError.NoService or SCardError.ServiceStopped)
+        {
+            // Installed but not running: pcscd on Linux, the Smart Card service on Windows.
+            return SmartCardScanResult.ServiceUnavailable(ex.Message);
+        }
+        catch (PCSCException ex) when (ex.SCardError == SCardError.NoReadersAvailable)
+        {
+            return SmartCardScanResult.Ready([], 0);
+        }
+        catch (TypeInitializationException ex) when (ex.InnerException is DllNotFoundException)
+        {
+            return SmartCardScanResult.LibraryMissing();
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
+        {
+            return SmartCardScanResult.LibraryMissing();
+        }
+        catch (PCSCException ex)
+        {
+            return SmartCardScanResult.Failed(ex.Message);
+        }
+    }
 }

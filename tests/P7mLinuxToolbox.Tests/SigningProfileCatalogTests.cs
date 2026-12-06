@@ -13,12 +13,43 @@ internal sealed class FakeSmartCardReader : ISmartCardReaderService
 {
     public List<DetectedSmartCard> Cards { get; } = [];
 
+    public int ReaderCount { get; set; }
+
+    public SmartCardSupportState State { get; set; } = SmartCardSupportState.Ready;
+
     public Exception? Failure { get; set; }
 
-    public Task<IReadOnlyList<DetectedSmartCard>> GetCardsAsync(CancellationToken cancellationToken = default)
+    public Task<SmartCardScanResult> GetCardsAsync(CancellationToken cancellationToken = default)
         => Failure is null
-            ? Task.FromResult<IReadOnlyList<DetectedSmartCard>>(Cards)
-            : Task.FromException<IReadOnlyList<DetectedSmartCard>>(Failure);
+            ? Task.FromResult(new SmartCardScanResult(State, Cards, ReaderCount))
+            : Task.FromException<SmartCardScanResult>(Failure);
+}
+
+internal sealed class FakeTokenScanner : IPkcs11TokenScanner
+{
+    public List<DetectedSoftwareToken> Tokens { get; } = [];
+
+    public string? Error { get; set; }
+
+    public string? LastPreferredModule { get; private set; }
+
+    public Task<SoftwareTokenScanResult> ScanAsync(string? preferredModule, CancellationToken cancellationToken = default)
+    {
+        LastPreferredModule = preferredModule;
+        return Task.FromResult(new SoftwareTokenScanResult([.. Tokens], Error));
+    }
+}
+
+internal sealed class FakeTokenProvider : IPkcs11TokenProvider
+{
+    public List<TokenInfo> Tokens { get; } = [];
+
+    public bool ThrowIfProbed { get; set; }
+
+    public ValueTask<IReadOnlyList<TokenInfo>> ListAsync(string libraryPath, CancellationToken cancellationToken = default)
+        => ThrowIfProbed
+            ? ValueTask.FromException<IReadOnlyList<TokenInfo>>(new InvalidOperationException($"Probed {libraryPath}"))
+            : ValueTask.FromResult<IReadOnlyList<TokenInfo>>([.. Tokens]);
 }
 
 public sealed class SigningProfileCatalogTests
@@ -218,6 +249,202 @@ public sealed class SigningProfileCatalogTests
         finally
         {
             DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Smart_card_scan_explains_missing_linux_prerequisites()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            var expectations = new (SmartCardSupportState State, string Message)[]
+            {
+                (SmartCardSupportState.LibraryMissing, new UiStrings().SmartCardLibraryMissing),
+                (SmartCardSupportState.ServiceUnavailable, new UiStrings().SmartCardServiceUnavailable),
+                (SmartCardSupportState.Unsupported, new UiStrings().SmartCardUnavailable)
+            };
+
+            foreach (var (state, message) in expectations)
+            {
+                var reader = new FakeSmartCardReader { State = state };
+                var vm = new ConfigViewModel(
+                    new UiStrings(),
+                    new ToolConfig(),
+                    ["en"],
+                    _ => { },
+                    path,
+                    smartCardReader: reader);
+
+                await vm.Pkcs11.ScanAsync();
+
+                Assert.Equal(state, vm.Pkcs11.SupportState);
+                Assert.Equal(message, vm.Pkcs11.StatusMessage);
+                Assert.Empty(vm.Pkcs11.DetectedCards);
+            }
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Smart_card_scan_reports_a_ready_service_without_readers()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            var reader = new FakeSmartCardReader { ReaderCount = 0 };
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                new ToolConfig(),
+                ["en"],
+                _ => { },
+                path,
+                smartCardReader: reader);
+
+            await vm.Pkcs11.ScanAsync();
+
+            Assert.Equal(SmartCardSupportState.Ready, vm.Pkcs11.SupportState);
+            Assert.Equal(vm.Strings.SmartCardNoReaders, vm.Pkcs11.StatusMessage);
+            Assert.Empty(vm.Pkcs11.DetectedCards);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Software_token_scan_lists_softhsm_tokens_and_prefills_the_driver()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            var reader = new FakeSmartCardReader();
+            var tokens = new FakeTokenScanner();
+            tokens.Tokens.Add(new DetectedSoftwareToken(
+                "/usr/lib/softhsm/libsofthsm2.so", 741515141ul, "P7mTest",
+                "SoftHSM project", "SoftHSM v2", "79b1ce587563ce8f"));
+            var config = new ToolConfig { LibraryPath = "/usr/lib/softhsm/libsofthsm2.so" };
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                config,
+                ["en"],
+                _ => { },
+                path,
+                smartCardReader: reader,
+                tokenScanner: tokens);
+
+            await vm.Pkcs11.ScanAsync();
+
+            Assert.Equal("/usr/lib/softhsm/libsofthsm2.so", tokens.LastPreferredModule);
+            var detected = Assert.Single(vm.Pkcs11.DetectedCards);
+            Assert.True(detected.IsSoftwareToken);
+            Assert.Equal("SoftHSM · P7mTest", detected.ReaderName);
+            Assert.StartsWith("0F", detected.Atr, StringComparison.Ordinal);
+            Assert.Contains("Software PKCS#11", vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+
+            vm.Pkcs11.SelectedDetectedCard = detected;
+            Assert.Equal(detected.Atr, vm.Pkcs11.CardAtr);
+            Assert.Equal("/usr/lib/softhsm/libsofthsm2.so", vm.Pkcs11.CardDriverPath);
+
+            vm.Pkcs11.CardName = "SoftHSM test token";
+            vm.Pkcs11.SaveCardCommand.Execute(null);
+
+            var saved = Assert.Single(vm.Pkcs11.SavedCards);
+            Assert.Equal(detected.Atr, saved.Atr);
+            Assert.Equal("/usr/lib/softhsm/libsofthsm2.so", saved.DriverPath);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Software_token_scan_reports_a_missing_configured_module()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            var reader = new FakeSmartCardReader();
+            var tokens = new FakeTokenScanner
+            {
+                Error = "PKCS#11 module not found: /missing/libsofthsm2.so"
+            };
+            var config = new ToolConfig { LibraryPath = "/missing/libsofthsm2.so" };
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                config,
+                ["en"],
+                _ => { },
+                path,
+                smartCardReader: reader,
+                tokenScanner: tokens);
+
+            await vm.Pkcs11.ScanAsync();
+
+            Assert.Empty(vm.Pkcs11.DetectedCards);
+            Assert.Contains("Could not read the configured PKCS#11 module", vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+            Assert.Contains("/missing/libsofthsm2.so", vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Real_scanner_reports_a_missing_explicit_module_without_probing_it()
+    {
+        var provider = new FakeTokenProvider { ThrowIfProbed = true };
+        var scanner = new Pkcs11TokenScanner(provider);
+
+        var result = await scanner.ScanAsync("/definitely/missing/libsofthsm2.so");
+
+        Assert.Empty(result.Tokens);
+        Assert.Contains("not found", result.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("libsofthsm2.so", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Real_scanner_maps_provider_tokens_to_stable_synthetic_atrs()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"p7m-scanner-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var module = Path.Combine(directory, "libsofthsm2.so");
+            await File.WriteAllTextAsync(module, "fake module");
+            var provider = new FakeTokenProvider();
+            provider.Tokens.Add(new TokenInfo(
+                741515141ul, "P7mTest", "SoftHSM project", "SoftHSM v2", "79b1ce587563ce8f",
+                Array.Empty<CertificateInfo>()));
+            var scanner = new Pkcs11TokenScanner(provider);
+
+            var result = await scanner.ScanAsync(module);
+
+            Assert.Null(result.Error);
+            // Other machines may also discover a real SoftHSM install; the temp
+            // module must be listed either way.
+            var token = Assert.Single(result.Tokens, t => t.ModulePath == Path.GetFullPath(module));
+            Assert.Equal(Path.GetFullPath(module), token.ModulePath);
+            Assert.Equal("SoftHSM · P7mTest", SoftwareTokenIdentity.DisplayName(token));
+            var atr = SoftwareTokenIdentity.SyntheticAtr(token);
+            Assert.StartsWith("0F", atr, StringComparison.Ordinal);
+            Assert.Equal(16, atr.Length);
+            Assert.Equal(atr, SoftwareTokenIdentity.SyntheticAtr(token));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
         }
     }
 

@@ -9,6 +9,12 @@
   <StackPanel Spacing="8" Margin="16" MaxWidth="720" HorizontalAlignment="Left">
     <TextBlock Text="{Binding Strings.SmartCardScanTitle}" FontWeight="Bold" FontSize="15" />
     <TextBlock Text="{Binding Strings.SmartCardScanHint}" TextWrapping="Wrap" Opacity="0.8" />
+    <TextBlock Text="{Binding Strings.LibraryLabel}" FontWeight="Bold" Margin="0,4,0,0" />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBox Text="{Binding Config.LibraryPath}" PlaceholderText="{Binding Strings.Pkcs11ModuleHint}" />
+      <Button Grid.Column="1" Content="{Binding Strings.Browse}" x:Name="BrowseLibraryButton" />
+    </Grid>
+    <TextBlock Text="{Binding Strings.Pkcs11ModuleHint}" TextWrapping="Wrap" Opacity="0.7" />
     <StackPanel Orientation="Horizontal" Spacing="8">
       <Button Content="{Binding Strings.SmartCardScan}" Command="{Binding ScanCommand}" x:Name="ScanButton" />
       <TextBlock Text="{Binding Strings.SmartCardScanning}" IsVisible="{Binding IsScanning}" VerticalAlignment="Center" />
@@ -63,11 +69,6 @@
       <Button Content="{Binding Strings.SmartCardUseDriver}" Command="{Binding UseDriverCommand}" />
     </StackPanel>
 
-    <TextBlock Text="{Binding Strings.LibraryLabel}" FontWeight="Bold" Margin="0,12,0,0" />
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-      <TextBox Text="{Binding Config.LibraryPath}" />
-      <Button Grid.Column="1" Content="{Binding Strings.Browse}" x:Name="BrowseLibraryButton" />
-    </Grid>
     <TextBlock Text="{Binding Strings.PinLabel}" />
     <TextBox x:Name="PinBox" PasswordChar="•" />
     <TextBlock Text="{Binding Strings.SigningPinHint}" TextWrapping="Wrap" Opacity="0.7" />

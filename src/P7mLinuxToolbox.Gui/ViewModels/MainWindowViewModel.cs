@@ -3,7 +3,7 @@
 
 using System.ComponentModel;
 using System.Globalization;
-using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
@@ -11,10 +11,16 @@ using P7mLinuxToolbox.Gui.Services;
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
 /// <summary>Shell navigator: home chooser plus Sign/Verify/Extract/Config views.</summary>
-public sealed class MainWindowViewModel : ViewModelBase
+public sealed partial class MainWindowViewModel : ViewModelBase
 {
     private readonly Action<string>? _persistLanguage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusMessage))]
+    [NotifyPropertyChangedFor(nameof(CanGoBack))]
     private ViewModelBase _currentView;
+
+    [ObservableProperty]
     private string _selectedLanguage = "en";
 
     public MainWindowViewModel(
@@ -25,7 +31,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         string? initialLanguage = null,
         Action<string>? persistLanguage = null,
         string? signingProfilesPath = null,
-        ISmartCardReaderService? smartCardReader = null)
+        ISmartCardReaderService? smartCardReader = null,
+        IPkcs11TokenScanner? tokenScanner = null)
     {
         Languages = ["en", "it"];
         _selectedLanguage = NormalizeLanguage(initialLanguage);
@@ -51,9 +58,9 @@ public sealed class MainWindowViewModel : ViewModelBase
             pluginSource: pluginSource,
             pluginsDir: pluginsDir,
             signingProfilesPath: signingProfilesPath,
-            smartCardReader: smartCardReader);
+            smartCardReader: smartCardReader,
+            tokenScanner: tokenScanner);
         ConfigView.SyncLanguage(_selectedLanguage);
-        ShowHomeCommand = new RelayCommand(ShowHome);
         _currentView = Home;
     }
 
@@ -73,56 +80,39 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     public ConfigViewModel ConfigView { get; }
 
-    public ViewModelBase CurrentView
-    {
-        get => _currentView;
-        private set
-        {
-            if (ReferenceEquals(_currentView, value))
-                return;
-            switch (_currentView)
-            {
-                case SignViewModel leavingSign:
-                    leavingSign.Reset();
-                    break;
-                case VerifyViewModel leavingVerify:
-                    leavingVerify.Reset();
-                    break;
-                case ExtractViewModel leavingExtract:
-                    leavingExtract.Reset();
-                    break;
-            }
-            if (_currentView is INotifyPropertyChanged oldNpc)
-                oldNpc.PropertyChanged -= ForwardStatus;
-            _currentView = value;
-            if (_currentView is INotifyPropertyChanged npc)
-                npc.PropertyChanged += ForwardStatus;
-            Raise();
-            Raise(nameof(StatusMessage));
-            Raise(nameof(CanGoBack));
-        }
-    }
-
-    public string StatusMessage => _currentView switch
+    public string StatusMessage => CurrentView switch
     {
         SignViewModel s => s.StatusMessage,
         _ => Strings.StatusReady
     };
 
-    public string SelectedLanguage
+    public bool CanGoBack => !ReferenceEquals(CurrentView, Home);
+
+    /// <summary>Resets the outgoing page and forwards its status line to the shell.</summary>
+    partial void OnCurrentViewChanged(ViewModelBase? oldValue, ViewModelBase newValue)
     {
-        get => _selectedLanguage;
-        set
+        switch (oldValue)
         {
-            if (Set(ref _selectedLanguage, value))
-                ApplyLanguage(value);
+            case SignViewModel leavingSign:
+                leavingSign.Reset();
+                break;
+            case VerifyViewModel leavingVerify:
+                leavingVerify.Reset();
+                break;
+            case ExtractViewModel leavingExtract:
+                leavingExtract.Reset();
+                break;
         }
+
+        if (oldValue is INotifyPropertyChanged oldNpc)
+            oldNpc.PropertyChanged -= ForwardStatus;
+        if (newValue is INotifyPropertyChanged npc)
+            npc.PropertyChanged += ForwardStatus;
     }
 
-    public IRelayCommand ShowHomeCommand { get; }
+    partial void OnSelectedLanguageChanged(string value) => ApplyLanguageCore(value);
 
-    public bool CanGoBack => !ReferenceEquals(_currentView, Home);
-
+    [RelayCommand]
     public void ShowHome() => CurrentView = Home;
 
     public void ShowSign()
@@ -141,7 +131,17 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         // Persist process-wide, not just on the current async flow: CurrentUICulture alone
         // reverts to the startup default on later dispatcher messages (fresh Sign views came up English).
-        _selectedLanguage = language;
+        if (!string.Equals(SelectedLanguage, language, StringComparison.Ordinal))
+        {
+            SelectedLanguage = language;
+            return;
+        }
+
+        ApplyLanguageCore(language);
+    }
+
+    private void ApplyLanguageCore(string language)
+    {
         var culture = CultureInfo.GetCultureInfo(language);
         CultureInfo.CurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
@@ -152,19 +152,19 @@ public sealed class MainWindowViewModel : ViewModelBase
         Sign.RefreshLevels();
         Sign.RefreshMethods();
         Sign.RefreshImageSources();
-        Raise(nameof(SelectedLanguage));
-        Raise(nameof(StatusMessage));
+        OnPropertyChanged(nameof(StatusMessage));
         _persistLanguage?.Invoke(language);
     }
 
-    private string NormalizeLanguage(string? language)
-        => language is not null && Languages.Contains(language, StringComparer.OrdinalIgnoreCase)
+    private static string NormalizeLanguage(string? language)
+        => language is not null && (language.Equals("en", StringComparison.OrdinalIgnoreCase)
+            || language.Equals("it", StringComparison.OrdinalIgnoreCase))
             ? language.ToLowerInvariant()
             : "en";
 
     private void ForwardStatus(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SignViewModel.StatusMessage))
-            Raise(nameof(StatusMessage));
+            OnPropertyChanged(nameof(StatusMessage));
     }
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cristian Antonioli (crisim)
 
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
 /// <summary>Supported signature formats in the GUI.</summary>
@@ -12,21 +14,25 @@ public enum DocumentFormat
 }
 
 /// <summary>One visible signature rectangle in PDF points (1-based page).</summary>
-public sealed class SignatureBox : ViewModelBase
+public sealed partial class SignatureBox : ViewModelBase
 {
+    [ObservableProperty]
     private double _x;
-    private double _y;
-    private double _width = 180;
-    private double _height = 60;
-    private int _page = 1;
-    private bool _isSelected;
 
-    public double X { get => _x; set => Set(ref _x, value); }
-    public double Y { get => _y; set => Set(ref _y, value); }
-    public double Width { get => _width; set => Set(ref _width, value); }
-    public double Height { get => _height; set => Set(ref _height, value); }
-    public int Page { get => _page; set => Set(ref _page, value); }
-    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+    [ObservableProperty]
+    private double _y;
+
+    [ObservableProperty]
+    private double _width = 180;
+
+    [ObservableProperty]
+    private double _height = 60;
+
+    [ObservableProperty]
+    private int _page = 1;
+
+    [ObservableProperty]
+    private bool _isSelected;
 
     public override string ToString() => $"p{Page} ({X:F0},{Y:F0}) {Width:F0}x{Height:F0}";
 }

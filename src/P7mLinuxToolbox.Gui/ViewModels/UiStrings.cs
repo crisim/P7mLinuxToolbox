@@ -94,6 +94,7 @@ public sealed class UiStrings : ObservableObject
     public string ConfigTsa => Strings.Get("Gui_ConfigTsa");
     public string ConfigSigningPkcs11 => Strings.Get("Gui_ConfigSigningPkcs11");
     public string ConfigSigningPfx => Strings.Get("Gui_ConfigSigningPfx");
+    public string Pkcs11ModuleHint => Strings.Get("Gui_Pkcs11ModuleHint");
     public string SigningPinHint => Strings.Get("Gui_SigningPinHint");
     public string SmartCardScanTitle => Strings.Get("Gui_SmartCardScanTitle");
     public string SmartCardScanHint => Strings.Get("Gui_SmartCardScanHint");
@@ -118,6 +119,11 @@ public sealed class UiStrings : ObservableObject
     public string SmartCardSavedStatus => Strings.Get("Gui_SmartCardSavedStatus");
     public string SmartCardRemovedStatus => Strings.Get("Gui_SmartCardRemovedStatus");
     public string SmartCardDriverApplied(string name) => Strings.Format("Gui_SmartCardDriverApplied", name);
+    public string SmartCardNoReaders => Strings.Get("Gui_SmartCardNoReaders");
+    public string SmartCardLibraryMissing => Strings.Get("Gui_SmartCardLibraryMissing");
+    public string SmartCardServiceUnavailable => Strings.Get("Gui_SmartCardServiceUnavailable");
+    public string SoftwareTokensFound(int count) => Strings.Format("Gui_SoftwareTokensFound", count);
+    public string SoftwareTokenScanFailed(string error) => Strings.Format("Gui_SoftwareTokenScanFailed", error);
     public string PfxProfiles => Strings.Get("Gui_PfxProfiles");
     public string PfxPasswordHint => Strings.Get("Gui_PfxPasswordHint");
     public string PfxNone => Strings.Get("Gui_PfxNone");
@@ -162,7 +168,7 @@ public sealed class UiStrings : ObservableObject
             nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp), nameof(PluginSkipped),
             nameof(PluginSettings), nameof(PluginSettingsNone), nameof(RemoveBox),
             nameof(ConfigGeneral), nameof(ConfigSigning), nameof(ConfigTsa),
-            nameof(ConfigSigningPkcs11), nameof(ConfigSigningPfx), nameof(SigningPinHint),
+            nameof(ConfigSigningPkcs11), nameof(ConfigSigningPfx), nameof(Pkcs11ModuleHint), nameof(SigningPinHint),
             nameof(SmartCardScanTitle), nameof(SmartCardScanHint), nameof(SmartCardScan),
             nameof(SmartCardScanning), nameof(SmartCardDetected), nameof(SmartCardNone),
             nameof(SmartCardSaved), nameof(SmartCardSavedNone), nameof(SmartCardScanFailed),
@@ -171,6 +177,8 @@ public sealed class UiStrings : ObservableObject
             nameof(SmartCardSave), nameof(SmartCardRemove), nameof(SmartCardUseDriver),
             nameof(SmartCardNeedName), nameof(SmartCardNeedDriver), nameof(SmartCardSavedStatus),
             nameof(SmartCardRemovedStatus), nameof(SmartCardDriverApplied),
+            nameof(SmartCardNoReaders), nameof(SmartCardLibraryMissing), nameof(SmartCardServiceUnavailable),
+            nameof(SoftwareTokensFound), nameof(SoftwareTokenScanFailed),
             nameof(PfxProfiles), nameof(PfxPasswordHint), nameof(PfxNone), nameof(PfxNameLabel),
             nameof(PfxFileLabel), nameof(PfxAdd), nameof(PfxRemove), nameof(PfxNeedName),
             nameof(PfxNeedPath), nameof(PfxMissing), nameof(PfxAddedStatus), nameof(PfxRemovedStatus),

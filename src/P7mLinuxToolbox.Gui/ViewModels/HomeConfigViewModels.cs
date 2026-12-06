@@ -3,6 +3,7 @@
 
 using System.Collections.ObjectModel;
 using System.Security.Cryptography.X509Certificates;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
@@ -11,38 +12,59 @@ using P7mLinuxToolbox.Gui.Services;
 namespace P7mLinuxToolbox.Gui.ViewModels;
 
 /// <summary>Home chooser: Sign, Verify, Extract, Config.</summary>
-public sealed class HomeViewModel : ViewModelBase
+public sealed partial class HomeViewModel : ViewModelBase
 {
+    private readonly Action _showSign;
+    private readonly Action _showVerify;
+    private readonly Action _showExtract;
+    private readonly Action _showConfig;
+
     public HomeViewModel(UiStrings strings, Action showSign, Action showVerify, Action showExtract, Action showConfig)
     {
         Strings = strings;
-        ShowSignCommand = new RelayCommand(showSign);
-        ShowVerifyCommand = new RelayCommand(showVerify);
-        ShowExtractCommand = new RelayCommand(showExtract);
-        ShowConfigCommand = new RelayCommand(showConfig);
+        _showSign = showSign;
+        _showVerify = showVerify;
+        _showExtract = showExtract;
+        _showConfig = showConfig;
     }
 
     public UiStrings Strings { get; }
 
-    public IRelayCommand ShowSignCommand { get; }
-    public IRelayCommand ShowVerifyCommand { get; }
-    public IRelayCommand ShowExtractCommand { get; }
-    public IRelayCommand ShowConfigCommand { get; }
+    [RelayCommand]
+    private void ShowSign() => _showSign();
+
+    [RelayCommand]
+    private void ShowVerify() => _showVerify();
+
+    [RelayCommand]
+    private void ShowExtract() => _showExtract();
+
+    [RelayCommand]
+    private void ShowConfig() => _showConfig();
 }
 
 /// <summary>Verify view: validates a signature and shows the ETSI report.</summary>
 /// <remarks>The verification method is set automatically from the file type: .p7m/.p7s is CAdES, .pdf is PAdES, .xml is XAdES.</remarks>
-public sealed class VerifyViewModel : ViewModelBase
+public sealed partial class VerifyViewModel : ViewModelBase
 {
-    private string _inputPath = string.Empty;
-    private string _trustAnchorPath = string.Empty;
-    private string _overallIndication = string.Empty;
-    private string _statusMessage = string.Empty;
-    private string _detectedMethod = string.Empty;
-
     private readonly CadesOperations _cades = new();
     private readonly PadesOperations _pades = new();
     private readonly XadesOperations _xades = new();
+
+    [ObservableProperty]
+    private string _inputPath = string.Empty;
+
+    [ObservableProperty]
+    private string _trustAnchorPath = string.Empty;
+
+    [ObservableProperty]
+    private string _overallIndication = string.Empty;
+
+    [ObservableProperty]
+    private string _statusMessage = string.Empty;
+
+    [ObservableProperty]
+    private string _detectedMethod = string.Empty;
 
     public VerifyViewModel(UiStrings strings)
     {
@@ -55,11 +77,7 @@ public sealed class VerifyViewModel : ViewModelBase
 
     public ObservableCollection<string> ReportLines { get; }
 
-    public string InputPath { get => _inputPath; set { if (Set(ref _inputPath, value)) UpdateDetectedMethod(); } }
-    public string TrustAnchorPath { get => _trustAnchorPath; set => Set(ref _trustAnchorPath, value); }
-    public string OverallIndication { get => _overallIndication; private set => Set(ref _overallIndication, value); }
-    public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
-    public string DetectedMethod { get => _detectedMethod; private set => Set(ref _detectedMethod, value); }
+    partial void OnInputPathChanged(string value) => UpdateDetectedMethod();
 
     /// <summary>Detects the verification method from the file extension. A .p7m wrapping a signed PDF still verifies as CAdES (outer layer).</summary>
     public static DocumentFormat DetectMethod(string filePath)
@@ -168,13 +186,16 @@ public sealed class VerifyViewModel : ViewModelBase
 }
 
 /// <summary>Extract view: extracts the original document from an enveloped CAdES signature, or strips signatures from an XML file.</summary>
-public sealed class ExtractViewModel : ViewModelBase
+public sealed partial class ExtractViewModel : ViewModelBase
 {
-    private string _inputPath = string.Empty;
-    private string _statusMessage = string.Empty;
-
     private readonly CadesOperations _cades = new();
     private readonly XadesOperations _xades = new();
+
+    [ObservableProperty]
+    private string _inputPath = string.Empty;
+
+    [ObservableProperty]
+    private string _statusMessage = string.Empty;
 
     public ExtractViewModel(UiStrings strings)
     {
@@ -183,9 +204,6 @@ public sealed class ExtractViewModel : ViewModelBase
     }
 
     public UiStrings Strings { get; }
-
-    public string InputPath { get => _inputPath; set => Set(ref _inputPath, value); }
-    public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
 
     /// <summary>Extracts the original document from a .p7m envelope, or strips signatures from an .xml file.</summary>
     /// <summary>Clears the form (Back navigation), so re-entering Extract starts fresh.</summary>
@@ -222,9 +240,8 @@ public sealed class ExtractViewModel : ViewModelBase
 /// <remarks>Plugin settings (endpoint, tenant/domain, certificate id) belong here, not on the sign
 /// form: signing only needs credentials, and the OTP is collected at sign time. Plugins persist
 /// these values themselves; the host only renders the view they expose.</remarks>
-public sealed class ConfigViewModel : ViewModelBase
+public sealed partial class ConfigViewModel : ViewModelBase
 {
-    private string _selectedLanguage;
     private readonly Action<string> _applyLanguage;
     private readonly string? _catalogPath;
     private readonly Action<TsaCatalog>? _saveCatalog;
@@ -234,12 +251,32 @@ public sealed class ConfigViewModel : ViewModelBase
     private readonly SigningProfileCatalog _profiles;
     private readonly string? _signingProfilesPath;
     private readonly Action<SigningProfileCatalog>? _saveSigningProfiles;
+    private bool _suppressLanguageApply;
+
+    [ObservableProperty]
+    private string _selectedLanguage;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RemoveTsaCommand))]
     private TsaProvider? _selectedTsa;
+
+    [ObservableProperty]
     private string _tsaName = string.Empty;
+
+    [ObservableProperty]
     private string _tsaUrl = string.Empty;
+
+    [ObservableProperty]
     private string _tsaDescription = string.Empty;
+
+    [ObservableProperty]
     private bool _tsaQualifiedClaim;
+
+    [ObservableProperty]
     private string _tsaStatusMessage = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPluginSettingsError))]
     private string _pluginSettingsStatusMessage = string.Empty;
 
     public ConfigViewModel(
@@ -253,7 +290,8 @@ public sealed class ConfigViewModel : ViewModelBase
         string? pluginsDir = null,
         string? signingProfilesPath = null,
         ISmartCardReaderService? smartCardReader = null,
-        Action<SigningProfileCatalog>? saveSigningProfiles = null)
+        Action<SigningProfileCatalog>? saveSigningProfiles = null,
+        IPkcs11TokenScanner? tokenScanner = null)
     {
         Strings = strings ?? throw new ArgumentNullException(nameof(strings));
         Config = config ?? throw new ArgumentNullException(nameof(config));
@@ -275,7 +313,7 @@ public sealed class ConfigViewModel : ViewModelBase
         _profiles = SigningProfileStore.LoadOrCreate(_signingProfilesPath);
         Tsas = new ObservableCollection<TsaProvider>(_catalog.Providers);
         PluginSettings = [];
-        Pkcs11 = new Pkcs11ConfigViewModel(Strings, Config, _profiles, PersistProfiles, smartCardReader);
+        Pkcs11 = new Pkcs11ConfigViewModel(Strings, Config, _profiles, PersistProfiles, smartCardReader, tokenScanner);
         Pfx = new PfxConfigViewModel(Strings, _profiles, PersistProfiles);
         SigningTabs =
         [
@@ -286,10 +324,6 @@ public sealed class ConfigViewModel : ViewModelBase
         LoadEditor(_selectedTsa);
         ApplyConfigTsa();
         LoadPluginSettings();
-
-        AddTsaCommand = new RelayCommand(AddTsa);
-        SaveTsaCommand = new RelayCommand(SaveTsa);
-        RemoveTsaCommand = new RelayCommand(RemoveTsa, () => SelectedTsa is not null);
     }
 
     public UiStrings Strings { get; }
@@ -314,61 +348,36 @@ public sealed class ConfigViewModel : ViewModelBase
 
     public bool HasPluginSettings => PluginSettings.Count > 0;
 
-    public string PluginSettingsStatusMessage
-    {
-        get => _pluginSettingsStatusMessage;
-        private set
-        {
-            if (Set(ref _pluginSettingsStatusMessage, value))
-                Raise(nameof(HasPluginSettingsError));
-        }
-    }
-
     public bool HasPluginSettingsError => !string.IsNullOrWhiteSpace(PluginSettingsStatusMessage);
-
-    public IRelayCommand AddTsaCommand { get; }
-
-    public IRelayCommand SaveTsaCommand { get; }
-
-    public IRelayCommand RemoveTsaCommand { get; }
-
-    public string SelectedLanguage
-    {
-        get => _selectedLanguage;
-        set
-        {
-            if (Set(ref _selectedLanguage, value))
-                _applyLanguage(value);
-        }
-    }
-
-    public TsaProvider? SelectedTsa
-    {
-        get => _selectedTsa;
-        set
-        {
-            if (!Set(ref _selectedTsa, value))
-                return;
-            if (value is not null)
-                _catalog.SelectedId = value.Id;
-            LoadEditor(value);
-            ApplyConfigTsa();
-            Persist();
-            RemoveTsaCommand.NotifyCanExecuteChanged();
-        }
-    }
-
-    public string TsaName { get => _tsaName; set => Set(ref _tsaName, value); }
-    public string TsaUrl { get => _tsaUrl; set => Set(ref _tsaUrl, value); }
-    public string TsaDescription { get => _tsaDescription; set => Set(ref _tsaDescription, value); }
-    public bool TsaQualifiedClaim { get => _tsaQualifiedClaim; set => Set(ref _tsaQualifiedClaim, value); }
-    public string TsaStatusMessage { get => _tsaStatusMessage; private set => Set(ref _tsaStatusMessage, value); }
 
     internal void SyncLanguage(string language)
     {
-        Set(ref _selectedLanguage, language);
+        _suppressLanguageApply = true;
+        try
+        {
+            SelectedLanguage = language;
+        }
+        finally
+        {
+            _suppressLanguageApply = false;
+        }
         foreach (var tab in SigningTabs)
             tab.RefreshHeader();
+    }
+
+    partial void OnSelectedLanguageChanged(string value)
+    {
+        if (!_suppressLanguageApply)
+            _applyLanguage(value);
+    }
+
+    partial void OnSelectedTsaChanged(TsaProvider? value)
+    {
+        if (value is not null)
+            _catalog.SelectedId = value.Id;
+        LoadEditor(value);
+        ApplyConfigTsa();
+        Persist();
     }
 
     /// <summary>Discovers plugins once and keeps only those that expose a settings view.</summary>
@@ -415,7 +424,7 @@ public sealed class ConfigViewModel : ViewModelBase
             }
         }
 
-        Raise(nameof(HasPluginSettings));
+        OnPropertyChanged(nameof(HasPluginSettings));
     }
 
     private void LoadEditor(TsaProvider? provider)
@@ -426,6 +435,7 @@ public sealed class ConfigViewModel : ViewModelBase
         TsaQualifiedClaim = provider?.QualifiedClaim ?? false;
     }
 
+    [RelayCommand]
     private void AddTsa()
     {
         try
@@ -444,6 +454,7 @@ public sealed class ConfigViewModel : ViewModelBase
         }
     }
 
+    [RelayCommand]
     private void SaveTsa()
     {
         try
@@ -466,11 +477,7 @@ public sealed class ConfigViewModel : ViewModelBase
             var listIndex = Tsas.IndexOf(SelectedTsa);
             if (listIndex >= 0)
                 Tsas[listIndex] = provider;
-            _selectedTsa = provider;
-            Raise(nameof(SelectedTsa));
-            _catalog.SelectedId = provider.Id;
-            ApplyConfigTsa();
-            Persist();
+            SelectedTsa = provider;
             TsaStatusMessage = Strings.TsaStatus;
         }
         catch (Exception ex)
@@ -479,6 +486,7 @@ public sealed class ConfigViewModel : ViewModelBase
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanRemoveTsa))]
     private void RemoveTsa()
     {
         var provider = SelectedTsa;
@@ -489,6 +497,8 @@ public sealed class ConfigViewModel : ViewModelBase
         SelectedTsa = Tsas.FirstOrDefault();
         TsaStatusMessage = Strings.TsaStatus;
     }
+
+    private bool CanRemoveTsa() => SelectedTsa is not null;
 
     private string GenerateId(string name)
     {

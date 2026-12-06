@@ -10,17 +10,16 @@ using P7mLinuxToolbox.Core.Abstractions;
 
 namespace P7mLinuxToolbox.Plugin.Template;
 
-public sealed class TemplateLoginViewModel : ObservableObject, IPluginOptionsSource
+public sealed partial class TemplateLoginViewModel : ObservableObject, IPluginOptionsSource
 {
+    [ObservableProperty]
     private string _username = string.Empty;
+
+    [ObservableProperty]
     private string _password = string.Empty;
+
+    [ObservableProperty]
     private string _otp = string.Empty;
-
-    public string Username { get => _username; set => SetProperty(ref _username, value); }
-
-    public string Password { get => _password; set => SetProperty(ref _password, value); }
-
-    public string Otp { get => _otp; set => SetProperty(ref _otp, value); }
 
     public IReadOnlyDictionary<string, string?> GetOptions() => new Dictionary<string, string?>
     {

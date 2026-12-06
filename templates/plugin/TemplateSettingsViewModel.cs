@@ -11,19 +11,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace P7mLinuxToolbox.Plugin.Template;
 
-public sealed class TemplateSettingsViewModel : ObservableObject
+public sealed partial class TemplateSettingsViewModel : ObservableObject
 {
+    [ObservableProperty]
     private string _endpoint = "https://example.test/sign";
 
-    public string Endpoint
+    partial void OnEndpointChanged(string value)
     {
-        get => _endpoint;
-        set
-        {
-            if (SetProperty(ref _endpoint, value))
-            {
-                // TODO: save the value in your plugin's own settings store.
-            }
-        }
+        // TODO: save the value in your plugin's own settings store.
     }
 }

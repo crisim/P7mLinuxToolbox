@@ -83,6 +83,7 @@ public static class Strings
     public static string Gui_ConfigTsa => Get(nameof(Gui_ConfigTsa));
     public static string Gui_ConfigSigningPkcs11 => Get(nameof(Gui_ConfigSigningPkcs11));
     public static string Gui_ConfigSigningPfx => Get(nameof(Gui_ConfigSigningPfx));
+    public static string Gui_Pkcs11ModuleHint => Get(nameof(Gui_Pkcs11ModuleHint));
     public static string Gui_SigningPinHint => Get(nameof(Gui_SigningPinHint));
     public static string Gui_SmartCardScanTitle => Get(nameof(Gui_SmartCardScanTitle));
     public static string Gui_SmartCardScanHint => Get(nameof(Gui_SmartCardScanHint));
@@ -107,6 +108,11 @@ public static class Strings
     public static string Gui_SmartCardSavedStatus => Get(nameof(Gui_SmartCardSavedStatus));
     public static string Gui_SmartCardRemovedStatus => Get(nameof(Gui_SmartCardRemovedStatus));
     public static string Gui_SmartCardDriverApplied(string name) => Format(nameof(Gui_SmartCardDriverApplied), name);
+    public static string Gui_SmartCardNoReaders => Get(nameof(Gui_SmartCardNoReaders));
+    public static string Gui_SmartCardLibraryMissing => Get(nameof(Gui_SmartCardLibraryMissing));
+    public static string Gui_SmartCardServiceUnavailable => Get(nameof(Gui_SmartCardServiceUnavailable));
+    public static string Gui_SoftwareTokensFound(int count) => Format(nameof(Gui_SoftwareTokensFound), count);
+    public static string Gui_SoftwareTokenScanFailed(string error) => Format(nameof(Gui_SoftwareTokenScanFailed), error);
     public static string Gui_PfxProfiles => Get(nameof(Gui_PfxProfiles));
     public static string Gui_PfxPasswordHint => Get(nameof(Gui_PfxPasswordHint));
     public static string Gui_PfxNone => Get(nameof(Gui_PfxNone));
