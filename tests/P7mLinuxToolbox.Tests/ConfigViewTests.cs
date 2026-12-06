@@ -4,6 +4,8 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
+using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.ViewModels;
 using P7mLinuxToolbox.Gui.Views;
 
@@ -62,6 +64,44 @@ public sealed class ConfigViewTests
             {
                 if (Directory.Exists(directory))
                     Directory.Delete(directory, recursive: true);
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Pfx_config_view_renders_the_transient_password_test()
+    {
+        var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(ConfigViewTests).Assembly);
+        await session.Dispatch(() =>
+        {
+            var viewModel = new PfxConfigViewModel(new UiStrings(), new SigningProfileCatalog());
+            var view = new PfxConfigView { DataContext = viewModel };
+            var window = new Window { Content = view, Width = 800, Height = 600 };
+            window.Show();
+            try
+            {
+                window.UpdateLayout();
+
+                var testButton = view
+                    .GetVisualDescendants()
+                    .OfType<Button>()
+                    .FirstOrDefault(button => button.Name == "TestPfxButton");
+                Assert.NotNull(testButton);
+                Assert.Same(viewModel.TestCommand, testButton.Command);
+
+                var passwordBox = view
+                    .GetVisualDescendants()
+                    .OfType<TextBox>()
+                    .FirstOrDefault(box => box.Name == "PfxTestPasswordBox");
+                Assert.NotNull(passwordBox);
+                Assert.Equal('•', passwordBox.PasswordChar);
+
+                viewModel.Password = "p@ss";
+                Assert.Equal("p@ss", passwordBox.Text);
+            }
+            finally
+            {
+                window.Close();
             }
         }, CancellationToken.None);
     }

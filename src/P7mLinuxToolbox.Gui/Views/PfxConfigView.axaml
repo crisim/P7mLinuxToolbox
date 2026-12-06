@@ -35,6 +35,15 @@
       <Button Content="{Binding Strings.PfxAdd}" Command="{Binding AddCommand}" />
       <Button Content="{Binding Strings.PfxRemove}" Command="{Binding RemoveCommand}" />
     </StackPanel>
+
+    <TextBlock Text="{Binding Strings.PfxTestTitle}" FontWeight="Bold" Margin="0,8,0,0" />
+    <TextBlock Text="{Binding Strings.PfxTestHint}" TextWrapping="Wrap" Opacity="0.8" />
+    <TextBlock Text="{Binding Strings.PfxTestPasswordLabel}" />
+    <TextBox Text="{Binding Password}" PasswordChar="•" x:Name="PfxTestPasswordBox" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="{Binding Strings.PfxTestButton}" Command="{Binding TestCommand}" x:Name="TestPfxButton" />
+      <TextBlock Text="{Binding Strings.PfxTestTesting}" IsVisible="{Binding IsTesting}" VerticalAlignment="Center" />
+    </StackPanel>
     <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
   </StackPanel>
 </UserControl>

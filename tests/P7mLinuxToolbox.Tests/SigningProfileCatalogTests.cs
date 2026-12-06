@@ -3,6 +3,9 @@
 
 using System.IO;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.Services;
 using P7mLinuxToolbox.Gui.ViewModels;
@@ -50,6 +53,56 @@ internal sealed class FakeTokenProvider : IPkcs11TokenProvider
         => ThrowIfProbed
             ? ValueTask.FromException<IReadOnlyList<TokenInfo>>(new InvalidOperationException($"Probed {libraryPath}"))
             : ValueTask.FromResult<IReadOnlyList<TokenInfo>>([.. Tokens]);
+}
+
+internal sealed class FakeCardTester : IPkcs11CardTester
+{
+    public List<SigningCertificateInfo> Certificates { get; } = [];
+
+    public Exception? Failure { get; set; }
+
+    public string? LastLibraryPath { get; private set; }
+
+    public string? LastPin { get; private set; }
+
+    public ulong? LastSlotId { get; private set; }
+
+    public ValueTask<IReadOnlyList<SigningCertificateInfo>> TestAsync(
+        string libraryPath,
+        string pin,
+        ulong? slotId = null,
+        CancellationToken cancellationToken = default)
+    {
+        LastLibraryPath = libraryPath;
+        LastPin = pin;
+        LastSlotId = slotId;
+        return Failure is null
+            ? ValueTask.FromResult<IReadOnlyList<SigningCertificateInfo>>([.. Certificates])
+            : ValueTask.FromException<IReadOnlyList<SigningCertificateInfo>>(Failure);
+    }
+}
+
+internal sealed class FakePfxTester : IPfxCertificateTester
+{
+    public List<SigningCertificateInfo> Certificates { get; } = [];
+
+    public Exception? Failure { get; set; }
+
+    public string? LastPath { get; private set; }
+
+    public string? LastPassword { get; private set; }
+
+    public ValueTask<IReadOnlyList<SigningCertificateInfo>> TestAsync(
+        string pfxPath,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        LastPath = pfxPath;
+        LastPassword = password;
+        return Failure is null
+            ? ValueTask.FromResult<IReadOnlyList<SigningCertificateInfo>>([.. Certificates])
+            : ValueTask.FromException<IReadOnlyList<SigningCertificateInfo>>(Failure);
+    }
 }
 
 public sealed class SigningProfileCatalogTests
@@ -491,6 +544,292 @@ public sealed class SigningProfileCatalogTests
 
             Assert.Empty(vm.Pfx.Profiles);
             Assert.False(string.IsNullOrWhiteSpace(vm.Pfx.StatusMessage));
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Card_test_uses_the_selected_software_token_and_returns_signing_certificates()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            const string module = "/usr/lib/softhsm/libsofthsm2.so";
+            var reader = new FakeSmartCardReader { ReaderCount = 1 };
+            var tokens = new FakeTokenScanner
+            {
+                Tokens =
+                {
+                    new DetectedSoftwareToken(module, 42ul, "P7mTest", "SoftHSM project", "SoftHSM v2", "79b1ce58")
+                }
+            };
+            var tester = new FakeCardTester
+            {
+                Certificates =
+                {
+                    new SigningCertificateInfo(
+                        "CN=Test Signer", "CN=Test CA", "Signing key", "AABBCC",
+                        DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30),
+                        "P7mTest", "79b1ce58")
+                }
+            };
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                new ToolConfig(),
+                ["en"],
+                _ => { },
+                path,
+                smartCardReader: reader,
+                tokenScanner: tokens,
+                cardTester: tester);
+
+            await vm.Pkcs11.ScanAsync();
+            vm.Pkcs11.SelectedDetectedCard = Assert.Single(vm.Pkcs11.DetectedCards);
+            vm.Pkcs11.Pin = "1234";
+            IReadOnlyList<SigningCertificateInfo>? shown = null;
+            vm.Pkcs11.CertificatesTested += (_, certificates) => shown = certificates;
+
+            await vm.Pkcs11.TestCardCommand.ExecuteAsync(null);
+
+            Assert.Equal(module, tester.LastLibraryPath);
+            Assert.Equal("1234", tester.LastPin);
+            Assert.Equal(42ul, tester.LastSlotId);
+            Assert.Single(vm.Pkcs11.TestedCertificates);
+            Assert.NotNull(shown);
+            Assert.Single(shown);
+            Assert.Contains("PIN accepted", vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+            Assert.Contains("1", vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Card_test_requires_a_module_and_a_pin()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            var tester = new FakeCardTester();
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                new ToolConfig(),
+                ["en"],
+                _ => { },
+                path,
+                cardTester: tester);
+
+            await vm.Pkcs11.TestCardCommand.ExecuteAsync(null);
+            Assert.Contains("PKCS#11 module", vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+            Assert.Null(tester.LastPin);
+
+            vm.Pkcs11.Config.LibraryPath = "/usr/lib/opensc-pkcs11.so";
+            await vm.Pkcs11.TestCardCommand.ExecuteAsync(null);
+            Assert.Contains("Enter the PIN", vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+            Assert.Null(tester.LastPin);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Card_test_does_not_leak_the_pin_on_failure()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            const string pin = "s3cr3t-pin";
+            var tester = new FakeCardTester
+            {
+                Failure = new Pkcs11CardTestException("CKR_PIN_INCORRECT", isPinError: true)
+            };
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                new ToolConfig { LibraryPath = "/usr/lib/opensc-pkcs11.so" },
+                ["en"],
+                _ => { },
+                path,
+                cardTester: tester);
+
+            vm.Pkcs11.Pin = pin;
+            await vm.Pkcs11.TestCardCommand.ExecuteAsync(null);
+
+            Assert.Contains("rejected the PIN", vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+            Assert.DoesNotContain(pin, vm.Pkcs11.StatusMessage, StringComparison.Ordinal);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public void Card_tester_accepts_leaf_signing_certificates_and_skips_cas()
+    {
+        using var leaf = TestCertificates.CreateSelfSigned();
+        Assert.True(SigningCertificateRules.IsSigningCertificate(leaf));
+
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=Test CA",
+            key,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1);
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, 0, true));
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, true));
+        using var ca = request.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(1));
+
+        Assert.False(SigningCertificateRules.IsSigningCertificate(ca));
+    }
+
+    [Fact]
+    public async Task Pfx_test_uses_the_entered_file_and_password_and_returns_signing_certificates()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            var pfxPath = Path.Combine(Path.GetDirectoryName(path)!, "signer.pfx");
+            await File.WriteAllBytesAsync(pfxPath, [1, 2, 3]);
+            var tester = new FakePfxTester
+            {
+                Certificates =
+                {
+                    new SigningCertificateInfo(
+                        "CN=Test Signer", "CN=Test CA", string.Empty, "AABBCC",
+                        DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30))
+                }
+            };
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                new ToolConfig(),
+                ["en"],
+                _ => { },
+                path,
+                pfxTester: tester);
+
+            vm.Pfx.ProfileName = "Test";
+            vm.Pfx.ProfilePath = pfxPath;
+            vm.Pfx.Password = "p@ss";
+            IReadOnlyList<SigningCertificateInfo>? shown = null;
+            vm.Pfx.CertificatesTested += (_, certificates) => shown = certificates;
+
+            await vm.Pfx.TestCommand.ExecuteAsync(null);
+
+            Assert.Equal(pfxPath, tester.LastPath);
+            Assert.Equal("p@ss", tester.LastPassword);
+            Assert.Single(vm.Pfx.TestedCertificates);
+            Assert.NotNull(shown);
+            Assert.Single(shown);
+            Assert.Contains("Password accepted", vm.Pfx.StatusMessage, StringComparison.Ordinal);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Pfx_test_requires_a_file_and_a_password()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            var tester = new FakePfxTester();
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                new ToolConfig(),
+                ["en"],
+                _ => { },
+                path,
+                pfxTester: tester);
+
+            await vm.Pfx.TestCommand.ExecuteAsync(null);
+            Assert.Contains("PFX file", vm.Pfx.StatusMessage, StringComparison.Ordinal);
+            Assert.Null(tester.LastPath);
+
+            var pfxPath = Path.Combine(Path.GetDirectoryName(path)!, "signer.pfx");
+            await File.WriteAllBytesAsync(pfxPath, [1]);
+            vm.Pfx.ProfilePath = pfxPath;
+            await vm.Pfx.TestCommand.ExecuteAsync(null);
+            Assert.Contains("Enter the PFX password", vm.Pfx.StatusMessage, StringComparison.Ordinal);
+            Assert.Null(tester.LastPath);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Pfx_test_does_not_leak_the_password_on_failure()
+    {
+        using var culture = new UiCultureScope("en");
+        var path = TempPath();
+        try
+        {
+            const string password = "s3cr3t-pfx";
+            var pfxPath = Path.Combine(Path.GetDirectoryName(path)!, "signer.pfx");
+            await File.WriteAllBytesAsync(pfxPath, [1]);
+            var tester = new FakePfxTester
+            {
+                Failure = new PfxCertificateTestException(
+                    $"bad password {password}", isPasswordError: true)
+            };
+            var vm = new ConfigViewModel(
+                new UiStrings(),
+                new ToolConfig(),
+                ["en"],
+                _ => { },
+                path,
+                pfxTester: tester);
+
+            vm.Pfx.ProfilePath = pfxPath;
+            vm.Pfx.Password = password;
+            await vm.Pfx.TestCommand.ExecuteAsync(null);
+
+            Assert.Contains("could not be opened", vm.Pfx.StatusMessage, StringComparison.Ordinal);
+            Assert.DoesNotContain(password, vm.Pfx.StatusMessage, StringComparison.Ordinal);
+        }
+        finally
+        {
+            DeleteTemp(path);
+        }
+    }
+
+    [Fact]
+    public async Task Pfx_tester_opens_a_generated_pfx_and_rejects_a_wrong_password()
+    {
+        var path = TempPath();
+        try
+        {
+            var pfxPath = Path.Combine(Path.GetDirectoryName(path)!, "signer.pfx");
+            using var certificate = TestCertificates.CreateSelfSigned("PFX Test Signer");
+            await File.WriteAllBytesAsync(pfxPath, certificate.Export(X509ContentType.Pkcs12, "p@ss"));
+            var tester = new PfxCertificateTester();
+
+            var found = await tester.TestAsync(pfxPath, "p@ss");
+
+            var item = Assert.Single(found);
+            Assert.Equal(certificate.Thumbprint, item.Thumbprint);
+            Assert.Null(item.TokenLabel);
+
+            var error = await Assert.ThrowsAsync<PfxCertificateTestException>(
+                () => tester.TestAsync(pfxPath, "wrong").AsTask());
+            Assert.True(error.IsPasswordError);
         }
         finally
         {

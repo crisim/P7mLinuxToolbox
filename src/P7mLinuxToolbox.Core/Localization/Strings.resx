@@ -118,6 +118,23 @@
   <data name="Gui_ConfigSigningPkcs11" xml:space="preserve"><value>PKCS#11</value></data>
   <data name="Gui_ConfigSigningPfx" xml:space="preserve"><value>PFX</value></data>
   <data name="Gui_SigningPinHint" xml:space="preserve"><value>The PIN is kept for this session only and is never saved.</value></data>
+  <data name="Gui_SmartCardTestTitle" xml:space="preserve"><value>Test smart card</value></data>
+  <data name="Gui_SmartCardTestHint" xml:space="preserve"><value>Enter the card PIN and test the selected card or the configured PKCS#11 module. The certificates that can sign are shown in a dialog.</value></data>
+  <data name="Gui_SmartCardTestPinLabel" xml:space="preserve"><value>PIN for the test</value></data>
+  <data name="Gui_SmartCardTestButton" xml:space="preserve"><value>Test smart card</value></data>
+  <data name="Gui_SmartCardTestTesting" xml:space="preserve"><value>Testing the smart card…</value></data>
+  <data name="Gui_SmartCardTestNoModule" xml:space="preserve"><value>Select a PKCS#11 module or a detected card first.</value></data>
+  <data name="Gui_SmartCardTestNoPin" xml:space="preserve"><value>Enter the PIN to test the smart card.</value></data>
+  <data name="Gui_SmartCardTestSuccess" xml:space="preserve"><value>PIN accepted. Found {0} signing certificate(s).</value></data>
+  <data name="Gui_SmartCardTestFailed" xml:space="preserve"><value>Smart card test failed: {0}</value></data>
+  <data name="Gui_SmartCardTestPinFailed" xml:space="preserve"><value>The token rejected the PIN: {0}</value></data>
+  <data name="Gui_CertificateListTitle" xml:space="preserve"><value>Signing certificates</value></data>
+  <data name="Gui_CertificateListHint" xml:space="preserve"><value>These certificates have a private key on the tested token and can be used to sign.</value></data>
+  <data name="Gui_CertificateLabelFormat" xml:space="preserve"><value>Label: {0}</value></data>
+  <data name="Gui_CertificateIssuerFormat" xml:space="preserve"><value>Issuer: {0}</value></data>
+  <data name="Gui_CertificateValidUntilFormat" xml:space="preserve"><value>Valid until: {0}</value></data>
+  <data name="Gui_CertificateTokenFormat" xml:space="preserve"><value>Token: {0}</value></data>
+  <data name="Gui_CertificateThumbprintFormat" xml:space="preserve"><value>Thumbprint: {0}</value></data>
   <data name="Gui_SmartCardScanTitle" xml:space="preserve"><value>Smart cards</value></data>
   <data name="Gui_SmartCardScanHint" xml:space="preserve"><value>Insert a card and scan the connected PC/SC readers; save its ATR with the PKCS#11 driver that supports it.</value></data>
   <data name="Gui_SmartCardScan" xml:space="preserve"><value>Scan readers</value></data>
@@ -147,7 +164,7 @@
   <data name="Gui_SoftwareTokensFound" xml:space="preserve"><value>Software PKCS#11 token(s) detected: {0} (for example SoftHSM test tokens).</value></data>
   <data name="Gui_SoftwareTokenScanFailed" xml:space="preserve"><value>Could not read the configured PKCS#11 module: {0}</value></data>
   <data name="Gui_PfxProfiles" xml:space="preserve"><value>Saved certificate files</value></data>
-  <data name="Gui_PfxPasswordHint" xml:space="preserve"><value>Passwords are never stored; the signing page will ask for the PFX password when needed.</value></data>
+  <data name="Gui_PfxPasswordHint" xml:space="preserve"><value>Passwords are never stored. Enter one only to test a file here or when signing.</value></data>
   <data name="Gui_PfxNone" xml:space="preserve"><value>No saved PFX files yet.</value></data>
   <data name="Gui_PfxNameLabel" xml:space="preserve"><value>Display name</value></data>
   <data name="Gui_PfxFileLabel" xml:space="preserve"><value>PFX file</value></data>
@@ -158,6 +175,18 @@
   <data name="Gui_PfxMissing" xml:space="preserve"><value>File not found: {0}</value></data>
   <data name="Gui_PfxAddedStatus" xml:space="preserve"><value>PFX saved to the list.</value></data>
   <data name="Gui_PfxRemovedStatus" xml:space="preserve"><value>PFX removed from the list.</value></data>
+  <data name="Gui_PfxTestTitle" xml:space="preserve"><value>Test certificate file</value></data>
+  <data name="Gui_PfxTestHint" xml:space="preserve"><value>Enter the PFX password and test the selected file. The certificates that can sign are shown in a dialog; the password is kept in memory only.</value></data>
+  <data name="Gui_PfxTestPasswordLabel" xml:space="preserve"><value>PFX password for the test</value></data>
+  <data name="Gui_PfxTestButton" xml:space="preserve"><value>Test certificate file</value></data>
+  <data name="Gui_PfxTestTesting" xml:space="preserve"><value>Testing the certificate file…</value></data>
+  <data name="Gui_PfxTestNoFile" xml:space="preserve"><value>Select or save a PFX file first.</value></data>
+  <data name="Gui_PfxTestNoPassword" xml:space="preserve"><value>Enter the PFX password to test the file.</value></data>
+  <data name="Gui_PfxTestUnavailable" xml:space="preserve"><value>PFX testing is not available in this build.</value></data>
+  <data name="Gui_PfxTestSuccess" xml:space="preserve"><value>Password accepted. Found {0} signing certificate(s).</value></data>
+  <data name="Gui_PfxTestFailed" xml:space="preserve"><value>Certificate file test failed: {0}</value></data>
+  <data name="Gui_PfxTestPasswordFailed" xml:space="preserve"><value>The file could not be opened with this password: {0}</value></data>
+  <data name="Gui_PfxCertificateListHint" xml:space="preserve"><value>These certificates have a private key in the tested PFX file and can be used to sign.</value></data>
   <data name="Gui_RemoveBox" xml:space="preserve"><value>Remove selected box</value></data>
   <data name="Gui_ShowManualBoxControls" xml:space="preserve"><value>Show manual coordinate controls for signature boxes</value></data>
   <data name="Gui_InvalidRectangle" xml:space="preserve"><value>Invalid rectangle</value></data>
@@ -171,4 +200,13 @@
   <data name="Gui_ImageMissing" xml:space="preserve"><value>Select an image file first.</value></data>
   <data name="Gui_InvisibleSignTitle" xml:space="preserve"><value>Sign without visible signature</value></data>
   <data name="Gui_InvisibleSignMessage" xml:space="preserve"><value>The preferred way to sign is to draw a box on the preview or select an existing signature field. Continue with an invisible signature?</value></data>
+  <data name="Gui_SignSavedCardLabel" xml:space="preserve"><value>Saved card</value></data>
+  <data name="Gui_SignCardReady" xml:space="preserve"><value>Ready to sign</value></data>
+  <data name="Gui_SignCardInsert" xml:space="preserve"><value>The {0} card was not detected. Insert the card or connect the token, then refresh.</value></data>
+  <data name="Gui_SignCardChecking" xml:space="preserve"><value>Checking card presence…</value></data>
+  <data name="Gui_SignCardUnavailable" xml:space="preserve"><value>Card presence cannot be checked: no PC/SC reader or PKCS#11 scanner is available.</value></data>
+  <data name="Gui_SignCardSelect" xml:space="preserve"><value>Select a saved card.</value></data>
+  <data name="Gui_SignCardNotChecked" xml:space="preserve"><value>Card presence has not been checked yet. Press Refresh.</value></data>
+  <data name="Gui_SignNoSavedCards" xml:space="preserve"><value>No saved cards. Add one under Config → Signing → PKCS#11.</value></data>
+  <data name="Gui_SignRefreshCard" xml:space="preserve"><value>Refresh</value></data>
 </root>

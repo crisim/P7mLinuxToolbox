@@ -4,6 +4,7 @@
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
+using P7mLinuxToolbox.Core.Abstractions;
 using P7mLinuxToolbox.Gui.ViewModels;
 
 namespace P7mLinuxToolbox.Gui.Views;
@@ -11,6 +12,7 @@ namespace P7mLinuxToolbox.Gui.Views;
 public partial class Pkcs11ConfigView : UserControl
 {
     private bool _scanned;
+    private Pkcs11ConfigViewModel? _viewModel;
 
     public Pkcs11ConfigView()
     {
@@ -24,25 +26,37 @@ public partial class Pkcs11ConfigView : UserControl
         if (browseLibrary is not null)
             browseLibrary.Click += async (_, _) => await BrowseLibraryAsync();
 
-        var pin = this.FindControl<TextBox>("PinBox");
-        if (pin is not null)
-            pin.TextChanged += (_, _) =>
-            {
-                if (DataContext is Pkcs11ConfigViewModel vm)
-                    vm.Config.Pin = pin.Text ?? string.Empty;
-            };
-
-        DataContextChanged += (_, _) => SyncPin();
+        DataContextChanged += (_, _) => AttachViewModel();
         AttachedToVisualTree += async (_, _) => await AutoScanAsync();
+        AttachViewModel();
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
-    private void SyncPin()
+    private void AttachViewModel()
     {
-        var pin = this.FindControl<TextBox>("PinBox");
-        if (pin is not null && DataContext is Pkcs11ConfigViewModel vm)
-            pin.Text = vm.Config.Pin;
+        if (_viewModel is not null)
+            _viewModel.CertificatesTested -= OnCertificatesTested;
+
+        _viewModel = DataContext as Pkcs11ConfigViewModel;
+        if (_viewModel is not null)
+            _viewModel.CertificatesTested += OnCertificatesTested;
+    }
+
+    private void OnCertificatesTested(object? sender, IReadOnlyList<SigningCertificateInfo> certificates)
+    {
+        if (certificates.Count > 0)
+            _ = ShowCertificatesAsync(certificates);
+    }
+
+    private async Task ShowCertificatesAsync(IReadOnlyList<SigningCertificateInfo> certificates)
+    {
+        var strings = _viewModel?.Strings ?? new UiStrings();
+        var dialog = new CertificateListDialog(certificates, strings, strings.CertificateListHint);
+        if (TopLevel.GetTopLevel(this) is Window owner)
+            await dialog.ShowDialog(owner);
+        else
+            dialog.Show();
     }
 
     private async Task AutoScanAsync()

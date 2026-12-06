@@ -291,7 +291,9 @@ public sealed partial class ConfigViewModel : ViewModelBase
         string? signingProfilesPath = null,
         ISmartCardReaderService? smartCardReader = null,
         Action<SigningProfileCatalog>? saveSigningProfiles = null,
-        IPkcs11TokenScanner? tokenScanner = null)
+        IPkcs11TokenScanner? tokenScanner = null,
+        IPkcs11CardTester? cardTester = null,
+        IPfxCertificateTester? pfxTester = null)
     {
         Strings = strings ?? throw new ArgumentNullException(nameof(strings));
         Config = config ?? throw new ArgumentNullException(nameof(config));
@@ -313,8 +315,8 @@ public sealed partial class ConfigViewModel : ViewModelBase
         _profiles = SigningProfileStore.LoadOrCreate(_signingProfilesPath);
         Tsas = new ObservableCollection<TsaProvider>(_catalog.Providers);
         PluginSettings = [];
-        Pkcs11 = new Pkcs11ConfigViewModel(Strings, Config, _profiles, PersistProfiles, smartCardReader, tokenScanner);
-        Pfx = new PfxConfigViewModel(Strings, _profiles, PersistProfiles);
+        Pkcs11 = new Pkcs11ConfigViewModel(Strings, Config, _profiles, PersistProfiles, smartCardReader, tokenScanner, cardTester);
+        Pfx = new PfxConfigViewModel(Strings, _profiles, PersistProfiles, pfxTester);
         SigningTabs =
         [
             new ConfigTab(Strings, "Gui_ConfigSigningPkcs11", Pkcs11),
@@ -340,6 +342,9 @@ public sealed partial class ConfigViewModel : ViewModelBase
     public PfxConfigViewModel Pfx { get; }
 
     public TsaCatalog Catalog => _catalog;
+
+    /// <summary>Signing profiles shared with the Sign page (cards and PFX files).</summary>
+    public SigningProfileCatalog SigningProfiles => _profiles;
 
     public ObservableCollection<TsaProvider> Tsas { get; }
 

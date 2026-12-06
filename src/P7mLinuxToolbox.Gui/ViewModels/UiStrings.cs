@@ -96,6 +96,23 @@ public sealed class UiStrings : ObservableObject
     public string ConfigSigningPfx => Strings.Get("Gui_ConfigSigningPfx");
     public string Pkcs11ModuleHint => Strings.Get("Gui_Pkcs11ModuleHint");
     public string SigningPinHint => Strings.Get("Gui_SigningPinHint");
+    public string SmartCardTestTitle => Strings.Get("Gui_SmartCardTestTitle");
+    public string SmartCardTestHint => Strings.Get("Gui_SmartCardTestHint");
+    public string SmartCardTestPinLabel => Strings.Get("Gui_SmartCardTestPinLabel");
+    public string SmartCardTestButton => Strings.Get("Gui_SmartCardTestButton");
+    public string SmartCardTestTesting => Strings.Get("Gui_SmartCardTestTesting");
+    public string SmartCardTestNoModule => Strings.Get("Gui_SmartCardTestNoModule");
+    public string SmartCardTestNoPin => Strings.Get("Gui_SmartCardTestNoPin");
+    public string SmartCardTestSuccess(int count) => Strings.Format("Gui_SmartCardTestSuccess", count);
+    public string SmartCardTestFailed(string error) => Strings.Format("Gui_SmartCardTestFailed", error);
+    public string SmartCardTestPinFailed(string error) => Strings.Format("Gui_SmartCardTestPinFailed", error);
+    public string CertificateListTitle => Strings.Get("Gui_CertificateListTitle");
+    public string CertificateListHint => Strings.Get("Gui_CertificateListHint");
+    public string CertificateLabelFormat(string label) => Strings.Format("Gui_CertificateLabelFormat", label);
+    public string CertificateIssuerFormat(string issuer) => Strings.Format("Gui_CertificateIssuerFormat", issuer);
+    public string CertificateValidUntilFormat(string value) => Strings.Format("Gui_CertificateValidUntilFormat", value);
+    public string CertificateTokenFormat(string token) => Strings.Format("Gui_CertificateTokenFormat", token);
+    public string CertificateThumbprintFormat(string thumbprint) => Strings.Format("Gui_CertificateThumbprintFormat", thumbprint);
     public string SmartCardScanTitle => Strings.Get("Gui_SmartCardScanTitle");
     public string SmartCardScanHint => Strings.Get("Gui_SmartCardScanHint");
     public string SmartCardScan => Strings.Get("Gui_SmartCardScan");
@@ -136,6 +153,18 @@ public sealed class UiStrings : ObservableObject
     public string PfxMissing(string path) => Strings.Format("Gui_PfxMissing", path);
     public string PfxAddedStatus => Strings.Get("Gui_PfxAddedStatus");
     public string PfxRemovedStatus => Strings.Get("Gui_PfxRemovedStatus");
+    public string PfxTestTitle => Strings.Get("Gui_PfxTestTitle");
+    public string PfxTestHint => Strings.Get("Gui_PfxTestHint");
+    public string PfxTestPasswordLabel => Strings.Get("Gui_PfxTestPasswordLabel");
+    public string PfxTestButton => Strings.Get("Gui_PfxTestButton");
+    public string PfxTestTesting => Strings.Get("Gui_PfxTestTesting");
+    public string PfxTestNoFile => Strings.Get("Gui_PfxTestNoFile");
+    public string PfxTestNoPassword => Strings.Get("Gui_PfxTestNoPassword");
+    public string PfxTestUnavailable => Strings.Get("Gui_PfxTestUnavailable");
+    public string PfxTestSuccess(int count) => Strings.Format("Gui_PfxTestSuccess", count);
+    public string PfxTestFailed(string error) => Strings.Format("Gui_PfxTestFailed", error);
+    public string PfxTestPasswordFailed(string error) => Strings.Format("Gui_PfxTestPasswordFailed", error);
+    public string PfxCertificateListHint => Strings.Get("Gui_PfxCertificateListHint");
     public string RemoveBox => Strings.Get("Gui_RemoveBox");
     public string ShowManualBoxControls => Strings.Get("Gui_ShowManualBoxControls");
     public string InvalidRectangle => Strings.Get("Gui_InvalidRectangle");
@@ -149,6 +178,15 @@ public sealed class UiStrings : ObservableObject
     public string ImageMissing => Strings.Get("Gui_ImageMissing");
     public string InvisibleSignTitle => Strings.Get("Gui_InvisibleSignTitle");
     public string InvisibleSignMessage => Strings.Get("Gui_InvisibleSignMessage");
+    public string SignSavedCardLabel => Strings.Get("Gui_SignSavedCardLabel");
+    public string SignCardReady => Strings.Get("Gui_SignCardReady");
+    public string SignCardInsert(string name) => Strings.Format("Gui_SignCardInsert", name);
+    public string SignCardChecking => Strings.Get("Gui_SignCardChecking");
+    public string SignCardUnavailable => Strings.Get("Gui_SignCardUnavailable");
+    public string SignCardSelect => Strings.Get("Gui_SignCardSelect");
+    public string SignCardNotChecked => Strings.Get("Gui_SignCardNotChecked");
+    public string SignNoSavedCards => Strings.Get("Gui_SignNoSavedCards");
+    public string SignRefreshCard => Strings.Get("Gui_SignRefreshCard");
 
     public void Refresh()
     {
@@ -169,6 +207,9 @@ public sealed class UiStrings : ObservableObject
             nameof(PluginSettings), nameof(PluginSettingsNone), nameof(RemoveBox),
             nameof(ConfigGeneral), nameof(ConfigSigning), nameof(ConfigTsa),
             nameof(ConfigSigningPkcs11), nameof(ConfigSigningPfx), nameof(Pkcs11ModuleHint), nameof(SigningPinHint),
+            nameof(SmartCardTestTitle), nameof(SmartCardTestHint), nameof(SmartCardTestPinLabel),
+            nameof(SmartCardTestButton), nameof(SmartCardTestTesting), nameof(SmartCardTestNoModule),
+            nameof(SmartCardTestNoPin), nameof(CertificateListTitle), nameof(CertificateListHint),
             nameof(SmartCardScanTitle), nameof(SmartCardScanHint), nameof(SmartCardScan),
             nameof(SmartCardScanning), nameof(SmartCardDetected), nameof(SmartCardNone),
             nameof(SmartCardSaved), nameof(SmartCardSavedNone), nameof(SmartCardScanFailed),
@@ -182,10 +223,16 @@ public sealed class UiStrings : ObservableObject
             nameof(PfxProfiles), nameof(PfxPasswordHint), nameof(PfxNone), nameof(PfxNameLabel),
             nameof(PfxFileLabel), nameof(PfxAdd), nameof(PfxRemove), nameof(PfxNeedName),
             nameof(PfxNeedPath), nameof(PfxMissing), nameof(PfxAddedStatus), nameof(PfxRemovedStatus),
+            nameof(PfxTestTitle), nameof(PfxTestHint), nameof(PfxTestPasswordLabel),
+            nameof(PfxTestButton), nameof(PfxTestTesting), nameof(PfxTestNoFile),
+            nameof(PfxTestNoPassword), nameof(PfxTestUnavailable), nameof(PfxCertificateListHint),
             nameof(ShowManualBoxControls), nameof(InvalidRectangle), nameof(ImageLabel),
             nameof(ImageNone), nameof(ImageFromFile), nameof(ImageHandwritten),
             nameof(FitWidth), nameof(FitPage), nameof(SignCancelled), nameof(ImageMissing),
-            nameof(InvisibleSignTitle), nameof(InvisibleSignMessage)
+            nameof(InvisibleSignTitle), nameof(InvisibleSignMessage),
+            nameof(SignSavedCardLabel), nameof(SignCardReady), nameof(SignCardChecking),
+            nameof(SignCardUnavailable), nameof(SignCardSelect), nameof(SignCardNotChecked),
+            nameof(SignNoSavedCards), nameof(SignRefreshCard)
         })
             OnPropertyChanged(name);
     }

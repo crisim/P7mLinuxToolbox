@@ -331,8 +331,8 @@ public sealed class GuiActionTests
             var input = Path.Combine(dir, "doc.bin");
             await File.WriteAllBytesAsync(input, "x"u8.ToArray());
 
-            var config = new ToolConfig { LibraryPath = Path.Combine(dir, "missing-lib.so"), Pin = "s3cr3t-pin" };
-            var vm = new SignViewModel(new UiStrings(), config, new FakePreview());
+            var config = new ToolConfig { LibraryPath = Path.Combine(dir, "missing-lib.so") };
+            var vm = new SignViewModel(new UiStrings(), config, new FakePreview()) { Pin = "s3cr3t-pin" };
             await vm.SignAsync(input, Path.Combine(dir, "out.p7m"));
 
             Assert.NotEmpty(vm.StatusMessage);

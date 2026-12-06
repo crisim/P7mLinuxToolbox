@@ -146,9 +146,15 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
   tabs, where each plugin that implements `IPluginSettingsViewProvider` contributes its own tab.
 - Smart-card ATR recognition uses PC/SC through the `PCSC` package (7.0.1, BSD-2-Clause); PKCS#11
   exposes slots/tokens but not the ATR. Card profiles persist ATR, friendly name and PKCS#11 driver
-  path in `signing-profiles.json` next to the TSA catalog.
-- PFX profiles persist only display name and file path; passwords are never stored and are requested
-  per session on the signing page.
+  path in `signing-profiles.json` next to the TSA catalog. The Config page can test a card with a
+  transient PIN and show the certificates that can sign.
+- PFX profiles persist only display name and file path; passwords are never stored. The Config page
+  can test a file with a transient password, and the signing page requests it per session.
+- The Sign page lists saved card profiles in PKCS#11 mode and shows whether the selected card or
+  software token is currently present. Presence uses the same PC/SC plus software-token scan as
+  Config, matching ATRs (or synthetic software-token ATRs): green "Ready to sign" when found, yellow
+  "card not detected" guidance when absent. Selecting a card also selects its PKCS#11 driver. A
+  Refresh action repeats the scan, which never logs in and never asks for a PIN.
 - Third-party licenses and required notices are recorded in `THIRD-PARTY-NOTICES.md`, included in
   release archives and the Core NuGet package.
 

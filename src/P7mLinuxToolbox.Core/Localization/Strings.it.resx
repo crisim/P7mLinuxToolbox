@@ -117,6 +117,23 @@
   <data name="Gui_ConfigSigningPkcs11" xml:space="preserve"><value>PKCS#11</value></data>
   <data name="Gui_ConfigSigningPfx" xml:space="preserve"><value>PFX</value></data>
   <data name="Gui_SigningPinHint" xml:space="preserve"><value>Il PIN resta valido solo per questa sessione e non viene mai salvato.</value></data>
+  <data name="Gui_SmartCardTestTitle" xml:space="preserve"><value>Verifica smart card</value></data>
+  <data name="Gui_SmartCardTestHint" xml:space="preserve"><value>Inserisci il PIN della carta e verifica la carta selezionata o il modulo PKCS#11 configurato. I certificati utilizzabili per la firma vengono mostrati in una finestra.</value></data>
+  <data name="Gui_SmartCardTestPinLabel" xml:space="preserve"><value>PIN per la verifica</value></data>
+  <data name="Gui_SmartCardTestButton" xml:space="preserve"><value>Verifica smart card</value></data>
+  <data name="Gui_SmartCardTestTesting" xml:space="preserve"><value>Verifica della smart card in corso…</value></data>
+  <data name="Gui_SmartCardTestNoModule" xml:space="preserve"><value>Seleziona prima un modulo PKCS#11 o una carta rilevata.</value></data>
+  <data name="Gui_SmartCardTestNoPin" xml:space="preserve"><value>Inserisci il PIN per verificare la smart card.</value></data>
+  <data name="Gui_SmartCardTestSuccess" xml:space="preserve"><value>PIN accettato. Trovati {0} certificati di firma.</value></data>
+  <data name="Gui_SmartCardTestFailed" xml:space="preserve"><value>Verifica della smart card non riuscita: {0}</value></data>
+  <data name="Gui_SmartCardTestPinFailed" xml:space="preserve"><value>Il token ha rifiutato il PIN: {0}</value></data>
+  <data name="Gui_CertificateListTitle" xml:space="preserve"><value>Certificati di firma</value></data>
+  <data name="Gui_CertificateListHint" xml:space="preserve"><value>Questi certificati hanno una chiave privata sul token verificato e possono essere utilizzati per la firma.</value></data>
+  <data name="Gui_CertificateLabelFormat" xml:space="preserve"><value>Etichetta: {0}</value></data>
+  <data name="Gui_CertificateIssuerFormat" xml:space="preserve"><value>Emittente: {0}</value></data>
+  <data name="Gui_CertificateValidUntilFormat" xml:space="preserve"><value>Valido fino al: {0}</value></data>
+  <data name="Gui_CertificateTokenFormat" xml:space="preserve"><value>Token: {0}</value></data>
+  <data name="Gui_CertificateThumbprintFormat" xml:space="preserve"><value>Impronta: {0}</value></data>
   <data name="Gui_SmartCardScanTitle" xml:space="preserve"><value>Smart card</value></data>
   <data name="Gui_SmartCardScanHint" xml:space="preserve"><value>Inserisci una carta e cerca i lettori PC/SC collegati; salva il suo ATR con il driver PKCS#11 che la supporta.</value></data>
   <data name="Gui_SmartCardScan" xml:space="preserve"><value>Cerca lettori</value></data>
@@ -146,7 +163,7 @@
   <data name="Gui_SoftwareTokensFound" xml:space="preserve"><value>Token PKCS#11 software rilevati: {0} (ad esempio token di test SoftHSM).</value></data>
   <data name="Gui_SoftwareTokenScanFailed" xml:space="preserve"><value>Impossibile leggere il modulo PKCS#11 configurato: {0}</value></data>
   <data name="Gui_PfxProfiles" xml:space="preserve"><value>File certificato salvati</value></data>
-  <data name="Gui_PfxPasswordHint" xml:space="preserve"><value>Le password non vengono mai salvate; la pagina di firma chiederà la password del PFX quando serve.</value></data>
+  <data name="Gui_PfxPasswordHint" xml:space="preserve"><value>Le password non vengono mai salvate. Inseriscine una solo per verificare un file qui o durante la firma.</value></data>
   <data name="Gui_PfxNone" xml:space="preserve"><value>Nessun file PFX salvato.</value></data>
   <data name="Gui_PfxNameLabel" xml:space="preserve"><value>Nome visualizzato</value></data>
   <data name="Gui_PfxFileLabel" xml:space="preserve"><value>File PFX</value></data>
@@ -157,6 +174,18 @@
   <data name="Gui_PfxMissing" xml:space="preserve"><value>File non trovato: {0}</value></data>
   <data name="Gui_PfxAddedStatus" xml:space="preserve"><value>PFX aggiunto alla lista.</value></data>
   <data name="Gui_PfxRemovedStatus" xml:space="preserve"><value>PFX rimosso dalla lista.</value></data>
+  <data name="Gui_PfxTestTitle" xml:space="preserve"><value>Verifica file certificato</value></data>
+  <data name="Gui_PfxTestHint" xml:space="preserve"><value>Inserisci la password PFX e verifica il file selezionato. I certificati utilizzabili per la firma vengono mostrati in una finestra; la password resta solo in memoria.</value></data>
+  <data name="Gui_PfxTestPasswordLabel" xml:space="preserve"><value>Password PFX per la verifica</value></data>
+  <data name="Gui_PfxTestButton" xml:space="preserve"><value>Verifica file certificato</value></data>
+  <data name="Gui_PfxTestTesting" xml:space="preserve"><value>Verifica del file certificato in corso…</value></data>
+  <data name="Gui_PfxTestNoFile" xml:space="preserve"><value>Seleziona o salva prima un file PFX.</value></data>
+  <data name="Gui_PfxTestNoPassword" xml:space="preserve"><value>Inserisci la password PFX per verificare il file.</value></data>
+  <data name="Gui_PfxTestUnavailable" xml:space="preserve"><value>La verifica PFX non è disponibile in questa build.</value></data>
+  <data name="Gui_PfxTestSuccess" xml:space="preserve"><value>Password accettata. Trovati {0} certificati di firma.</value></data>
+  <data name="Gui_PfxTestFailed" xml:space="preserve"><value>Verifica del file certificato non riuscita: {0}</value></data>
+  <data name="Gui_PfxTestPasswordFailed" xml:space="preserve"><value>Impossibile aprire il file con questa password: {0}</value></data>
+  <data name="Gui_PfxCertificateListHint" xml:space="preserve"><value>Questi certificati hanno una chiave privata nel file PFX verificato e possono essere utilizzati per la firma.</value></data>
   <data name="Gui_RemoveBox" xml:space="preserve"><value>Rimuovi riquadro selezionato</value></data>
   <data name="Gui_ShowManualBoxControls" xml:space="preserve"><value>Mostra controlli manuali delle coordinate per i riquadri di firma</value></data>
   <data name="Gui_InvalidRectangle" xml:space="preserve"><value>Rettangolo non valido</value></data>
@@ -171,4 +200,13 @@
   <data name="Gui_InvisibleSignTitle" xml:space="preserve"><value>Firma senza firma visibile</value></data>
   <data name="Gui_InvisibleSignMessage" xml:space="preserve"><value>Il modo consigliato per firmare è disegnare un riquadro sull'anteprima o selezionare un campo firma esistente. Continuare con una firma invisibile?</value></data>
   <data name="Cli_Verify_ReportSaved" xml:space="preserve"><value>Report di verifica salvato in '{0}'.</value></data>
+  <data name="Gui_SignSavedCardLabel" xml:space="preserve"><value>Carta salvata</value></data>
+  <data name="Gui_SignCardReady" xml:space="preserve"><value>Pronto per la firma</value></data>
+  <data name="Gui_SignCardInsert" xml:space="preserve"><value>Carta {0} non rilevata. Inserisci la carta o collega il token, poi aggiorna.</value></data>
+  <data name="Gui_SignCardChecking" xml:space="preserve"><value>Verifica della presenza della carta…</value></data>
+  <data name="Gui_SignCardUnavailable" xml:space="preserve"><value>Impossibile verificare la presenza della carta: nessun lettore PC/SC o scanner PKCS#11 disponibile.</value></data>
+  <data name="Gui_SignCardSelect" xml:space="preserve"><value>Seleziona una carta salvata.</value></data>
+  <data name="Gui_SignCardNotChecked" xml:space="preserve"><value>La presenza della carta non è ancora stata verificata. Premi Aggiorna.</value></data>
+  <data name="Gui_SignNoSavedCards" xml:space="preserve"><value>Nessuna carta salvata. Aggiungine una in Config → Firma → PKCS#11.</value></data>
+  <data name="Gui_SignRefreshCard" xml:space="preserve"><value>Aggiorna</value></data>
 </root>

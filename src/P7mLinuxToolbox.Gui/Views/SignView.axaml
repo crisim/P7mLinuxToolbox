@@ -4,6 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:P7mLinuxToolbox.Gui.ViewModels"
              xmlns:views="clr-namespace:P7mLinuxToolbox.Gui.Views"
+             xmlns:abstractions="clr-namespace:P7mLinuxToolbox.Core.Abstractions;assembly=P7mLinuxToolbox.Core"
              x:Class="P7mLinuxToolbox.Gui.Views.SignView"
              x:DataType="vm:SignViewModel">
   <UserControl.DataTemplates>
@@ -49,6 +50,23 @@
           <TextBlock Text="{Binding Strings.MethodLabel}" />
           <ComboBox ItemsSource="{Binding AvailableMethods}" SelectedItem="{Binding SelectedMethod}" HorizontalAlignment="Stretch" />
           <StackPanel Spacing="8" IsVisible="{Binding IsPkcs11Method}">
+            <TextBlock Text="{Binding Strings.SignSavedCardLabel}" />
+            <ComboBox x:Name="SavedCardBox" ItemsSource="{Binding AvailableCards}" SelectedItem="{Binding SelectedCard}" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="abstractions:SmartCardProfile">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="{Binding Strings.SignNoSavedCards}" TextWrapping="Wrap" Opacity="0.75" IsVisible="{Binding !HasSavedCards}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowCardPresence}">
+              <Ellipse x:Name="CardPresentIndicator" Width="12" Height="12" Fill="#2E7D32" IsVisible="{Binding IsCardPresent}" VerticalAlignment="Center" />
+              <Ellipse x:Name="CardAbsentIndicator" Width="12" Height="12" Fill="#F9A825" IsVisible="{Binding IsCardAbsent}" VerticalAlignment="Center" />
+              <Ellipse Width="12" Height="12" Fill="Gray" IsVisible="{Binding IsCardPresenceUnknown}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding CardPresenceMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button Content="{Binding Strings.SignRefreshCard}" Command="{Binding RefreshCardPresenceCommand}"
+                    x:Name="RefreshCardButton" HorizontalAlignment="Left" IsVisible="{Binding HasSavedCards}" />
             <TextBlock Text="{Binding Strings.LibraryLabel}" />
             <TextBox Text="{Binding LibraryPath}" />
             <TextBlock Text="{Binding Strings.PinLabel}" />

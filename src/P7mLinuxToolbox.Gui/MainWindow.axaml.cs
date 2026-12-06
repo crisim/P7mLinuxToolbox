@@ -12,6 +12,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using P7mLinuxToolbox.Core;
 using P7mLinuxToolbox.Gui.Services;
 using P7mLinuxToolbox.Gui.ViewModels;
 
@@ -38,7 +39,9 @@ public partial class MainWindow : Window
             persistLanguage: PersistLanguage,
             signingProfilesPath: Path.Combine(Path.GetDirectoryName(_settingsPath)!, "signing-profiles.json"),
             smartCardReader: new PcscSmartCardReaderService(),
-            tokenScanner: new Pkcs11TokenScanner());
+            tokenScanner: new Pkcs11TokenScanner(),
+            cardTester: new Pkcs11CardTester(),
+            pfxTester: new PfxCertificateTester());
         _themeSwitch = this.FindControl<CheckBox>("ThemeSwitch");
         if (_themeSwitch is not null)
             _themeSwitch.IsCheckedChanged += (_, _) => OnThemeSwitchChanged();

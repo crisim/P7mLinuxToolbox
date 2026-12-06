@@ -32,7 +32,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Action<string>? persistLanguage = null,
         string? signingProfilesPath = null,
         ISmartCardReaderService? smartCardReader = null,
-        IPkcs11TokenScanner? tokenScanner = null)
+        IPkcs11TokenScanner? tokenScanner = null,
+        IPkcs11CardTester? cardTester = null,
+        IPfxCertificateTester? pfxTester = null)
     {
         Languages = ["en", "it"];
         _selectedLanguage = NormalizeLanguage(initialLanguage);
@@ -45,8 +47,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Strings = new UiStrings();
         Config = new ToolConfig();
         Home = new HomeViewModel(Strings, ShowSign, ShowVerify, ShowExtract, ShowConfig);
-        Sign = new SignViewModel(
-            Strings, Config, preview, catalogPath, pluginSource: pluginSource, pluginsDir: pluginsDir);
         Verify = new VerifyViewModel(Strings);
         Extract = new ExtractViewModel(Strings);
         ConfigView = new ConfigViewModel(
@@ -58,6 +58,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             pluginSource: pluginSource,
             pluginsDir: pluginsDir,
             signingProfilesPath: signingProfilesPath,
+            smartCardReader: smartCardReader,
+            tokenScanner: tokenScanner,
+            cardTester: cardTester,
+            pfxTester: pfxTester);
+        // Share one catalog instance so cards saved in Config appear on the Sign page without a restart.
+        Sign = new SignViewModel(
+            Strings,
+            Config,
+            preview,
+            catalogPath,
+            pluginSource: pluginSource,
+            pluginsDir: pluginsDir,
+            signingProfiles: ConfigView.SigningProfiles,
             smartCardReader: smartCardReader,
             tokenScanner: tokenScanner);
         ConfigView.SyncLanguage(_selectedLanguage);
@@ -118,6 +131,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public void ShowSign()
     {
         Sign.RefreshTsas();
+        Sign.RefreshSavedCards();
+        _ = Sign.RefreshCardPresenceAsync();
         CurrentView = Sign;
     }
 
@@ -152,6 +167,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Sign.RefreshLevels();
         Sign.RefreshMethods();
         Sign.RefreshImageSources();
+        Sign.RefreshCardPresenceText();
         OnPropertyChanged(nameof(StatusMessage));
         _persistLanguage?.Invoke(language);
     }

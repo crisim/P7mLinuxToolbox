@@ -26,6 +26,21 @@ public enum SignDocumentKind
     Other
 }
 
+/// <summary>Whether the saved card chosen on the Sign page is currently usable.</summary>
+public enum CardPresenceState
+{
+    /// <summary>No card is selected yet, or presence has not been checked.</summary>
+    Unknown,
+    /// <summary>A presence scan is running.</summary>
+    Checking,
+    /// <summary>The selected card or software token was found.</summary>
+    Present,
+    /// <summary>The selected card or software token was not found.</summary>
+    Absent,
+    /// <summary>No PC/SC reader service or PKCS#11 scanner is available.</summary>
+    Unavailable
+}
+
 /// <summary>How the preview zoom follows the viewport.</summary>
 public enum SignZoomMode
 {
@@ -53,8 +68,14 @@ public sealed partial class SignViewModel : ViewModelBase
     private readonly string? _catalogPath;
     private readonly Func<IReadOnlyList<ISignaturePlugin>>? _pluginSource;
     private readonly string? _pluginsDir;
+    private readonly SigningProfileCatalog _profiles;
+    private readonly ISmartCardReaderService? _smartCardReader;
+    private readonly IPkcs11TokenScanner? _tokenScanner;
     private List<SignLevelOption> _levels = [];
     private IReadOnlyList<ISignaturePlugin> _plugins = [];
+    private HashSet<string>? _presentCardAtrs;
+    private bool _cardPresenceUnavailable;
+    private int _cardPresenceScanVersion;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ConfiguredTsa))]
@@ -136,8 +157,25 @@ public sealed partial class SignViewModel : ViewModelBase
     [ObservableProperty]
     private string _pfxPath = string.Empty;
 
+    /// <summary>PFX password for this session only; never persisted to a configuration file.</summary>
     [ObservableProperty]
     private string _pfxPassword = string.Empty;
+
+    /// <summary>PKCS#11 PIN for this session only; never persisted to a configuration file.</summary>
+    [ObservableProperty]
+    private string _pin = string.Empty;
+
+    /// <summary>Card profile saved under Config → Signing → PKCS#11, chosen for this signature.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCardPresence))]
+    private SmartCardProfile? _selectedCard;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCardPresent))]
+    [NotifyPropertyChangedFor(nameof(IsCardAbsent))]
+    [NotifyPropertyChangedFor(nameof(IsCardPresenceUnknown))]
+    [NotifyPropertyChangedFor(nameof(CardPresenceMessage))]
+    private CardPresenceState _cardPresence = CardPresenceState.Unknown;
 
     [ObservableProperty]
     private XadesPackaging _xadesPackagingOption = XadesPackaging.Enveloped;
@@ -156,13 +194,19 @@ public sealed partial class SignViewModel : ViewModelBase
         string? catalogPath = null,
         Func<IReadOnlyList<ISignaturePlugin>>? pluginSource = null,
         string? pluginsDir = null,
-        IPdfFieldLayoutService? fieldLayouts = null)
+        IPdfFieldLayoutService? fieldLayouts = null,
+        SigningProfileCatalog? signingProfiles = null,
+        ISmartCardReaderService? smartCardReader = null,
+        IPkcs11TokenScanner? tokenScanner = null)
     {
         Strings = strings;
         _config = config;
         _catalogPath = catalogPath;
         _pluginSource = pluginSource;
         _pluginsDir = pluginsDir;
+        _profiles = signingProfiles ?? SigningProfileCatalog.CreateDefault();
+        _smartCardReader = smartCardReader;
+        _tokenScanner = tokenScanner;
         _preview = preview ?? new DocnetPdfPreviewService();
         _fieldLayouts = fieldLayouts ?? new PdfPigFieldLayoutService();
         AvailableFormats = [DocumentFormat.Cades, DocumentFormat.Pades, DocumentFormat.Xades];
@@ -171,11 +215,14 @@ public sealed partial class SignViewModel : ViewModelBase
         AvailableTsas = [];
         AvailableMethods = [];
         AvailableImageSources = [];
+        AvailableCards = [];
+        AvailableCards.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasSavedCards));
         StatusMessage = Strings.StatusReady;
         RefreshLevels();
         RefreshTsas();
         RefreshMethods();
         RefreshImageSources();
+        RefreshSavedCards();
 
         Boxes.CollectionChanged += (_, _) =>
         {
@@ -218,13 +265,156 @@ public sealed partial class SignViewModel : ViewModelBase
 
     public ObservableCollection<CredentialMethodOption> AvailableMethods { get; }
 
+    /// <summary>Cards saved under Config → Signing → PKCS#11, shared with the Config page.</summary>
+    public ObservableCollection<SmartCardProfile> AvailableCards { get; }
+
     partial void OnSelectedMethodChanged(CredentialMethodOption? value) => UpdatePluginView();
+
+    partial void OnSelectedCardChanged(SmartCardProfile? value)
+    {
+        // Picking a saved card also picks its driver, matching Config's "Use driver" action.
+        if (!string.IsNullOrWhiteSpace(value?.DriverPath))
+            LibraryPath = value.DriverPath;
+        RefreshPresenceFromScan();
+    }
 
     public bool IsPfxMethod => SelectedMethod?.Id == CredentialMethodOption.CertificateFileId;
 
     public bool IsPkcs11Method => SelectedMethod is null || SelectedMethod.Id == CredentialMethodOption.Pkcs11Id;
 
     public bool IsPluginMethod => SelectedMethod?.IsPlugin == true;
+
+    public bool HasSavedCards => AvailableCards.Count > 0;
+
+    public bool ShowCardPresence => SelectedCard is not null;
+
+    public bool IsCardPresent => CardPresence == CardPresenceState.Present;
+
+    public bool IsCardAbsent => CardPresence == CardPresenceState.Absent;
+
+    public bool IsCardPresenceUnknown => CardPresence is CardPresenceState.Unknown
+        or CardPresenceState.Checking
+        or CardPresenceState.Unavailable;
+
+    /// <summary>Localized presence line; a computed property so a language switch only needs a change notification.</summary>
+    public string CardPresenceMessage => CardPresence switch
+    {
+        CardPresenceState.Present => Strings.SignCardReady,
+        CardPresenceState.Absent => Strings.SignCardInsert(SelectedCard?.Name ?? string.Empty),
+        CardPresenceState.Checking => Strings.SignCardChecking,
+        CardPresenceState.Unavailable => Strings.SignCardUnavailable,
+        _ => SelectedCard is null
+            ? (HasSavedCards ? Strings.SignCardSelect : string.Empty)
+            : Strings.SignCardNotChecked
+    };
+
+    /// <summary>Reloads saved cards from the shared catalog, preserving the selection by ATR.</summary>
+    public void RefreshSavedCards()
+    {
+        // The profile list may have changed, so discard the previous presence snapshot until the next scan.
+        _presentCardAtrs = null;
+        _cardPresenceUnavailable = false;
+        var previousAtr = SelectedCard?.Atr;
+        AvailableCards.Clear();
+        foreach (var profile in _profiles.Cards)
+            AvailableCards.Add(profile);
+
+        SelectedCard = AvailableCards.FirstOrDefault(c =>
+                string.Equals(c.Atr, previousAtr, StringComparison.OrdinalIgnoreCase))
+            ?? AvailableCards.FirstOrDefault();
+    }
+
+    /// <summary>Scans PC/SC readers and software tokens once, then records which saved cards are present.</summary>
+    /// <remarks>The Sign page calls this when it opens and from the refresh button. The scan never logs in
+    /// or asks for a PIN; it only reads card/token identity.</remarks>
+    [RelayCommand]
+    public async Task RefreshCardPresenceAsync(CancellationToken cancellationToken = default)
+    {
+        if (_smartCardReader is null && _tokenScanner is null)
+        {
+            _presentCardAtrs = null;
+            _cardPresenceUnavailable = true;
+            RefreshPresenceFromScan();
+            return;
+        }
+
+        var version = ++_cardPresenceScanVersion;
+        _cardPresenceUnavailable = false;
+        if (SelectedCard is not null)
+            CardPresence = CardPresenceState.Checking;
+
+        try
+        {
+            var detection = await SmartCardDetector.DetectAsync(
+                _smartCardReader, _tokenScanner, _config.LibraryPath, cancellationToken);
+            if (version != _cardPresenceScanVersion)
+                return;
+
+            var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var card in SmartCardDetector.ToCards(detection))
+            {
+                if (TryNormalizeAtr(card.Atr) is { } atr)
+                    present.Add(atr);
+            }
+            _presentCardAtrs = present;
+            RefreshPresenceFromScan(scanInProgress: true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            if (version != _cardPresenceScanVersion)
+                return;
+            _presentCardAtrs = null;
+            _cardPresenceUnavailable = true;
+            RefreshPresenceFromScan(scanInProgress: true);
+        }
+    }
+
+    /// <summary>Re-emits the computed presence line after a culture change.</summary>
+    public void RefreshCardPresenceText() => OnPropertyChanged(nameof(CardPresenceMessage));
+
+    private void RefreshPresenceFromScan(bool scanInProgress = false)
+    {
+        // A selection change during a scan keeps the "checking" line; the scan result applies to the new card.
+        if (!scanInProgress && CardPresence == CardPresenceState.Checking)
+            return;
+        if (SelectedCard is null)
+        {
+            CardPresence = CardPresenceState.Unknown;
+            return;
+        }
+        if (_cardPresenceUnavailable)
+        {
+            CardPresence = CardPresenceState.Unavailable;
+            return;
+        }
+        if (_presentCardAtrs is null)
+        {
+            CardPresence = CardPresenceState.Unknown;
+            return;
+        }
+
+        CardPresence = _presentCardAtrs.Contains(SelectedCard.Atr)
+            ? CardPresenceState.Present
+            : CardPresenceState.Absent;
+    }
+
+    private static string? TryNormalizeAtr(string? atr)
+    {
+        if (string.IsNullOrWhiteSpace(atr))
+            return null;
+        try
+        {
+            return SmartCardProfile.NormalizeAtr(atr);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Host dialog for plugin login/OTP prompts. Set by the view; null skips interactive prompts.</summary>
     public PluginPromptHandler? PluginPrompt { get; set; }
@@ -453,16 +643,6 @@ public sealed partial class SignViewModel : ViewModelBase
         set
         {
             _config.LibraryPath = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public string Pin
-    {
-        get => _config.Pin;
-        set
-        {
-            _config.Pin = value;
             OnPropertyChanged();
         }
     }
@@ -728,7 +908,7 @@ public sealed partial class SignViewModel : ViewModelBase
         }
         if (string.IsNullOrWhiteSpace(_config.LibraryPath))
             throw new InvalidOperationException(Strings.NeedCredential);
-        return (null, new Pkcs11SignerSpec(_config.LibraryPath, _config.Pin), null);
+        return (null, new Pkcs11SignerSpec(_config.LibraryPath, Pin), null);
     }
 
 
@@ -736,8 +916,8 @@ public sealed partial class SignViewModel : ViewModelBase
     {
         if (!string.IsNullOrEmpty(PfxPassword))
             message = message.Replace(PfxPassword, "***", StringComparison.Ordinal);
-        if (!string.IsNullOrEmpty(_config.Pin))
-            message = message.Replace(_config.Pin, "***", StringComparison.Ordinal);
+        if (!string.IsNullOrEmpty(Pin))
+            message = message.Replace(Pin, "***", StringComparison.Ordinal);
         return message;
     }
 

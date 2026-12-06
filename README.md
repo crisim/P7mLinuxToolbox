@@ -80,6 +80,7 @@ dotnet run --project src/P7mLinuxToolbox.Cli -- verify --input document.pdf.p7m 
 # Plugins, tokens and manual test files
 dotnet run --project src/P7mLinuxToolbox.Cli -- plugins --plugins-dir ./plugins
 dotnet run --project src/P7mLinuxToolbox.Cli -- tokens --library /usr/lib/opensc-pkcs11.so
+# generates sample PDFs in .local/ (git-ignored; use --out <dir> to change)
 dotnet run --project src/P7mLinuxToolbox.Cli -- test-files
 
 # GUI
@@ -95,6 +96,8 @@ The GUI has a **Dark theme** toggle in the top bar. The selected theme and langu
 ## PKCS#11 token dependencies (Task 5)
 
 Token tests use `P7M_PKCS11_LIBRARY` and `P7M_PKCS11_PIN`. If these are not set, the test is reported as passed/skipped-by-guard with an explanatory message.
+
+For an isolated per-user SoftHSM2 setup, a self-signed signing certificate and instructions to export a test PFX, see [docs/manual-testing.md](docs/manual-testing.md).
 
 ### Windows (SoftHSM2 + OpenSC)
 
@@ -180,8 +183,8 @@ dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 
 The GUI Config page is split into `General`, `Signing` and `TSA` tabs:
 
-- **Signing → PKCS#11** scans connected PC/SC readers (requires `pcscd` and `libpcsclite1` on Linux), shows each card's ATR, and saves a friendly name with the PKCS#11 driver that supports it. *Use driver* copies the saved driver into the shared library path used by the Sign page.
-- **Signing → PFX** keeps a named list of `.pfx`/`.p12` files (display name and path only). Passwords are never persisted; the Sign page asks for them at signing time.
+- **Signing → PKCS#11** scans connected PC/SC readers (requires `pcscd` and `libpcsclite1` on Linux), shows each card's ATR, and saves a friendly name with the PKCS#11 driver that supports it. *Use driver* copies the saved driver into the shared library path used by the Sign page. *Test smart card* logs in with an in-memory PIN and lists the certificates that can sign.
+- **Signing → PFX** keeps a named list of `.pfx`/`.p12` files (display name and path only). Passwords are never persisted; *Test certificate file* opens the selected file with an in-memory password and lists its signing certificates, and the Sign page asks for the password again at signing time.
 - **Signing → \\<plugin\\>** shows the settings view supplied by an installed plugin, one tab per plugin.
 - **TSA** edits the timestamp-provider catalog (FreeTSA by default, with a non-qualified warning).
 

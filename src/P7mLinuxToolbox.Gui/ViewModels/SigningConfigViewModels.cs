@@ -40,13 +40,14 @@ public sealed class ConfigTab : ViewModelBase
 /// <summary>A detected smart card, annotated with the saved profile that matches its ATR.</summary>
 public sealed class DetectedCardEntry
 {
-    public DetectedCardEntry(DetectedSmartCard card, SmartCardProfile? savedProfile)
+    public DetectedCardEntry(DetectedSmartCard card, SmartCardProfile? savedProfile, ulong? tokenSlotId = null)
     {
         ReaderName = card.ReaderName;
         Atr = card.Atr;
         IsSoftwareToken = card.IsSoftwareToken;
         ModulePath = card.ModulePath ?? string.Empty;
         SavedProfile = savedProfile;
+        TokenSlotId = tokenSlotId;
     }
 
     public string ReaderName { get; }
@@ -54,6 +55,7 @@ public sealed class DetectedCardEntry
     public bool IsSoftwareToken { get; }
     public string ModulePath { get; }
     public SmartCardProfile? SavedProfile { get; }
+    public ulong? TokenSlotId { get; }
     public bool IsKnown => SavedProfile is not null;
     public string KnownAs => SavedProfile?.Name ?? string.Empty;
     public string DriverPath => SavedProfile?.DriverPath ?? string.Empty;
@@ -68,10 +70,19 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
     private readonly Action? _persistProfiles;
     private readonly ISmartCardReaderService? _readerService;
     private readonly IPkcs11TokenScanner? _tokenScanner;
+    private readonly IPkcs11CardTester? _cardTester;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
     private bool _isScanning;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TestCardCommand))]
+    private bool _isTestingCard;
+
+    /// <summary>PIN entered for the card test only; kept in memory and never persisted.</summary>
+    [ObservableProperty]
+    private string _pin = string.Empty;
 
     [ObservableProperty]
     private SmartCardSupportState? _supportState;
@@ -102,7 +113,8 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
         SigningProfileCatalog catalog,
         Action? persistProfiles = null,
         ISmartCardReaderService? readerService = null,
-        IPkcs11TokenScanner? tokenScanner = null)
+        IPkcs11TokenScanner? tokenScanner = null,
+        IPkcs11CardTester? cardTester = null)
     {
         _strings = strings ?? throw new ArgumentNullException(nameof(strings));
         _config = config ?? throw new ArgumentNullException(nameof(config));
@@ -112,6 +124,7 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
         // Null means "no software-token scan" (tests, unsupported platforms);
         // production wires a real Pkcs11TokenScanner through MainWindow.
         _tokenScanner = tokenScanner;
+        _cardTester = cardTester;
 
         DetectedCards = [];
         SavedCards = [];
@@ -178,34 +191,11 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
         StatusMessage = _strings.SmartCardScanning;
         try
         {
-            SmartCardScanResult? pcsc = null;
-            if (_readerService is not null)
-            {
-                try
-                {
-                    pcsc = await _readerService.GetCardsAsync();
-                }
-                catch (Exception ex)
-                {
-                    pcsc = SmartCardScanResult.Failed(ex.Message);
-                }
-            }
-
-            IReadOnlyList<DetectedSoftwareToken> tokens = [];
-            string? tokenError = null;
-            if (_tokenScanner is not null)
-            {
-                try
-                {
-                    var scanned = await _tokenScanner.ScanAsync(_config.LibraryPath);
-                    tokens = scanned.Tokens;
-                    tokenError = scanned.Error;
-                }
-                catch (Exception ex)
-                {
-                    tokenError = ex.Message;
-                }
-            }
+            var detection = await SmartCardDetector.DetectAsync(
+                _readerService, _tokenScanner, _config.LibraryPath);
+            var pcsc = detection.Pcsc;
+            var tokens = detection.Tokens;
+            var tokenError = detection.TokenError;
 
             DetectedCards.Clear();
             if (pcsc is not null)
@@ -220,7 +210,7 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
                     SoftwareTokenIdentity.SyntheticAtr(token),
                     IsSoftwareToken: true,
                     ModulePath: token.ModulePath);
-                DetectedCards.Add(new DetectedCardEntry(card, _catalog.FindCard(card.Atr)));
+                DetectedCards.Add(new DetectedCardEntry(card, _catalog.FindCard(card.Atr), token.SlotId));
             }
             OnPropertyChanged(nameof(HasDetectedCards));
 
@@ -325,6 +315,84 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
 
     private bool CanUseDriver() => SelectedSavedCard is not null;
 
+    /// <summary>Raised after the token accepted the PIN, with the certificates that can sign.</summary>
+    public event EventHandler<IReadOnlyList<SigningCertificateInfo>>? CertificatesTested;
+
+    /// <summary>Certificates returned by the last successful card test.</summary>
+    public IReadOnlyList<SigningCertificateInfo> TestedCertificates { get; private set; } = [];
+
+    [RelayCommand(CanExecute = nameof(CanTestCard))]
+    public async Task TestCardAsync()
+    {
+        var module = ResolveTestModule();
+        if (string.IsNullOrWhiteSpace(module))
+        {
+            StatusMessage = _strings.SmartCardTestNoModule;
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Pin))
+        {
+            StatusMessage = _strings.SmartCardTestNoPin;
+            return;
+        }
+        if (_cardTester is null)
+        {
+            StatusMessage = _strings.SmartCardUnavailable;
+            return;
+        }
+
+        var pin = Pin;
+        IsTestingCard = true;
+        StatusMessage = _strings.SmartCardTestTesting;
+        try
+        {
+            var certificates = await _cardTester.TestAsync(
+                module,
+                pin,
+                SelectedDetectedCard?.TokenSlotId);
+            TestedCertificates = certificates;
+            OnPropertyChanged(nameof(TestedCertificates));
+            StatusMessage = _strings.SmartCardTestSuccess(certificates.Count);
+            CertificatesTested?.Invoke(this, certificates);
+        }
+        catch (Pkcs11CardTestException ex) when (ex.IsPinError)
+        {
+            StatusMessage = _strings.SmartCardTestPinFailed(SanitizeError(ex.Message, pin));
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = _strings.SmartCardTestFailed(SanitizeError(ex.Message, pin));
+        }
+        finally
+        {
+            IsTestingCard = false;
+        }
+    }
+
+    private bool CanTestCard() => !IsTestingCard;
+
+    /// <summary>Uses the selected card profile or module; falls back to the configured PKCS#11 library.</summary>
+    private string ResolveTestModule()
+    {
+        if (SelectedDetectedCard is { } detected)
+        {
+            if (!string.IsNullOrWhiteSpace(detected.ModulePath))
+                return detected.ModulePath;
+            if (!string.IsNullOrWhiteSpace(detected.DriverPath))
+                return detected.DriverPath;
+        }
+
+        if (SelectedSavedCard is { } saved && !string.IsNullOrWhiteSpace(saved.DriverPath))
+            return saved.DriverPath;
+
+        return _config.LibraryPath;
+    }
+
+    private static string SanitizeError(string message, string pin) =>
+        string.IsNullOrEmpty(pin)
+            ? message
+            : message.Replace(pin, "***", StringComparison.Ordinal);
+
     private void ReloadSavedCards(SmartCardProfile? select = null)
     {
         SavedCards.Clear();
@@ -337,12 +405,15 @@ public sealed partial class Pkcs11ConfigViewModel : ViewModelBase
     }
 }
 
-/// <summary>Config / Signing / PFX: remembered PFX files by display name and path.</summary>
+/// <summary>Config / Signing / PFX: remembers certificate files by name and path only.</summary>
+/// <remarks>The PFX password is deliberately not part of this view model's persisted state or the
+/// <see cref="PfxProfile"/> record; the password box is transient session input used only for the test.</remarks>
 public sealed partial class PfxConfigViewModel : ViewModelBase
 {
     private readonly UiStrings _strings;
     private readonly SigningProfileCatalog _catalog;
     private readonly Action? _persistProfiles;
+    private readonly IPfxCertificateTester? _tester;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
@@ -357,11 +428,30 @@ public sealed partial class PfxConfigViewModel : ViewModelBase
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
-    public PfxConfigViewModel(UiStrings strings, SigningProfileCatalog catalog, Action? persistProfiles = null)
+    /// <summary>PFX password entered for the test only; kept in memory and never persisted.</summary>
+    [ObservableProperty]
+    private string _password = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TestCommand))]
+    private bool _isTesting;
+
+    /// <summary>Certificates returned by the last successful PFX test.</summary>
+    public IReadOnlyList<SigningCertificateInfo> TestedCertificates { get; private set; } = [];
+
+    /// <summary>Raised after the file was opened, with the certificates that can sign.</summary>
+    public event EventHandler<IReadOnlyList<SigningCertificateInfo>>? CertificatesTested;
+
+    public PfxConfigViewModel(
+        UiStrings strings,
+        SigningProfileCatalog catalog,
+        Action? persistProfiles = null,
+        IPfxCertificateTester? tester = null)
     {
         _strings = strings ?? throw new ArgumentNullException(nameof(strings));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _persistProfiles = persistProfiles;
+        _tester = tester;
 
         Profiles = [];
         ReloadProfiles();
@@ -437,6 +527,57 @@ public sealed partial class PfxConfigViewModel : ViewModelBase
     }
 
     private bool CanRemoveProfile() => SelectedProfile is not null;
+
+    [RelayCommand(CanExecute = nameof(CanTest))]
+    public async Task TestAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ProfilePath) || !File.Exists(ProfilePath))
+        {
+            StatusMessage = _strings.PfxTestNoFile;
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Password))
+        {
+            StatusMessage = _strings.PfxTestNoPassword;
+            return;
+        }
+        if (_tester is null)
+        {
+            StatusMessage = _strings.PfxTestUnavailable;
+            return;
+        }
+
+        var password = Password;
+        IsTesting = true;
+        StatusMessage = _strings.PfxTestTesting;
+        try
+        {
+            var certificates = await _tester.TestAsync(ProfilePath, password);
+            TestedCertificates = certificates;
+            OnPropertyChanged(nameof(TestedCertificates));
+            StatusMessage = _strings.PfxTestSuccess(certificates.Count);
+            CertificatesTested?.Invoke(this, certificates);
+        }
+        catch (PfxCertificateTestException ex) when (ex.IsPasswordError)
+        {
+            StatusMessage = _strings.PfxTestPasswordFailed(SanitizeError(ex.Message, password));
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = _strings.PfxTestFailed(SanitizeError(ex.Message, password));
+        }
+        finally
+        {
+            IsTesting = false;
+        }
+    }
+
+    private bool CanTest() => !IsTesting;
+
+    private static string SanitizeError(string message, string password) =>
+        string.IsNullOrEmpty(password)
+            ? message
+            : message.Replace(password, "***", StringComparison.Ordinal);
 
     private string GenerateId(string name)
     {
