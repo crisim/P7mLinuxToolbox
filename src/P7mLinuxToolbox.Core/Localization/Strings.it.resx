@@ -209,4 +209,10 @@
   <data name="Gui_SignCardNotChecked" xml:space="preserve"><value>La presenza della carta non è ancora stata verificata. Premi Aggiorna.</value></data>
   <data name="Gui_SignNoSavedCards" xml:space="preserve"><value>Nessuna carta salvata. Aggiungine una in Config → Firma → PKCS#11.</value></data>
   <data name="Gui_SignRefreshCard" xml:space="preserve"><value>Aggiorna</value></data>
+  <data name="Gui_SignSavedPfxLabel" xml:space="preserve"><value>File certificato salvato</value></data>
+  <data name="Gui_SignPfxReady" xml:space="preserve"><value>Pronto per la firma</value></data>
+  <data name="Gui_SignPfxMissing" xml:space="preserve"><value>File {0} non trovato. Controlla il percorso o scegli un altro file.</value></data>
+  <data name="Gui_SignPfxSelect" xml:space="preserve"><value>Seleziona un file certificato salvato.</value></data>
+  <data name="Gui_SignNoSavedPfx" xml:space="preserve"><value>Nessun file certificato salvato. Aggiungine uno in Config → Firma → PFX.</value></data>
+  <data name="Gui_SignRefreshPfx" xml:space="preserve"><value>Aggiorna</value></data>
 </root>

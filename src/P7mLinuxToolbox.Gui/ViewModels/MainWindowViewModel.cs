@@ -132,6 +132,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         Sign.RefreshTsas();
         Sign.RefreshSavedCards();
+        Sign.RefreshSavedPfxFiles();
         _ = Sign.RefreshCardPresenceAsync();
         CurrentView = Sign;
     }
@@ -168,6 +169,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Sign.RefreshMethods();
         Sign.RefreshImageSources();
         Sign.RefreshCardPresenceText();
+        Sign.RefreshPfxPresenceText();
         OnPropertyChanged(nameof(StatusMessage));
         _persistLanguage?.Invoke(language);
     }

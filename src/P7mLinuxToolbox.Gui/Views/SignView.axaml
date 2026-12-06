@@ -73,6 +73,22 @@
             <TextBox x:Name="PinBox" PasswordChar="•" />
           </StackPanel>
           <StackPanel Spacing="8" IsVisible="{Binding IsPfxMethod}">
+            <TextBlock Text="{Binding Strings.SignSavedPfxLabel}" />
+            <ComboBox x:Name="SavedPfxBox" ItemsSource="{Binding AvailablePfxFiles}" SelectedItem="{Binding SelectedPfxProfile}" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="abstractions:PfxProfile">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="{Binding Strings.SignNoSavedPfx}" TextWrapping="Wrap" Opacity="0.75" IsVisible="{Binding !HasSavedPfxFiles}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowPfxPresence}">
+              <Ellipse x:Name="PfxPresentIndicator" Width="12" Height="12" Fill="#2E7D32" IsVisible="{Binding IsPfxPresent}" VerticalAlignment="Center" />
+              <Ellipse x:Name="PfxAbsentIndicator" Width="12" Height="12" Fill="#F9A825" IsVisible="{Binding IsPfxAbsent}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding PfxPresenceMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button Content="{Binding Strings.SignRefreshPfx}" Command="{Binding RefreshPfxPresenceCommand}"
+                    x:Name="RefreshPfxButton" HorizontalAlignment="Left" IsVisible="{Binding ShowPfxPresence}" />
             <TextBlock Text="{Binding Strings.PfxLabel}" />
             <TextBox Text="{Binding PfxPath}" />
             <Button Content="{Binding Strings.Browse}" x:Name="BrowsePfxButton" />

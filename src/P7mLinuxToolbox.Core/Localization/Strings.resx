@@ -209,4 +209,10 @@
   <data name="Gui_SignCardNotChecked" xml:space="preserve"><value>Card presence has not been checked yet. Press Refresh.</value></data>
   <data name="Gui_SignNoSavedCards" xml:space="preserve"><value>No saved cards. Add one under Config → Signing → PKCS#11.</value></data>
   <data name="Gui_SignRefreshCard" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Gui_SignSavedPfxLabel" xml:space="preserve"><value>Saved certificate file</value></data>
+  <data name="Gui_SignPfxReady" xml:space="preserve"><value>Ready to sign</value></data>
+  <data name="Gui_SignPfxMissing" xml:space="preserve"><value>The {0} file was not found. Check the path or choose another file.</value></data>
+  <data name="Gui_SignPfxSelect" xml:space="preserve"><value>Select a saved certificate file.</value></data>
+  <data name="Gui_SignNoSavedPfx" xml:space="preserve"><value>No saved certificate files. Add one under Config → Signing → PFX.</value></data>
+  <data name="Gui_SignRefreshPfx" xml:space="preserve"><value>Refresh</value></data>
 </root>

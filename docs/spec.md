@@ -155,6 +155,10 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
   Config, matching ATRs (or synthetic software-token ATRs): green "Ready to sign" when found, yellow
   "card not detected" guidance when absent. Selecting a card also selects its PKCS#11 driver. A
   Refresh action repeats the scan, which never logs in and never asks for a PIN.
+- The Sign page lists saved certificate files in PFX mode and shows whether the selected file
+  exists on disk: green "Ready to sign" when found, yellow "file was not found" guidance when
+  absent. Selecting a file fills the path box; typing or browsing a path that matches a saved file
+  selects it. Presence re-checks on every selection or path change, plus a Refresh action.
 - Third-party licenses and required notices are recorded in `THIRD-PARTY-NOTICES.md`, included in
   release archives and the Core NuGet package.
 

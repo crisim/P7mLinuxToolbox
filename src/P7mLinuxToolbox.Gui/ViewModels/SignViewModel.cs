@@ -41,6 +41,17 @@ public enum CardPresenceState
     Unavailable
 }
 
+/// <summary>Whether the saved PFX file chosen on the Sign page exists on disk.</summary>
+public enum PfxPresenceState
+{
+    /// <summary>No certificate file is selected yet.</summary>
+    Unknown,
+    /// <summary>The selected file exists.</summary>
+    Present,
+    /// <summary>The selected file is missing or inaccessible.</summary>
+    Absent
+}
+
 /// <summary>How the preview zoom follows the viewport.</summary>
 public enum SignZoomMode
 {
@@ -170,6 +181,17 @@ public sealed partial class SignViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ShowCardPresence))]
     private SmartCardProfile? _selectedCard;
 
+    /// <summary>Certificate file saved under Config → Signing → PFX, chosen for this signature.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPfxPresence))]
+    private PfxProfile? _selectedPfxProfile;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPfxPresent))]
+    [NotifyPropertyChangedFor(nameof(IsPfxAbsent))]
+    [NotifyPropertyChangedFor(nameof(PfxPresenceMessage))]
+    private PfxPresenceState _pfxPresence = PfxPresenceState.Unknown;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCardPresent))]
     [NotifyPropertyChangedFor(nameof(IsCardAbsent))]
@@ -217,12 +239,15 @@ public sealed partial class SignViewModel : ViewModelBase
         AvailableImageSources = [];
         AvailableCards = [];
         AvailableCards.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasSavedCards));
+        AvailablePfxFiles = [];
+        AvailablePfxFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasSavedPfxFiles));
         StatusMessage = Strings.StatusReady;
         RefreshLevels();
         RefreshTsas();
         RefreshMethods();
         RefreshImageSources();
         RefreshSavedCards();
+        RefreshSavedPfxFiles();
 
         Boxes.CollectionChanged += (_, _) =>
         {
@@ -268,6 +293,9 @@ public sealed partial class SignViewModel : ViewModelBase
     /// <summary>Cards saved under Config → Signing → PKCS#11, shared with the Config page.</summary>
     public ObservableCollection<SmartCardProfile> AvailableCards { get; }
 
+    /// <summary>Certificate files saved under Config → Signing → PFX, shared with the Config page.</summary>
+    public ObservableCollection<PfxProfile> AvailablePfxFiles { get; }
+
     partial void OnSelectedMethodChanged(CredentialMethodOption? value) => UpdatePluginView();
 
     partial void OnSelectedCardChanged(SmartCardProfile? value)
@@ -276,6 +304,32 @@ public sealed partial class SignViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(value?.DriverPath))
             LibraryPath = value.DriverPath;
         RefreshPresenceFromScan();
+    }
+
+    partial void OnSelectedPfxProfileChanged(PfxProfile? value)
+    {
+        // Picking a saved file also fills the path box, like the card selector fills the driver.
+        if (!string.IsNullOrWhiteSpace(value?.Path))
+            PfxPath = value.Path;
+        else
+            RefreshPfxPresence();
+    }
+
+    partial void OnPfxPathChanged(string value)
+    {
+        // Keep the combo in sync when the path box matches a saved file (e.g., after browsing).
+        if (!string.IsNullOrWhiteSpace(value)
+            && !string.Equals(SelectedPfxProfile?.Path, value, StringComparison.OrdinalIgnoreCase))
+        {
+            var match = AvailablePfxFiles.FirstOrDefault(p =>
+                string.Equals(p.Path, value, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+            {
+                SelectedPfxProfile = match;
+                return; // The selection change sets PfxPath again and refreshes presence.
+            }
+        }
+        RefreshPfxPresence();
     }
 
     public bool IsPfxMethod => SelectedMethod?.Id == CredentialMethodOption.CertificateFileId;
@@ -415,6 +469,65 @@ public sealed partial class SignViewModel : ViewModelBase
             return null;
         }
     }
+
+    public bool HasSavedPfxFiles => AvailablePfxFiles.Count > 0;
+
+    public bool ShowPfxPresence => SelectedPfxProfile is not null || !string.IsNullOrWhiteSpace(PfxPath);
+
+    public bool IsPfxPresent => PfxPresence == PfxPresenceState.Present;
+
+    public bool IsPfxAbsent => PfxPresence == PfxPresenceState.Absent;
+
+    /// <summary>Localized presence line; a computed property so a language switch only needs a change notification.</summary>
+    public string PfxPresenceMessage => PfxPresence switch
+    {
+        PfxPresenceState.Present => Strings.SignPfxReady,
+        PfxPresenceState.Absent => Strings.SignPfxMissing(PfxDisplayName),
+        _ => SelectedPfxProfile is null && string.IsNullOrWhiteSpace(PfxPath)
+            ? (HasSavedPfxFiles ? Strings.SignPfxSelect : string.Empty)
+            : string.Empty
+    };
+
+    private string PfxDisplayName =>
+        SelectedPfxProfile is { } selected
+        && string.Equals(selected.Path, PfxPath, StringComparison.OrdinalIgnoreCase)
+            ? selected.Name
+            : PfxPath;
+
+    /// <summary>Reloads saved certificate files from the shared catalog, preserving the selection by id.</summary>
+    public void RefreshSavedPfxFiles()
+    {
+        var previousId = SelectedPfxProfile?.Id;
+        var previousPath = SelectedPfxProfile?.Path ?? PfxPath;
+        AvailablePfxFiles.Clear();
+        foreach (var profile in _profiles.PfxFiles)
+            AvailablePfxFiles.Add(profile);
+
+        SelectedPfxProfile = AvailablePfxFiles.FirstOrDefault(p =>
+                string.Equals(p.Id, previousId, StringComparison.OrdinalIgnoreCase))
+            ?? AvailablePfxFiles.FirstOrDefault(p =>
+                string.Equals(p.Path, previousPath, StringComparison.OrdinalIgnoreCase))
+            ?? AvailablePfxFiles.FirstOrDefault();
+        if (SelectedPfxProfile is null)
+            RefreshPfxPresence();
+    }
+
+    /// <summary>Checks whether the certificate file in the path box exists on disk.</summary>
+    /// <remarks>Unlike cards, this is a synchronous file check that also runs on every selection or path change.</remarks>
+    [RelayCommand]
+    public void RefreshPfxPresence()
+    {
+        if (string.IsNullOrWhiteSpace(PfxPath))
+        {
+            PfxPresence = PfxPresenceState.Unknown;
+            return;
+        }
+
+        PfxPresence = File.Exists(PfxPath) ? PfxPresenceState.Present : PfxPresenceState.Absent;
+    }
+
+    /// <summary>Re-emits the computed presence line after a culture change.</summary>
+    public void RefreshPfxPresenceText() => OnPropertyChanged(nameof(PfxPresenceMessage));
 
     /// <summary>Host dialog for plugin login/OTP prompts. Set by the view; null skips interactive prompts.</summary>
     public PluginPromptHandler? PluginPrompt { get; set; }

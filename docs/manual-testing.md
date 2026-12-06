@@ -274,9 +274,34 @@ openssl pkcs12 -export \
    must list `CN=P7m PFX Test` with issuer, validity, thumbprint and label.
 4. Try a wrong password in the same box: the status must explain that the file could not be
    opened, and the password must not appear in the message.
-5. On the Sign page choose the PFX method, select the file, enter `test1234`, and sign a PDF.
+5. On the Sign page choose the PFX method, pick the saved file from the combo box (green
+   **Ready to sign** while the file exists; rename it away to see the yellow not-found hint,
+   then **Refresh**), enter `test1234`, and sign a PDF.
 6. Verify the result; a self-signed certificate gives `Indeterminate` unless you trust it.
 
+### Satellite plugin (Aruba)
+
+The external plugin lives in the satellite repo (`../p7m-plugin-aruba`). To test it with the GUI:
+
+```bash
+dotnet build ../p7m-plugin-aruba/P7mPluginAruba.slnx -c Release
+GUI_OUT=src/P7mLinuxToolbox.Gui/bin/Release/net10.0
+mkdir -p "$GUI_OUT/plugins/aruba-sign"
+cp ../p7m-plugin-aruba/src/P7mLinuxToolbox.Plugin.Aruba/bin/Release/net10.0/P7mLinuxToolbox.Plugin.Aruba.dll \
+  "$GUI_OUT/plugins/aruba-sign/"
+```
+
+Only the plugin DLL goes in the folder (never `P7mLinuxToolbox.Core`, Avalonia or MVVM toolkit
+DLLs — the host supplies those). Verify discovery before launching the GUI:
+
+```bash
+dotnet run --project src/P7mLinuxToolbox.Cli -c Release --no-build -- \
+  plugins --plugins-dir src/P7mLinuxToolbox.Gui/bin/Release/net10.0/plugins
+```
+
+It must list `aruba-sign` / `Aruba Remote Sign`. The Sign page method combo then offers the
+plugin alongside hardware token and certificate file. Note: `bin/` is git-ignored, so repeat
+the copy after a clean rebuild.
 ### CLI
 
 ```bash
@@ -332,9 +357,12 @@ softhsm2-util --delete-token --token P7mTest
       hiding the SoftHSM token shows the yellow not-detected hint, and **Refresh** restores it.
 - [ ] `dotnet test --filter "Category=Token"` passes with the token environment variables set.
 - [ ] GUI **Config → Signing → PFX → Test certificate file** lists `CN=P7m PFX Test`.
+- [ ] GUI **Sign → Certificate file** shows the saved PFX with a green **Ready to sign** indicator;
+      renaming the file away shows the yellow not-found hint, and **Refresh** restores it.
 - [ ] A wrong PFX password shows an error without echoing the password.
 - [ ] Signing a PDF with the PFX password works; verification is `TotalPassed` with `--trust`.
 - [ ] The chain PFX lists only the leaf signer, not `CN=P7m Test CA`.
+- [ ] `plugins --plugins-dir <gui-output>/plugins` lists `aruba-sign` after staging the satellite DLL.
 
 ## 8. Troubleshooting
 

@@ -187,6 +187,12 @@ public sealed class UiStrings : ObservableObject
     public string SignCardNotChecked => Strings.Get("Gui_SignCardNotChecked");
     public string SignNoSavedCards => Strings.Get("Gui_SignNoSavedCards");
     public string SignRefreshCard => Strings.Get("Gui_SignRefreshCard");
+    public string SignSavedPfxLabel => Strings.Get("Gui_SignSavedPfxLabel");
+    public string SignPfxReady => Strings.Get("Gui_SignPfxReady");
+    public string SignPfxMissing(string name) => Strings.Format("Gui_SignPfxMissing", name);
+    public string SignPfxSelect => Strings.Get("Gui_SignPfxSelect");
+    public string SignNoSavedPfx => Strings.Get("Gui_SignNoSavedPfx");
+    public string SignRefreshPfx => Strings.Get("Gui_SignRefreshPfx");
 
     public void Refresh()
     {
@@ -232,7 +238,9 @@ public sealed class UiStrings : ObservableObject
             nameof(InvisibleSignTitle), nameof(InvisibleSignMessage),
             nameof(SignSavedCardLabel), nameof(SignCardReady), nameof(SignCardChecking),
             nameof(SignCardUnavailable), nameof(SignCardSelect), nameof(SignCardNotChecked),
-            nameof(SignNoSavedCards), nameof(SignRefreshCard)
+            nameof(SignNoSavedCards), nameof(SignRefreshCard),
+            nameof(SignSavedPfxLabel), nameof(SignPfxReady), nameof(SignPfxSelect),
+            nameof(SignNoSavedPfx), nameof(SignRefreshPfx)
         })
             OnPropertyChanged(name);
     }

@@ -176,4 +176,10 @@ public static class Strings
     public static string Gui_SignCardNotChecked => Get(nameof(Gui_SignCardNotChecked));
     public static string Gui_SignNoSavedCards => Get(nameof(Gui_SignNoSavedCards));
     public static string Gui_SignRefreshCard => Get(nameof(Gui_SignRefreshCard));
+    public static string Gui_SignSavedPfxLabel => Get(nameof(Gui_SignSavedPfxLabel));
+    public static string Gui_SignPfxReady => Get(nameof(Gui_SignPfxReady));
+    public static string Gui_SignPfxMissing(string name) => Format(nameof(Gui_SignPfxMissing), name);
+    public static string Gui_SignPfxSelect => Get(nameof(Gui_SignPfxSelect));
+    public static string Gui_SignNoSavedPfx => Get(nameof(Gui_SignNoSavedPfx));
+    public static string Gui_SignRefreshPfx => Get(nameof(Gui_SignRefreshPfx));
 }
