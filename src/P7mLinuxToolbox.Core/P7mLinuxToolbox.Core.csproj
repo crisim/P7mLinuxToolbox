@@ -33,6 +33,13 @@
 
   <ItemGroup>
     <EmbeddedResource Update="Localization\Strings*.resx" />
+    <!-- Translator reference: the English key set, deployed beside the binary. Translators
+         copy it to start a new language; editing the deployed copy hot-fixes a string. -->
+    <Content Include="Localization\locale\en.json;Localization\locale\README.md">
+      <Link>locale\%(FileName)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
 
 </Project>

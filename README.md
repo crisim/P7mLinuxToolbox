@@ -192,7 +192,7 @@ The GUI Config page is split into `General`, `Signing` and `TSA` tabs:
 
 - The GUI starts in **English** regardless of OS locale and can switch to Italian from the Config page; the choice is saved and restored at launch.
 - The CLI follows the process culture: with `LANG=it_IT.UTF-8` it prints Italian, otherwise it falls back to English.
-- Translations use standard .NET `.resx` resources under `src/P7mLinuxToolbox.Core/Localization/` (`Strings.resx` neutral/English, `Strings.<culture>.resx` for additional locales).
+- Translations use standard .NET `.resx` resources under `src/P7mLinuxToolbox.Core/Localization/` (`Strings.resx` neutral/English, `Strings.<culture>.resx` for additional locales). Extra languages — or hot-fixes to a shipped string — can also be dropped as JSON in a `locale/` folder next to the binary (`locale/<code>.json`, loaded at runtime, overriding the compiled values; see `Localization/locale/README.md`).
 
 ## Development Tooling
 

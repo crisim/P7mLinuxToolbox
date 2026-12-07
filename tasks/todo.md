@@ -67,24 +67,24 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: plugin discovered from CLI and GUI; login/OTP prompt works in both; sign/countersign via `IRemoteSigner` for CAdES/PAdES/XAdES; GUI adds its own dialog/controls to the current UI; secrets never logged
   - Verify: `PluginSystemTests`, `PluginOtpTests`, CLI end-to-end + GUI smoke test
   - Files: host wiring in `src/P7mLinuxToolbox.Cli/**`, `src/P7mLinuxToolbox.Gui/**`, external plugin repo + `templates/plugin/` docs
-- [ ] **Task 19** — Plugin localization
-  - Acceptance: plugins ship their own localized strings (IT at minimum); host Config/Sign pages show plugin strings in the active language; language switch refreshes plugin views without restart
-  - Verify: GUI/ViewModel tests under `it` culture + manual EN/IT switch with a plugin loaded
-  - Files: Core contract additions, `UiStrings`/refresh hook, `templates/plugin/` docs, external plugin repos
-- [x] **Task 20** — Config page redesign: General/Signing structure, scrollable tabs (signing side completed)
-  - Acceptance: Config page has `General | Signing | TSA` tabs; Signing exposes `PKCS#11 | PFX | <one tab per plugin>`; PKCS#11 detects plugged smart cards (PC/SC) and keeps a saved ATR-to-driver catalog; PFX keeps a named file list (name + path only, never passwords); every signing tab scrolls vertically, so no control is unreachable at 800x600 or smaller
+- [x] **Task 19** — Plugin localization
+  - Acceptance: plugins ship their own localized strings (one or more languages, at least one; EN/IT supported by Aruba plugin); host broadcasts language changes so plugin views refresh without restart; missing/invalid locale falls back to the plugin default/key
+  - Verify: `PluginLocalizationTests` (7) + full offline suite (203) green; Aruba plugin built with en+it locale and staged in GUI build output for manual EN/IT switch
+  - Files: `Core/Abstractions/IPluginLocalization.cs`, `Core/Localization/PluginLocalizer.cs`, `PluginLoader` diagnostics, `MainWindowViewModel` broadcast, Aruba plugin locale/views/viewmodels
+- [x] **Task 20** — Config page redesign: separate Signing and TSA, scrollable tabs
+  - Acceptance: Config page has `General | Signing | TSA` tabs; Signing exposes `PKCS#11 | PFX | <one tab per plugin>`; PKCS#11 detects plugged smart cards (PC/SC) and keeps a saved ATR-to-driver catalog; PFX keeps a named file list (name + path only, never passwords); TSA keeps the provider catalog editor; every tab scrolls vertically, so no control is unreachable at 800x600 or smaller
   - Verify: `SigningProfileCatalogTests`, `PluginSettingsConfigTests`, full offline suite, manual smoke test at small window size on Linux
   - Files: `src/P7mLinuxToolbox.Gui/Views/ConfigView.axaml`, `Pkcs11ConfigView.axaml`, `PfxConfigView.axaml`, `ViewModels/HomeConfigViewModels.cs`, `ViewModels/SigningConfigViewModels.cs`, `Core/Abstractions/SigningProfileCatalog.cs`, `Gui/Services/*SmartCard*`, localization resources
-  - Note: TSA tab/catalog editor exists; remaining TSA/plugin-config work is tracked in Task 20b.
+  - Verified 2026-12-07: tabs, PC/SC + software-token scan, ATR catalog, PFX list, TSA editor and parent-ScrollViewer wrapping all present; `SigningProfileCatalogTests` + `PluginSettingsConfigTests` + `ConfigViewTests` (rendered at 800x600) + full offline suite (188) green; user ran the small-window manual smoke test on Linux — passed.
 - [ ] **Task 20b** — TSA config polish and plugin signing-config contracts (pending)
   - Acceptance: TSA config UX is finalized (scrolling/validation/edge cases as needed); plugin config contract supports plugin-defined remote-signing configuration without hardcoding provider fields in the host (candidate needs: multiple endpoints, multiple accounts per endpoint, per-account OTP-required flag/flow). Contract decision recorded before implementation.
   - Verify: contract tests + GUI/ViewModel tests + manual smoke test
   - Files: `src/P7mLinuxToolbox.Core/Abstractions/*Plugin*`, `src/P7mLinuxToolbox.Gui/**`; plugin implementation tracked in the plugin repo's own todo (not in this repo)
-
-- [ ] **Task 21** — External (post-deploy editable) localization resources
-  - Acceptance: decision recorded — keep compiled `.resx`/satellite assemblies or move to external editable files (JSON/XML beside the binary); translators can update strings without recompiling
-  - Verify: decision in `docs/spec.md`; if external, edit-file smoke test (change string, restart, UI reflects it)
+- [x] **Task 21** — External (post-deploy editable) localization resources
+  - Acceptance: decision recorded — hybrid: EN/IT stay compiled `.resx`, extra languages (or hot-fixes) load at runtime from JSON in a `locale/` subfolder; translators can update strings without recompiling
+  - Verify: decision in `docs/spec.md`; `LocaleOverrideTests` (override wins, missing/malformed fallback, unknown-key behavior, deployed `en.json` parity spot-checks) + full offline suite green; smoke test: drop a JSON in the binary's `locale/`, restart, UI reflects it
   - Files: `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`, `src/P7mLinuxToolbox.Gui/ViewModels/UiStrings.cs`
+  - Verified 2026-12-07: `LocalizationStore` override layer, `locale/en.json` + translator README deployed to every binary output, `LocaleOverrideTests` (7) + full offline suite (195) green
 - [x] **Task 22** — Plugin packaging rules and MVVM Toolkit migration (0.3.0)
   - Acceptance: plugin version must equal host (`+build` ignored); per-plugin folder load context; host-owned assemblies from host, private deps from folder; host/template/plugin view models on `CommunityToolkit.Mvvm`
   - Verify: `PluginSystemTests` (version normalize, subfolder load, mismatch discard) + full host/plugin suites

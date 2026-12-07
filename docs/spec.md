@@ -110,6 +110,26 @@ await File.WriteAllBytesAsync("document.pdf.p7m", result.Signature);
 - Default language: **English** for CLI, GUI, and docs.
 - Plan translation from the start: user-facing strings must be externalized in resource files (e.g., `.resx`/localization infrastructure) so locales can be added without changing code.
 
+### Task 21 decision: compiled .resx + runtime JSON overrides (chosen)
+
+External editable files were evaluated against keeping compiled `.resx`/satellite assemblies.
+Decision: a hybrid.
+
+- English and Italian stay compiled (`.resx` satellite assemblies): zero deployment risk, the
+  app always starts with complete strings.
+- Any further language — or a hot-fix to a shipped string — is a flat JSON file dropped in a
+  `locale/` subfolder next to the binary (`locale/<two-letter-code>.json`, e.g. `fr.json`).
+  `LocalizationStore` loads it at runtime and it overrides the compiled values; a missing or
+  invalid file silently falls back to the compiled strings.
+- `locale/en.json` ships beside the binary as the translator reference (full key set with
+  English values, plus `locale/README.md` instructions). Chosen format is JSON: no new
+  dependencies (`System.Text.Json` is already used), trivial to validate and diff.
+- The GUI language list is English and Italian plus every extra language discovered as
+  `locale/*.json` next to the binary at startup — users add a language with no code change
+  (a persisted choice whose file was removed falls back to English).
+- External plugin localization (Task 19) is out of scope here: plugins keep shipping their own
+  strings; the host never reads plugin locale files.
+
 ## Testing Strategy
 
 - **Unit**: B-B sign/verify/extract/countersign with in-memory self-signed certificate (no hardware). Target coverage: >=80% on Core.

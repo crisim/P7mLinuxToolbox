@@ -6,12 +6,15 @@ using System.Resources;
 
 namespace P7mLinuxToolbox.Core.Localization;
 
-/// <summary>Central access to localizable user-facing strings. Default culture is English; add Strings.&lt;culture&gt;.resx for translations.</summary>
+/// <summary>Central access to localizable user-facing strings. English and Italian are compiled
+/// from <c>.resx</c>; further languages (or hot-fixes) load at runtime from <c>locale/</c> JSON
+/// files beside the binary (see <see cref="LocalizationStore"/>) and override the compiled values.</summary>
 public static class Strings
 {
     private static readonly ResourceManager Rm = new("P7mLinuxToolbox.Core.Localization.Strings", typeof(Strings).Assembly);
 
-    public static string Get(string name) => Rm.GetString(name, CultureInfo.CurrentUICulture) ?? name;
+    public static string Get(string name) =>
+        LocalizationStore.GetOverride(name) ?? Rm.GetString(name, CultureInfo.CurrentUICulture) ?? name;
 
     public static string Format(string name, params object[] args) =>
         string.Format(CultureInfo.CurrentUICulture, Get(name), args);

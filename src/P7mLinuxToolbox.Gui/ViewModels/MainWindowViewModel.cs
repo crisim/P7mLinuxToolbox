@@ -36,8 +36,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         IPkcs11CardTester? cardTester = null,
         IPfxCertificateTester? pfxTester = null)
     {
-        Languages = ["en", "it"];
-        _selectedLanguage = NormalizeLanguage(initialLanguage);
+        Languages = BuildLanguages();
+        _selectedLanguage = NormalizeLanguage(initialLanguage, Languages);
         _persistLanguage = persistLanguage;
         var culture = CultureInfo.GetCultureInfo(_selectedLanguage);
         CultureInfo.CurrentCulture = culture;
@@ -174,11 +174,49 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _persistLanguage?.Invoke(language);
     }
 
-    private static string NormalizeLanguage(string? language)
-        => language is not null && (language.Equals("en", StringComparison.OrdinalIgnoreCase)
-            || language.Equals("it", StringComparison.OrdinalIgnoreCase))
-            ? language.ToLowerInvariant()
-            : "en";
+    private static string NormalizeLanguage(string? language, IReadOnlyList<string> languages)
+    {
+        var code = language?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrEmpty(code) && languages.Contains(code))
+        {
+            try
+            {
+                _ = CultureInfo.GetCultureInfo(code);
+                return code;
+            }
+            catch (CultureNotFoundException)
+            {
+                // Falls through to English below.
+            }
+        }
+        return "en";
+    }
+
+    /// <summary>Built-in English and Italian plus every extra language dropped as JSON in <c>locale/</c>.</summary>
+    /// <remarks>Users add a language by copying a file next to the binary — no code change. A stale
+    /// persisted choice (JSON since removed) normalizes back to English.</remarks>
+    private static IReadOnlyList<string> BuildLanguages()
+    {
+        var languages = new List<string> { "en", "it" };
+        try
+        {
+            var dir = P7mLinuxToolbox.Core.Localization.LocalizationStore.Directory;
+            if (System.IO.Directory.Exists(dir))
+            {
+                foreach (var file in System.IO.Directory.EnumerateFiles(dir, "*.json"))
+                {
+                    var code = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+                    if (code.Length == 2 && code.All(char.IsLetter) && !languages.Contains(code))
+                        languages.Add(code);
+                }
+            }
+        }
+        catch
+        {
+            // Discovery is best-effort: the app always starts with at least en/it.
+        }
+        return languages;
+    }
 
     private void ForwardStatus(object? sender, PropertyChangedEventArgs e)
     {
