@@ -76,10 +76,22 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Verify: `SigningProfileCatalogTests`, `PluginSettingsConfigTests`, full offline suite, manual smoke test at small window size on Linux
   - Files: `src/P7mLinuxToolbox.Gui/Views/ConfigView.axaml`, `Pkcs11ConfigView.axaml`, `PfxConfigView.axaml`, `ViewModels/HomeConfigViewModels.cs`, `ViewModels/SigningConfigViewModels.cs`, `Core/Abstractions/SigningProfileCatalog.cs`, `Gui/Services/*SmartCard*`, localization resources
   - Verified 2026-12-07: tabs, PC/SC + software-token scan, ATR catalog, PFX list, TSA editor and parent-ScrollViewer wrapping all present; `SigningProfileCatalogTests` + `PluginSettingsConfigTests` + `ConfigViewTests` (rendered at 800x600) + full offline suite (188) green; user ran the small-window manual smoke test on Linux — passed.
-- [ ] **Task 20b** — TSA config polish and plugin signing-config contracts (pending)
-  - Acceptance: TSA config UX is finalized (scrolling/validation/edge cases as needed); plugin config contract supports plugin-defined remote-signing configuration without hardcoding provider fields in the host (candidate needs: multiple endpoints, multiple accounts per endpoint, per-account OTP-required flag/flow). Contract decision recorded before implementation.
-  - Verify: contract tests + GUI/ViewModel tests + manual smoke test
-  - Files: `src/P7mLinuxToolbox.Core/Abstractions/*Plugin*`, `src/P7mLinuxToolbox.Gui/**`; plugin implementation tracked in the plugin repo's own todo (not in this repo)
+- [ ] **Task 20b** — TSA config polish and plugin signing-config contracts (pending, needs product decision)
+  - Context: some remote services (e.g. ARSS) can timestamp while signing. Today the host uses hash-sign (`IRemoteSigner` returns raw signature bytes) and applies the TSA itself for B-T/LT/LTA; ARSS plugin uses `signhash` (no server-side timestamp). A service-side timestamp applies to "sign the document/container" APIs, which the current contract cannot represent.
+  - Decision to take with primary app user (record before implementation):
+    1. **Timestamp owner per signing method** — host TSA (current, hash-sign) vs provider timestamps during signing vs none (B-B). Avoid double-timestamping.
+    2. **Contract shape** — keep `IRemoteSigner` (hash-sign, host timestamps) as default; add optional capability/contract for provider-signed+timestamped artifacts (e.g. document-sign returning bytes + achieved level / `timestampProvidedByProvider`) so host skips local TSA/container build for that path. Existing plugins unchanged.
+    3. **Config/UI** — for level >= B-T show timestamp source: "Host TSA (catalog)" or "Provider" (only if plugin declares capability). Block/warn only when B-T+ requested but no valid source.
+    4. **Plugin config scope** — plugin-defined remote-signing config (multiple endpoints, multiple accounts per endpoint, per-account OTP-required flag/flow) without hardcoding provider fields in host.
+  - Acceptance: decision recorded in `docs/spec.md`; TSA UX finalized; chosen contract implemented; no double timestamp; secrets never logged/persisted.
+  - Verify: contract tests + GUI/ViewModel tests + manual smoke (host-TSA path and provider-timestamped path)
+  - Files: `docs/spec.md`, `src/P7mLinuxToolbox.Core/Abstractions/*Plugin*`, `src/P7mLinuxToolbox.Core/*Operations.cs`, `src/P7mLinuxToolbox.Gui/**`; provider-specific work tracked in plugin repo todo
+
+- [ ] **Task 22** — EU Trusted List (EUTL/LOTL) consumption for eIDAS trust anchors (opt-in)
+  - Context: system trust stores (`ca-certificates` on Linux, Windows cert stores) usually do not contain EU qualified trust-service anchors. eIDAS trust is based on the EC LOTL (signed by EC LOTL-signing certs, used only to verify the LOTL) pointing to national Trusted Lists, which carry QTSP service/CA certificates used as anchors for signature validation.
+  - Acceptance: opt-in only, **disabled by default**; a user explicitly enables it (EU/eIDAS mode) before any LOTL/TL fetch or trust use. When enabled, fetch/cache/refresh LOTL + national TLs, extract QTSP CA/service certs, and expose them as selectable trust anchors for verification (without replacing explicit anchors/system roots unless chosen). Clear trust/update policy (source URL(s), cache location, refresh interval, failure/offline behavior, pinned/verified LOTL signer). No silent trust changes; network use is explicit and user-visible.
+  - Verify: parsing/selection tests with fixture LOTL/TL data; cache/refresh/failure tests; GUI/CLI opt-in gating tests; manual smoke with a real qualified signature
+  - Files: `src/P7mLinuxToolbox.Core/**` (trust-list fetch/parse/cache), `src/P7mLinuxToolbox.Cli/Program.cs`, `src/P7mLinuxToolbox.Gui/**`, `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`
 - [x] **Task 21** — External (post-deploy editable) localization resources
   - Acceptance: decision recorded — hybrid: EN/IT stay compiled `.resx`, extra languages (or hot-fixes) load at runtime from JSON in a `locale/` subfolder; translators can update strings without recompiling
   - Verify: decision in `docs/spec.md`; `LocaleOverrideTests` (override wins, missing/malformed fallback, unknown-key behavior, deployed `en.json` parity spot-checks) + full offline suite green; smoke test: drop a JSON in the binary's `locale/`, restart, UI reflects it
