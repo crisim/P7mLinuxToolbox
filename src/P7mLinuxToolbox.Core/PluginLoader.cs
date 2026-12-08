@@ -163,7 +163,55 @@ public static class PluginLoader
             return;
         }
 
-        plugins.AddRange(Instantiate(assembly, types));
+        foreach (var plugin in Instantiate(assembly, types))
+        {
+            plugins.Add(plugin);
+            CheckLocalization(plugin, Path.GetDirectoryName(Path.GetFullPath(dll))!, dll, onDiagnostic);
+        }
+    }
+
+    /// <summary>Warns when a plugin declares localization but ships nothing usable: an empty language
+    /// list, or a <c>locale/</c> folder missing a file for a declared language. The plugin still loads.</summary>
+    private static void CheckLocalization(
+        ISignaturePlugin plugin,
+        string folder,
+        string dll,
+        Action<PluginLoadDiagnostic>? onDiagnostic)
+    {
+        IReadOnlyList<string>? supported;
+        try
+        {
+            supported = (plugin as IPluginLocalization)?.SupportedLanguages;
+        }
+        catch
+        {
+            return; // Never let metadata probing break plugin loading.
+        }
+        if (supported is null)
+            return; // Legacy plugin: no localization metadata, no warning.
+
+        if (supported.Count == 0)
+        {
+            Report(onDiagnostic, dll, $"localization: plugin '{plugin.Id}' declares no supported languages; provide at least one.");
+            return;
+        }
+
+        List<string> missing;
+        try
+        {
+            missing = supported
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .Select(l => l.Trim().ToLowerInvariant())
+                .Distinct()
+                .Where(lang => !File.Exists(Path.Combine(folder, "locale", $"{lang}.json")))
+                .ToList();
+        }
+        catch
+        {
+            return;
+        }
+        if (missing.Count > 0)
+            Report(onDiagnostic, dll, $"localization: plugin '{plugin.Id}' is missing locale file(s): {string.Join(", ", missing)}.");
     }
 
     private static List<Type> GetPluginTypes(System.Reflection.Assembly assembly)

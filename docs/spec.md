@@ -127,8 +127,10 @@ Decision: a hybrid.
 - The GUI language list is English and Italian plus every extra language discovered as
   `locale/*.json` next to the binary at startup — users add a language with no code change
   (a persisted choice whose file was removed falls back to English).
-- External plugin localization (Task 19) is out of scope here: plugins keep shipping their own
-  strings; the host never reads plugin locale files.
+- Plugin localization (Task 19) uses the same JSON pattern per plugin folder: a plugin declares
+  supported languages via `IPluginLocalization` (at least one; first is the default), ships
+  `locale/<code>.json` next to the plugin DLL, and binds through `PluginLocalizer` (which
+  refreshes on host `BroadcastLanguage`). Legacy plugins without the interface keep working.
 
 ## Testing Strategy
 

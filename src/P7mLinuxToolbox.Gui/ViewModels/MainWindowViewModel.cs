@@ -170,6 +170,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Sign.RefreshImageSources();
         Sign.RefreshCardPresenceText();
         Sign.RefreshPfxPresenceText();
+        P7mLinuxToolbox.Core.Localization.PluginLocalizer.BroadcastLanguage(language);
         OnPropertyChanged(nameof(StatusMessage));
         _persistLanguage?.Invoke(language);
     }
