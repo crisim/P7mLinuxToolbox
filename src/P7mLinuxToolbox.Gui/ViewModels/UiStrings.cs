@@ -78,6 +78,9 @@ public sealed class UiStrings : ObservableObject
     public string LevelDescBLTA => Strings.Get("Gui_LevelDesc_BLTA");
     public string TsaHint => Strings.Get("Gui_TsaHint");
     public string TsaMissingWarning => Strings.Get("Gui_TsaMissingWarning");
+    public string PdfAWarning(string detail) => Strings.Gui_PdfAWarning(detail);
+    public string PdfAUnknownVersion => Strings.Gui_PdfAUnknownVersion;
+    public string PdfAVersion(string version) => Strings.Gui_PdfAVersion(version);
     public string MethodPkcs11 => Strings.Get("Gui_MethodPkcs11");
     public string MethodPfx => Strings.Get("Gui_MethodPfx");
     public string Ok => Strings.Get("Gui_Ok");

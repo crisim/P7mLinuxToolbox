@@ -112,6 +112,44 @@ public sealed partial class SignViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsImageSelectionValid))]
     private DocumentFormat _selectedFormat = DocumentFormat.Cades;
 
+    private PdfAComplianceDetector.PdfAComplianceInfo? _pdfACompliance;
+
+    /// <summary>Non-blocking eIDAS/PAdES hint: warns when the loaded PDF is not PDF/A-2/3 (or not detected).</summary>
+    /// <remarks>PDF/A-2 or PDF/A-3 is generally recommended for PAdES; this is a best-effort hint, never a block.</remarks>
+    public string PdfAComplianceWarning
+    {
+        get
+        {
+            if (_pdfACompliance is null)
+                return string.Empty;
+            if (_pdfACompliance.PdfAPart is "2" or "3")
+                return string.Empty;
+
+            var detail = _pdfACompliance.PdfALabel is { Length: > 0 } label
+                ? Strings.PdfAVersion(label)
+                : string.IsNullOrEmpty(_pdfACompliance.PdfVersion)
+                    ? Strings.PdfAUnknownVersion
+                    : Strings.PdfAVersion($"PDF {_pdfACompliance.PdfVersion}");
+            return Strings.PdfAWarning(detail);
+        }
+    }
+
+    public bool ShowPdfAComplianceWarning => !string.IsNullOrEmpty(PdfAComplianceWarning);
+
+    public void RefreshPdfAComplianceWarning()
+    {
+        OnPropertyChanged(nameof(PdfAComplianceWarning));
+        OnPropertyChanged(nameof(ShowPdfAComplianceWarning));
+    }
+
+    private void SetPdfACompliance(byte[]? pdfBytes)
+    {
+        _pdfACompliance = pdfBytes is not null && IsPdf(pdfBytes)
+            ? PdfAComplianceDetector.Detect(pdfBytes)
+            : null;
+        RefreshPdfAComplianceWarning();
+    }
+
     [ObservableProperty]
     private int _pageCount;
 
@@ -1075,6 +1113,7 @@ public sealed partial class SignViewModel : ViewModelBase
         if (!AvailableFormats.Contains(SelectedFormat))
             SelectedFormat = AvailableFormats[0];
         var isPdf = IsPdf(content);
+        SetPdfACompliance(isPdf ? content : null);
         _pdfSigned = isPdf && await HasPdfSignaturesAsync(content, cancellationToken);
         OnPropertyChanged(nameof(CanPlaceVisibleSignature));
         OnPropertyChanged(nameof(ShowPlacementControls));
@@ -1257,6 +1296,7 @@ public sealed partial class SignViewModel : ViewModelBase
         SetDocumentKind(SignDocumentKind.None);
         _loadedPdf = null;
         _pdfSigned = false;
+        SetPdfACompliance(null);
         PageCount = 0;
         CurrentPage = 1;
         PageImage = null;
@@ -1353,6 +1393,7 @@ public sealed partial class SignViewModel : ViewModelBase
             if (IsPdf(inner.Content))
             {
                 _loadedPdf = inner.Content;
+                SetPdfACompliance(inner.Content);
                 PageCount = _preview.GetPageCount(inner.Content);
                 await GoToPageAsync(1, cancellationToken);
                 StatusMessage = Strings.CounterSignNotice;
@@ -1368,6 +1409,7 @@ public sealed partial class SignViewModel : ViewModelBase
         }
 
         _loadedPdf = null;
+        SetPdfACompliance(null);
         PageCount = 0;
         PageImage = null;
         StatusMessage = Strings.CounterSignNotice;

@@ -71,6 +71,9 @@ public static class Strings
     public static string Gui_LevelDesc_BLTA => Get(nameof(Gui_LevelDesc_BLTA));
     public static string Gui_TsaHint => Get(nameof(Gui_TsaHint));
     public static string Gui_TsaMissingWarning => Get(nameof(Gui_TsaMissingWarning));
+    public static string Gui_PdfAWarning(string detail) => Format(nameof(Gui_PdfAWarning), detail);
+    public static string Gui_PdfAUnknownVersion => Get(nameof(Gui_PdfAUnknownVersion));
+    public static string Gui_PdfAVersion(string version) => Format(nameof(Gui_PdfAVersion), version);
     public static string Gui_MethodPkcs11 => Get(nameof(Gui_MethodPkcs11));
     public static string Gui_MethodPfx => Get(nameof(Gui_MethodPfx));
     public static string Gui_Ok => Get(nameof(Gui_Ok));

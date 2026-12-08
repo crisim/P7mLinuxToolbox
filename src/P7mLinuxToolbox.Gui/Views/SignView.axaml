@@ -47,6 +47,8 @@
             <TextBlock Text="{Binding Strings.TsaHint}" TextWrapping="Wrap" Opacity="0.75" />
             <TextBlock Text="{Binding Strings.TsaMissingWarning}" TextWrapping="Wrap" Foreground="DarkOrange" IsVisible="{Binding IsTsaMissing}" />
           </StackPanel>
+          <TextBlock Text="{Binding PdfAComplianceWarning}" TextWrapping="Wrap" Foreground="DarkOrange"
+                     IsVisible="{Binding ShowPdfAComplianceWarning}" />
           <TextBlock Text="{Binding Strings.MethodLabel}" />
           <ComboBox ItemsSource="{Binding AvailableMethods}" SelectedItem="{Binding SelectedMethod}" HorizontalAlignment="Stretch" />
           <StackPanel Spacing="8" IsVisible="{Binding IsPkcs11Method}">
