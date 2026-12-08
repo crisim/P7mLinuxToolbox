@@ -87,11 +87,6 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Verify: contract tests + GUI/ViewModel tests + manual smoke (host-TSA path and provider-timestamped path)
   - Files: `docs/spec.md`, `src/P7mLinuxToolbox.Core/Abstractions/*Plugin*`, `src/P7mLinuxToolbox.Core/*Operations.cs`, `src/P7mLinuxToolbox.Gui/**`; provider-specific work tracked in plugin repo todo
 
-- [ ] **Task 22** — EU Trusted List (EUTL/LOTL) consumption for eIDAS trust anchors (opt-in)
-  - Context: system trust stores (`ca-certificates` on Linux, Windows cert stores) usually do not contain EU qualified trust-service anchors. eIDAS trust is based on the EC LOTL (signed by EC LOTL-signing certs, used only to verify the LOTL) pointing to national Trusted Lists, which carry QTSP service/CA certificates used as anchors for signature validation.
-  - Acceptance: opt-in only, **disabled by default**; a user explicitly enables it (EU/eIDAS mode) before any LOTL/TL fetch or trust use. When enabled, fetch/cache/refresh LOTL + national TLs, extract QTSP CA/service certs, and expose them as selectable trust anchors for verification (without replacing explicit anchors/system roots unless chosen). Clear trust/update policy (source URL(s), cache location, refresh interval, failure/offline behavior, pinned/verified LOTL signer). No silent trust changes; network use is explicit and user-visible.
-  - Verify: parsing/selection tests with fixture LOTL/TL data; cache/refresh/failure tests; GUI/CLI opt-in gating tests; manual smoke with a real qualified signature
-  - Files: `src/P7mLinuxToolbox.Core/**` (trust-list fetch/parse/cache), `src/P7mLinuxToolbox.Cli/Program.cs`, `src/P7mLinuxToolbox.Gui/**`, `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`
 - [x] **Task 21** — External (post-deploy editable) localization resources
   - Acceptance: decision recorded — hybrid: EN/IT stay compiled `.resx`, extra languages (or hot-fixes) load at runtime from JSON in a `locale/` subfolder; translators can update strings without recompiling
   - Verify: decision in `docs/spec.md`; `LocaleOverrideTests` (override wins, missing/malformed fallback, unknown-key behavior, deployed `en.json` parity spot-checks) + full offline suite green; smoke test: drop a JSON in the binary's `locale/`, restart, UI reflects it
@@ -112,6 +107,11 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Acceptance: top-bar toggle changes the active theme immediately; theme and selected language are saved in `gui-settings.json` and restored at launch; labels are localized
   - Verify: `ThemeSwitchTests` + full offline suite green
   - Files: `MainWindow.axaml(.cs)`, `GuiSettingsStore.cs`, `MainWindowViewModel.cs`, localization resources, tests
+- [ ] **Task 26** — EU Trusted List (EUTL/LOTL) consumption for eIDAS trust anchors (opt-in)
+  - Context: system trust stores (`ca-certificates` on Linux, Windows cert stores) usually do not contain EU qualified trust-service anchors. eIDAS trust is based on the EC LOTL (signed by EC LOTL-signing certs, used only to verify the LOTL) pointing to national Trusted Lists, which carry QTSP service/CA certificates used as anchors for signature validation.
+  - Acceptance: opt-in only, **disabled by default**; a user explicitly enables it (EU/eIDAS mode) before any LOTL/TL fetch or trust use. When enabled, fetch/cache/refresh LOTL + national TLs, extract QTSP CA/service certs, and expose them as selectable trust anchors for verification (without replacing explicit anchors/system roots unless chosen). Clear trust/update policy (source URL(s), cache location, refresh interval, failure/offline behavior, pinned/verified LOTL signer). No silent trust changes; network use is explicit and user-visible.
+  - Verify: parsing/selection tests with fixture LOTL/TL data; cache/refresh/failure tests; GUI/CLI opt-in gating tests; manual smoke with a real qualified signature
+  - Files: `src/P7mLinuxToolbox.Core/**` (trust-list fetch/parse/cache), `src/P7mLinuxToolbox.Cli/Program.cs`, `src/P7mLinuxToolbox.Gui/**`, `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`
 
 ### Phase 3 Checkpoint
 - [ ] GUI usable, documented, polished, and an external signature plugin reachable from CLI and GUI
