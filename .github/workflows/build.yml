@@ -27,8 +27,10 @@ jobs:
       - name: Test
         run: dotnet test P7mLinuxToolbox.slnx -c Release --nologo --no-build
 
-      - name: Pack Core (validation only, no push)
-        run: dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release --no-build -o ./artifacts/packages
+      - name: Pack Core + PluginContracts (validation only, no push)
+        run: |
+          dotnet pack src/P7mLinuxToolbox.PluginContracts/P7mLinuxToolbox.PluginContracts.csproj -c Release --no-build -o ./artifacts/packages
+          dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release --no-build -o ./artifacts/packages
 
   publish:
     needs: build
@@ -48,9 +50,10 @@ jobs:
             10.0.x
             11.0.x
 
-      - name: Pack Core
+      - name: Pack Core + PluginContracts (lockstep version from tag)
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          dotnet pack src/P7mLinuxToolbox.PluginContracts/P7mLinuxToolbox.PluginContracts.csproj -c Release -o ./artifacts/packages -p:Version="$VERSION"
           dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release -o ./artifacts/packages -p:Version="$VERSION"
 
       - name: NuGet login (OIDC to temp API key)

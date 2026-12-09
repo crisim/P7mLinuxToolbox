@@ -2,11 +2,11 @@
 <!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
 <Project>
   <PropertyGroup>
-    <!-- Single source of truth for the release line. Tag releases as v<Version>
-         (e.g., v0.3.5); CI overrides Version from the tag at pack time.
-         External plugins must declare the same Version: PluginLoader compares the
-         informational version (build metadata after '+' is ignored). -->
-    <Version>0.4.0</Version>
+    <!-- Single source of truth for the release line (app + Core + PluginContracts).
+         Tag releases as v<Version> (e.g., v0.4.1); CI overrides Version from the tag at pack time.
+         Plugin compatibility is gated by P7mLinuxToolbox.PluginContracts version (lockstep with app).
+         Bump on contract/ABI changes and when the host Avalonia version changes. -->
+    <Version>0.4.1</Version>
     <!-- Plugin host contract: keep assembly identity stable across package bumps,
          otherwise already-deployed plugins stop loading (type-identity mismatch). -->
     <AssemblyVersion>1.0.0.0</AssemblyVersion>

@@ -12,7 +12,7 @@
          version of your plugin assembly with P7mLinuxToolbox.Core and discards
          mismatches (build metadata after '+' is ignored). When you copy this
          template into a new repository, keep this property in sync with the host. -->
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
   </PropertyGroup>
 
   <ItemGroup>

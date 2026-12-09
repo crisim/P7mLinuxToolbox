@@ -76,10 +76,11 @@ public sealed class PluginSystemTests
     }
 
     [Fact]
-    public void Plugin_version_must_match_host_informational_version()
+    public void Plugin_version_must_match_contracts_informational_version()
     {
         Assert.True(PluginLoader.IsHostCompatible(DynamicAssemblyWithVersion(PluginLoader.HostVersion + "+build")));
         Assert.False(PluginLoader.IsHostCompatible(DynamicAssemblyWithVersion("0.0.1")));
+        Assert.Equal(PluginLoader.HostVersion, PluginLoader.ContractsVersion);
     }
 
     [Fact]
@@ -115,6 +116,7 @@ public sealed class PluginSystemTests
             var context = AssemblyLoadContext.GetLoadContext(plugin.GetType().Assembly);
             Assert.NotNull(context);
             Assert.DoesNotContain(context.Assemblies, a => a.GetName().Name == "P7mLinuxToolbox.Core");
+            Assert.DoesNotContain(context.Assemblies, a => a.GetName().Name == "P7mLinuxToolbox.PluginContracts");
         }
         finally
         {
@@ -132,7 +134,7 @@ public sealed class PluginSystemTests
             var plugins = PluginLoader.LoadFromDirectory(root, diagnostics.Add, _ => false);
 
             Assert.DoesNotContain(plugins, p => p.Id == "fake-test");
-            Assert.Contains(diagnostics, d => d.Message.Contains("version mismatch", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(diagnostics, d => d.Message.Contains("contract version mismatch", StringComparison.OrdinalIgnoreCase));
         }
         finally
         {

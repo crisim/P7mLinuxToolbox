@@ -24,19 +24,22 @@ public sealed record PluginLoadDiagnostic(string Path, string Message);
 /// </code>
 /// <para>Top-level <c>*.dll</c> files are still loaded for backward compatibility.</para>
 /// <para>Each folder is loaded in its own collectible <see cref="AssemblyLoadContext"/>. Assemblies owned by
-/// the host (Core contracts, Avalonia, CommunityToolkit.Mvvm, and the BCL/runtime) always resolve to the host
+/// the host (plugin contracts, Core, Avalonia, CommunityToolkit.Mvvm, and the BCL/runtime) always resolve to the host
 /// copy; everything else is probed in the plugin folder first and then falls back to the host application.
 /// This lets a plugin both ship private dependencies and use any assembly already available to the host.</para>
 /// <para>A plugin assembly must report the same informational version (release version, without
-/// <c>+build</c> metadata) as the host's <c>P7mLinuxToolbox.Core</c>. Mismatches are discarded and reported
-/// through <see cref="PluginLoadDiagnostic"/>.</para>
+/// <c>+build</c> metadata) as the host's <c>P7mLinuxToolbox.PluginContracts</c>. Mismatches are discarded and reported
+/// through <see cref="PluginLoadDiagnostic"/>. The contracts version is independent from the app version.</para>
 /// <para>No plugin ships in this repository.</para>
 /// </remarks>
 public static class PluginLoader
 {
-    /// <summary>The host contract release version plugins must match (informational version without build metadata).</summary>
+    /// <summary>The plugin contracts release version plugins must match (informational version without build metadata).</summary>
     public static string HostVersion { get; } = NormalizeInformationalVersion(
-        typeof(PluginLoader).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+        typeof(ISignaturePlugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+
+    /// <summary>Compatibility gate for plugins: the <c>P7mLinuxToolbox.PluginContracts</c> version (independent from app version).</summary>
+    public static string ContractsVersion => HostVersion;
 
     /// <summary>Loads plugins from <paramref name="directory"/>: one subfolder per plugin, plus legacy top-level <c>*.dll</c> files.</summary>
     public static IReadOnlyList<ISignaturePlugin> LoadFromDirectory(string directory) =>
@@ -159,7 +162,7 @@ public static class PluginLoader
         {
             var actual = NormalizeInformationalVersion(
                 assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
-            Report(onDiagnostic, dll, $"version mismatch: plugin {actual}, host {HostVersion}");
+            Report(onDiagnostic, dll, $"contract version mismatch: plugin {actual}, host contracts {HostVersion}");
             return;
         }
 
@@ -287,7 +290,7 @@ public static class PluginLoader
         internal static bool IsHostOwned(string name)
         {
             // Contract, UI toolkit and MVVM toolkit: the host owns these types.
-            if (name is "P7mLinuxToolbox.Core" or "CommunityToolkit.Mvvm")
+            if (name is "P7mLinuxToolbox.PluginContracts" or "P7mLinuxToolbox.Core" or "CommunityToolkit.Mvvm")
                 return true;
             if (name == "Avalonia" || name.StartsWith("Avalonia.", StringComparison.Ordinal))
                 return true;

@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>P7mLinuxToolbox.Core</PackageId>
-    <Description>Core contracts and CAdES/PAdES/XAdES signing operations with PKCS#11 tokens and external plugin signers.</Description>
+    <Description>Core CAdES/PAdES/XAdES signing and verification operations for P7mLinuxToolbox (PKCS#11, PFX, TSA, external plugin host). For plugin development reference P7mLinuxToolbox.PluginContracts instead.</Description>
     <PackageTags>cades;pades;xades;pkcs11;pdf;xml;digital-signature;ades</PackageTags>
     <PackageProjectUrl>https://github.com/crisim/P7mLinuxToolbox</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
@@ -20,6 +20,10 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
     <InternalsVisibleTo Include="P7mLinuxToolbox.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\P7mLinuxToolbox.PluginContracts\P7mLinuxToolbox.PluginContracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

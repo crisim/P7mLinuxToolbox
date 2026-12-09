@@ -5,6 +5,7 @@
     <Project Path="src/P7mLinuxToolbox.Cli/P7mLinuxToolbox.Cli.csproj" />
     <Project Path="src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj" />
     <Project Path="src/P7mLinuxToolbox.Gui/P7mLinuxToolbox.Gui.csproj" />
+    <Project Path="src/P7mLinuxToolbox.PluginContracts/P7mLinuxToolbox.PluginContracts.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/P7mLinuxToolbox.Tests/P7mLinuxToolbox.Tests.csproj" />

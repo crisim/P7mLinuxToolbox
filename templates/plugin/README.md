@@ -5,10 +5,10 @@ Copy this folder to a **new repository** — provider code must not live in the 
 
 ## Reference the host contracts
 
-Default: NuGet package (requires published `P7mLinuxToolbox.Core 0.4.0` or later on nuget.org):
+Default: NuGet package (requires published `P7mLinuxToolbox.PluginContracts 0.4.1` or later on nuget.org):
 
 ```xml
-<PackageReference Include="P7mLinuxToolbox.Core" Version="0.4.0" />
+<PackageReference Include="P7mLinuxToolbox.PluginContracts" Version="0.4.1" />
 ```
 
 Local development before first publish (or against an unreleased checkout):
@@ -18,7 +18,7 @@ and uncomment the `ProjectReference` fallback.
 ## Packaging rules
 
 1. **Version match is enforced.** Your plugin assembly's informational version must equal the host
-   version. The template sets `<Version>0.4.0</Version>`; keep it in sync with the host release.
+   plugin-contracts version. The template sets `<Version>0.4.1</Version>`; keep it in sync with the host/contracts release.
    `PluginLoader` discards a plugin whose version differs and reports the mismatch.
 2. **One folder per plugin.** Deploy `plugins/<plugin-id>/<YourPlugin>.dll` plus any private
    dependencies. Do not put Core, Avalonia, the MVVM toolkit, or BCL DLLs there: the host supplies
@@ -26,7 +26,7 @@ and uncomment the `ProjectReference` fallback.
 3. **Private dependencies are allowed.** Any other DLL next to your plugin is loaded in your
    plugin's isolated `AssemblyLoadContext`; if it is missing there, the host application fallback
    still resolves assemblies already available to the main program.
-4. **Shared assemblies** are `P7mLinuxToolbox.Core`, `Avalonia*`, `CommunityToolkit.Mvvm`, and the
+4. **Shared assemblies** are `P7mLinuxToolbox.PluginContracts`, `P7mLinuxToolbox.Core`, `Avalonia*`, `CommunityToolkit.Mvvm`, and the
    BCL/runtime (`System.*`, `Microsoft.Win32.*`, `netstandard`, `mscorlib`). They always come from
    the host, so use the host's exact versions.
 5. **Keep provider types private.** Only host-contract types may cross the boundary; HTTP/JSON DTOs,

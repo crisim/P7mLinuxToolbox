@@ -1,0 +1,27 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Cristian Antonioli (crisim) -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Plugin compatibility gate: plugins must match this package/assembly version.
+         Lockstep (Option A): version follows the app release (Directory.Build.props / v* tag).
+         Bump on contract/ABI changes and when the host Avalonia version changes
+         (plugin UI views must match the host Avalonia version). -->
+    <PackageId>P7mLinuxToolbox.PluginContracts</PackageId>
+    <Description>Plugin contracts for P7mLinuxToolbox (ISignaturePlugin, remote signer, localization, and host view providers). Reference this package from plugins; do not reference P7mLinuxToolbox.Core. Plugin compatibility is gated by this package version.</Description>
+    <PackageTags>p7m;cades;pades;xades;digital-signature;plugin;contracts</PackageTags>
+    <PackageProjectUrl>https://github.com/crisim/P7mLinuxToolbox</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
+
+</Project>
