@@ -21,6 +21,10 @@ Your plugin assembly's informational version must match the host contracts versi
 
 When the host Avalonia version changes, the contracts/app version is bumped; plugin-owned Avalonia views must reference the same Avalonia version as the host.
 
+Current host UI stack (match exactly in plugin view projects):
+- Avalonia `12.0.4`
+- CommunityToolkit.Mvvm `8.4.2`
+
 ## Packaging rules
 
 - Deploy as `plugins/<plugin-id>/` containing your plugin DLL and any private dependencies.
