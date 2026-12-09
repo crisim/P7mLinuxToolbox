@@ -211,26 +211,29 @@ Local IDE, AI agent, and MCP configuration files (`.vscode/`, `opencode.json`, `
 - Do not commit PINs, private keys, or token config. `.gitignore` excludes common secret/key patterns.
 - Current implemented scope: CAdES B-B/B-T/B-LT/B-LTA (sign/verify/extract/countersign), PAdES B-B/B-T/B-LT/B-LTA (invisible, coordinate/field placement, visible text/image/handwriting, sequential signatures), XAdES B-B/B-T/B-LT/B-LTA (sign/verify/countersign), external signature plugin host (login/OTP prompt, optional plugin-owned Avalonia view, and plugin settings on the Config page), CLI for all formats, Avalonia GUI (sign/verify/extract/countersign with ETSI report, level/TSA selection, trust-anchor input and a persisted Light/Dark theme toggle), and `.resx` localization infrastructure. Trust policy is intentionally minimal: `--trust-system` is opt-in and `--report` exports JSON, but revocation checking is not implemented.
 
-## NuGet package
+## NuGet packages
 
-The plugin host contracts ship as **P7mLinuxToolbox.Core `0.4.0`** (target `net10.0`, MIT, symbols included) on nuget.org; `0.3.5` added PFX certificate testing and profile-driven PKCS#11 signing, `0.3.0` added strict plugin packaging rules and the MVVM Toolkit migration, `0.2.0` added the Config-page settings view, `0.1.0` is the first stable release and `0.1.0-alpha` the earlier pre-release.
+Two NuGet packages are published (lockstep version, same `v*` tag):
 
-`0.4.0` adds runtime-editable JSON localization (`locale/<lang>.json`, EN/IT compiled) and
-the plugin localization contract (`IPluginLocalization` + `PluginLocalizer`) so plugins can
-ship their own locale files and refresh on host language switch.
+- **`P7mLinuxToolbox.PluginContracts`** — plugin-facing ABI (`ISignaturePlugin`, remote signer, prompt/auth/localization, host view-provider contracts). **Plugins reference this package (not Core).** This is the plugin compatibility gate.
+- **`P7mLinuxToolbox.Core`** — embeddable CAdES/PAdES/XAdES signing and verification engine (PKCS#11, PFX, TSA, plugin host). Depends on `P7mLinuxToolbox.PluginContracts`.
+
+Current line: **`0.4.1`** (target `net10.0`, MIT, symbols included). `0.4.1` extracts plugin contracts into `P7mLinuxToolbox.PluginContracts` (lockstep versioning) and includes the non-blocking PDF/A eIDAS PAdES warning. `0.4.0` added runtime-editable JSON localization and the plugin localization contract; `0.3.5` added PFX certificate testing and profile-driven PKCS#11 signing.
 
 ```bash
-# build the package locally
+# build the packages locally
+dotnet pack src/P7mLinuxToolbox.PluginContracts/P7mLinuxToolbox.PluginContracts.csproj -c Release -o ./artifacts/packages
 dotnet pack src/P7mLinuxToolbox.Core/P7mLinuxToolbox.Core.csproj -c Release -o ./artifacts/packages
 
 # publish to nuget.org (CI does this on a v* tag; manual push needs a nuget.org API key)
-dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.4.0.nupkg --source https://api.nuget.org/v3/index.json
+dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.PluginContracts.0.4.1.nupkg --source https://api.nuget.org/v3/index.json
+dotnet nuget push ./artifacts/packages/P7mLinuxToolbox.Core.0.4.1.nupkg --source https://api.nuget.org/v3/index.json
 ```
 
-External plugins (see `templates/plugin/`) reference the released package:
+External plugins (see `templates/plugin/`) reference the contracts package:
 
 ```xml
-<PackageReference Include="P7mLinuxToolbox.Core" Version="0.4.0" />
+<PackageReference Include="P7mLinuxToolbox.PluginContracts" Version="0.4.1" />
 ```
 
 To develop against an unreleased checkout, point the template at the project via the commented `ProjectReference` fallback, or restore against a local feed:
@@ -242,17 +245,17 @@ dotnet build templates/plugin/P7mLinuxToolbox.Plugin.Template.csproj -c Release 
 ### Plugin packaging rules
 
 1. **Version match.** The plugin assembly's informational version must equal the host's
-   `P7mLinuxToolbox.Core` version (`0.4.0`). Build metadata after `+` is ignored. A mismatch is
+   `P7mLinuxToolbox.PluginContracts` version (`0.4.1`, lockstep with the app). Build metadata after `+` is ignored. A mismatch is
    discarded with a diagnostic instead of being loaded.
 2. **One folder per plugin.** Deploy `plugins/<plugin-id>/` containing the plugin DLL and any private
    dependencies. Loose `plugins/*.dll` files are still accepted for backward compatibility.
-3. **Shared from the host.** `P7mLinuxToolbox.Core`, `Avalonia*`, `CommunityToolkit.Mvvm`, and the
+3. **Shared from the host.** `P7mLinuxToolbox.PluginContracts`, `P7mLinuxToolbox.Core`, `Avalonia*`, `CommunityToolkit.Mvvm`, and the
    BCL/runtime (`System.*`, `Microsoft.Win32.*`, `netstandard`, `mscorlib`) always resolve to the
    host's copy. Do not ship these in the plugin folder.
 4. **Private dependencies.** Any other DLL in the plugin folder is loaded privately in that plugin's
    `AssemblyLoadContext`. If it is absent, the host application fallback still applies, so a plugin
    can use any assembly already available to the main program.
-5. **Types on the contract boundary** must come from `P7mLinuxToolbox.Core`; provider-specific DTOs
+5. **Types on the contract boundary** must come from `P7mLinuxToolbox.PluginContracts` (not `Core`); provider-specific DTOs
    and HTTP/JSON helpers stay internal to the plugin.
 6. **Avalonia** must match the host version exactly (`12.0.4`); the toolkit must match `8.4.2`.
 7. **Secrets** (PINs, passwords, OTPs, tokens) are never logged or persisted.
