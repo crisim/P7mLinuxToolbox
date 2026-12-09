@@ -183,7 +183,7 @@ dotnet test P7mLinuxToolbox.slnx -c Release --filter "Category=Token"
 
 The GUI Config page is split into `General`, `Signing` and `TSA` tabs:
 
-- **Signing → PKCS#11** scans connected PC/SC readers (requires `pcscd` and `libpcsclite1` on Linux), shows each card's ATR, and saves a friendly name with the PKCS#11 driver that supports it. *Use driver* copies the saved driver into the shared library path used by the Sign page. *Test smart card* logs in with an in-memory PIN and lists the certificates that can sign.
+- **Signing → PKCS#11** scans connected PC/SC readers (requires `pcscd` and `libpcsclite1` on Linux) and software PKCS#11 modules, shows each card/token ATR, and lets you save a named card profile (ATR + PKCS#11 driver path). *Test smart card* logs in with an in-memory PIN and lists the certificates that can sign.
 - **Signing → PFX** keeps a named list of `.pfx`/`.p12` files (display name and path only). Passwords are never persisted; *Test certificate file* opens the selected file with an in-memory password and lists its signing certificates, and the Sign page asks for the password again at signing time.
 - **Signing → \\<plugin\\>** shows the settings view supplied by an installed plugin, one tab per plugin.
 - **TSA** edits the timestamp-provider catalog (FreeTSA by default, with a non-qualified warning).
