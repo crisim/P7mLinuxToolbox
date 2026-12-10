@@ -48,7 +48,7 @@
           <TabControl.ContentTemplate>
             <DataTemplate x:DataType="vm:ConfigTab">
               <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <ContentControl Content="{Binding Content}" />
+                <ContentControl Content="{Binding Content}" MaxWidth="720" HorizontalAlignment="Left" />
               </ScrollViewer>
             </DataTemplate>
           </TabControl.ContentTemplate>
