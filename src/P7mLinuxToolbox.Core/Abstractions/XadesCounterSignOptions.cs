@@ -14,7 +14,8 @@ public sealed record XadesCounterSignOptions(
     X509Certificate2? Certificate = null,
     IRemoteSigner? RemoteSigner = null,
     AdesLevel Level = AdesLevel.BasicB,
-    string? TsaUrl = null)
+    string? TsaUrl = null,
+    ITimestamper? Timestamper = null)
 {
     public byte[] SignedXml { get; } = SignedXml is { Length: > 0 }
         ? SignedXml

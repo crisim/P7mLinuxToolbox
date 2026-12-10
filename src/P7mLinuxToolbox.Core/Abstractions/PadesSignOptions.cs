@@ -14,7 +14,8 @@ public sealed record PadesSignOptions(
     X509Certificate2? Certificate = null,
     PadesVisibleSignatureOptions? VisibleSignature = null,
     IRemoteSigner? RemoteSigner = null,
-    string? TsaUrl = null)
+    string? TsaUrl = null,
+    ITimestamper? Timestamper = null)
 {
     public byte[] PdfDocument { get; } = PdfDocument is { Length: > 0 }
         ? PdfDocument

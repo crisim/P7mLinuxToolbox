@@ -14,7 +14,8 @@ public sealed record CadesSignOptions(
     AdesLevel Level = AdesLevel.BasicB,
     X509Certificate2? Certificate = null,
     IRemoteSigner? RemoteSigner = null,
-    string? TsaUrl = null)
+    string? TsaUrl = null,
+    ITimestamper? Timestamper = null)
 {
     public byte[] Content { get; } = Content is { Length: > 0 }
         ? Content

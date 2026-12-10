@@ -22,26 +22,30 @@ public sealed class CadesOperations : ICadesOperations
         ArgumentNullException.ThrowIfNull(options);
 
         var contentType = ToSimpleContentType(options.ContentType);
-        var profile = ToProfile(options.Level, options.TsaUrl);
+        var profile = ToProfile(options.Level, options.TsaUrl, options.Timestamper);
 
         if (options.Certificate is { } certificate)
         {
-            var signed = await CadesSigner.Document(options.Content)
+            var builder = CadesSigner.Document(options.Content)
                 .WithCertificate(certificate)
                 .WithContentType(contentType)
-                .WithLevel(profile)
-                .SignWithDetailsAsync(cancellationToken);
+                .WithLevel(profile);
+            if (options.Timestamper is not null)
+                builder = builder.WithHttpClientProvider(new PluginTimestampHttpClientProvider(options.Timestamper));
+            var signed = await builder.SignWithDetailsAsync(cancellationToken);
             return ToResult(signed, options.ContentType);
         }
 
         if (options.RemoteSigner is { } remote)
         {
             var adapter = new RemoteSignerAdapter(remote);
-            var remoteSigned = await CadesSigner.Document(options.Content)
+            var builder = CadesSigner.Document(options.Content)
                 .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
                 .WithContentType(contentType)
-                .WithLevel(profile)
-                .SignWithDetailsAsync(cancellationToken);
+                .WithLevel(profile);
+            if (options.Timestamper is not null)
+                builder = builder.WithHttpClientProvider(new PluginTimestampHttpClientProvider(options.Timestamper));
+            var remoteSigned = await builder.SignWithDetailsAsync(cancellationToken);
             return ToResult(remoteSigned, options.ContentType);
         }
 
@@ -53,11 +57,13 @@ public sealed class CadesOperations : ICadesOperations
             SlotId = options.Signer.SlotId
         });
 
-        var tokenSigned = await CadesSigner.Document(options.Content)
+        var tokenBuilder = CadesSigner.Document(options.Content)
             .WithExternalSigner(token.Certificate, token, token.Chain)
             .WithContentType(contentType)
-            .WithLevel(profile)
-            .SignWithDetailsAsync(cancellationToken);
+            .WithLevel(profile);
+        if (options.Timestamper is not null)
+            tokenBuilder = tokenBuilder.WithHttpClientProvider(new PluginTimestampHttpClientProvider(options.Timestamper));
+        var tokenSigned = await tokenBuilder.SignWithDetailsAsync(cancellationToken);
         return ToResult(tokenSigned, options.ContentType);
     }
 
@@ -116,30 +122,36 @@ public sealed class CadesOperations : ICadesOperations
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var profile = ToProfile(options.Level, options.TsaUrl);
+        var profile = ToProfile(options.Level, options.TsaUrl, options.Timestamper);
 
         if (options.Certificate is { } certificate)
         {
-            return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
+            var b = CadesSigner.CounterSign(options.Signature, options.SignerIndex)
                 .WithCertificate(certificate)
-                .WithLevel(profile)
-                .SignAsync(cancellationToken);
+                .WithLevel(profile);
+            if (options.Timestamper is not null)
+                b = b.WithHttpClientProvider(new PluginTimestampHttpClientProvider(options.Timestamper));
+            return await b.SignAsync(cancellationToken);
         }
 
         if (options.RemoteSigner is { } remote)
         {
             var adapter = new RemoteSignerAdapter(remote);
-            return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
+            var b = CadesSigner.CounterSign(options.Signature, options.SignerIndex)
                 .WithExternalSigner(remote.Certificate, adapter, remote.Chain)
-                .WithLevel(profile)
-                .SignAsync(cancellationToken);
+                .WithLevel(profile);
+            if (options.Timestamper is not null)
+                b = b.WithHttpClientProvider(new PluginTimestampHttpClientProvider(options.Timestamper));
+            return await b.SignAsync(cancellationToken);
         }
 
         using var token = Pkcs11Signer.Open(ToPkcs11Options(options.Signer!));
-        return await CadesSigner.CounterSign(options.Signature, options.SignerIndex)
+        var tb = CadesSigner.CounterSign(options.Signature, options.SignerIndex)
             .WithExternalSigner(token.Certificate, token, token.Chain)
-            .WithLevel(profile)
-            .SignAsync(cancellationToken);
+            .WithLevel(profile);
+        if (options.Timestamper is not null)
+            tb = tb.WithHttpClientProvider(new PluginTimestampHttpClientProvider(options.Timestamper));
+        return await tb.SignAsync(cancellationToken);
     }
 
     private static SignerValidationResult MapSigner(CadesSignerValidationResult signer)
@@ -183,17 +195,19 @@ public sealed class CadesOperations : ICadesOperations
         _ => throw new ArgumentOutOfRangeException(nameof(contentType))
     };
 
-    private static AdesBaselineProfile ToProfile(AdesLevel level, string? tsaUrl)
+    private static AdesBaselineProfile ToProfile(AdesLevel level, string? tsaUrl, ITimestamper? timestamper = null)
     {
         if (level == AdesLevel.BasicB)
             return AdesBaselineProfile.Basic();
 
-        if (string.IsNullOrWhiteSpace(tsaUrl))
+        if (timestamper is null && string.IsNullOrWhiteSpace(tsaUrl))
             throw new ArgumentException(
-                $"A TSA URL or configured TSA provider is required for level {level}.",
+                $"A TSA URL, configured TSA provider, or timestamp plugin is required for level {level}.",
                 nameof(tsaUrl));
 
-        var ts = new TimestampOptions(new Uri(tsaUrl.Trim(), UriKind.Absolute));
+        var ts = timestamper is not null
+            ? new TimestampOptions(new Uri("https://plugin.invalid/timestamp"))
+            : new TimestampOptions(new Uri(tsaUrl!.Trim(), UriKind.Absolute));
         return level switch
         {
             AdesLevel.TimestampedT => AdesBaselineProfile.Timestamped(ts, SigningLevelFailureBehavior.Throw),

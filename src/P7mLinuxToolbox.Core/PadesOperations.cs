@@ -22,10 +22,11 @@ public sealed class PadesOperations : IPadesOperations
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var profile = ToProfile(options.Level, options.TsaUrl);
-        var builder = ApplyVisibleOptions(
-            PadesSigner.Document(options.PdfDocument).WithLevel(profile),
-            options.VisibleSignature);
+        var profile = ToProfile(options.Level, options.TsaUrl, options.Timestamper);
+        var builder = PadesSigner.Document(options.PdfDocument).WithLevel(profile);
+        if (options.Timestamper is not null)
+            builder = builder.WithHttpClientProvider(new PluginTimestampHttpClientProvider(options.Timestamper));
+        builder = ApplyVisibleOptions(builder, options.VisibleSignature);
 
         if (options.Certificate is { } certificate)
         {
@@ -182,17 +183,19 @@ public sealed class PadesOperations : IPadesOperations
     private static PadesSignResult ToResult(PadesSigningResult signed) =>
         new(signed.SignedArtifact, signed.AchievedLevel.ToString(), signed.HasSignatureTimestamp);
 
-    private static AdesBaselineProfile ToProfile(AdesLevel level, string? tsaUrl)
+    private static AdesBaselineProfile ToProfile(AdesLevel level, string? tsaUrl, ITimestamper? timestamper = null)
     {
         if (level == AdesLevel.BasicB)
             return AdesBaselineProfile.Basic();
 
-        if (string.IsNullOrWhiteSpace(tsaUrl))
+        if (timestamper is null && string.IsNullOrWhiteSpace(tsaUrl))
             throw new ArgumentException(
-                $"A TSA URL or configured TSA provider is required for level {level}.",
+                $"A TSA URL, configured TSA provider, or timestamp plugin is required for level {level}.",
                 nameof(tsaUrl));
 
-        var ts = new TimestampOptions(new Uri(tsaUrl.Trim(), UriKind.Absolute));
+        var ts = timestamper is not null
+            ? new TimestampOptions(new Uri("https://plugin.invalid/timestamp"))
+            : new TimestampOptions(new Uri(tsaUrl!.Trim(), UriKind.Absolute));
         return level switch
         {
             AdesLevel.TimestampedT => AdesBaselineProfile.Timestamped(ts, SigningLevelFailureBehavior.Throw),

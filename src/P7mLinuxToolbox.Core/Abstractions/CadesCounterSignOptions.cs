@@ -13,7 +13,8 @@ public sealed record CadesCounterSignOptions(
     X509Certificate2? Certificate = null,
     IRemoteSigner? RemoteSigner = null,
     AdesLevel Level = AdesLevel.BasicB,
-    string? TsaUrl = null)
+    string? TsaUrl = null,
+    ITimestamper? Timestamper = null)
 {
     public byte[] Signature { get; } = Signature is { Length: > 0 }
         ? Signature

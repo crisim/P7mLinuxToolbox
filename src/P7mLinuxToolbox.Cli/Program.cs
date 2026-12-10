@@ -96,6 +96,7 @@ public static class Program
         var (level, tsaUrl) = ResolveSigning(opts);
         var content = await File.ReadAllBytesAsync(input);
         var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
+        var timestamper = await ResolveTimestamperAsync(rawArgs, opts);
         var result = await operations.SignAsync(new CadesSignOptions(
             Content: content,
             Signer: credential.Signer,
@@ -103,7 +104,8 @@ public static class Program
             Level: level,
             Certificate: credential.Certificate,
             RemoteSigner: credential.RemoteSigner,
-            TsaUrl: tsaUrl));
+            TsaUrl: tsaUrl,
+            Timestamper: timestamper));
         await File.WriteAllBytesAsync(output, result.Signature);
         stdout.WriteLine(output);
         return 0;
@@ -190,6 +192,7 @@ public static class Program
         var (level, tsaUrl) = ResolveSigning(opts);
         var signature = await File.ReadAllBytesAsync(input);
         var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
+        var timestamper = await ResolveTimestamperAsync(rawArgs, opts);
         var result = await operations.CounterSignAsync(new CadesCounterSignOptions(
             Signature: signature,
             Signer: credential.Signer,
@@ -197,7 +200,8 @@ public static class Program
             Certificate: credential.Certificate,
             RemoteSigner: credential.RemoteSigner,
             Level: level,
-            TsaUrl: tsaUrl));
+            TsaUrl: tsaUrl,
+            Timestamper: timestamper));
         await File.WriteAllBytesAsync(output, result);
         stdout.WriteLine(output);
         return 0;
@@ -329,6 +333,7 @@ public static class Program
         var pdf = await File.ReadAllBytesAsync(input);
         var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
         var visible = BuildVisibleSignature(opts);
+        var timestamper = await ResolveTimestamperAsync(rawArgs, opts);
         var signed = await operations.SignAsync(new PadesSignOptions(
             PdfDocument: pdf,
             Signer: credential.Signer,
@@ -336,7 +341,8 @@ public static class Program
             Certificate: credential.Certificate,
             VisibleSignature: visible,
             RemoteSigner: credential.RemoteSigner,
-            TsaUrl: tsaUrl));
+            TsaUrl: tsaUrl,
+            Timestamper: timestamper));
         await File.WriteAllBytesAsync(output, signed.SignedPdf);
         stdout.WriteLine(output);
         return 0;
@@ -397,6 +403,7 @@ public static class Program
         var content = await File.ReadAllBytesAsync(input);
         var credential = await ResolveCredentialAsync(rawArgs, opts, stderr);
         var dataUri = opts.GetValueOrDefault("data-uri");
+        var timestamper = await ResolveTimestamperAsync(rawArgs, opts);
         var signed = await operations.SignAsync(new XadesSignOptions(
             Content: content,
             Signer: credential.Signer,
@@ -405,7 +412,8 @@ public static class Program
             Certificate: credential.Certificate,
             DataUri: dataUri,
             RemoteSigner: credential.RemoteSigner,
-            TsaUrl: tsaUrl));
+            TsaUrl: tsaUrl,
+            Timestamper: timestamper));
         await File.WriteAllBytesAsync(output, signed.SignedXml);
         stdout.WriteLine(output);
         return 0;
@@ -430,6 +438,7 @@ public static class Program
         var signatureId = opts.GetValueOrDefault("signature-id");
         var signerIndex = opts.TryGetValue("signer-index", out var si) && int.TryParse(si, out var i) ? i : 0;
         var (level, tsaUrl) = ResolveSigning(opts);
+        var timestamper = await ResolveTimestamperAsync(rawArgs, opts);
         var counterSigned = await operations.CounterSignAsync(new XadesCounterSignOptions(
             SignedXml: signedXml,
             Signer: credential.Signer,
@@ -438,7 +447,8 @@ public static class Program
             Certificate: credential.Certificate,
             RemoteSigner: credential.RemoteSigner,
             Level: level,
-            TsaUrl: tsaUrl));
+            TsaUrl: tsaUrl,
+            Timestamper: timestamper));
         await File.WriteAllBytesAsync(output, counterSigned);
         stdout.WriteLine(output);
         return 0;
@@ -582,12 +592,30 @@ public static class Program
     static (AdesLevel Level, string? TsaUrl) ResolveSigning(Dictionary<string, string?> opts)
     {
         var hasTsa = opts.TryGetValue("tsa", out var value) && !string.IsNullOrWhiteSpace(value);
+        var hasPluginTsa = opts.TryGetValue("tsa-plugin", out var p) && !string.IsNullOrWhiteSpace(p);
+        if (hasTsa && hasPluginTsa)
+            throw new ArgumentException("Use either --tsa or --tsa-plugin, not both.");
         var level = opts.ContainsKey("level")
             ? ParseLevel(opts)
-            : hasTsa ? AdesLevel.TimestampedT : AdesLevel.BasicB;
+            : (hasTsa || hasPluginTsa) ? AdesLevel.TimestampedT : AdesLevel.BasicB;
         if (level == AdesLevel.BasicB)
             return (level, null);
+        if (hasPluginTsa)
+            return (level, null); // timestamp provided by plugin
         return (level, TsaCatalogStore.Resolve(hasTsa ? value : null).Url);
+    }
+
+    static async Task<ITimestamper?> ResolveTimestamperAsync(string[] rawArgs, Dictionary<string, string?> opts)
+    {
+        if (!opts.TryGetValue("tsa-plugin", out var pluginId) || string.IsNullOrWhiteSpace(pluginId))
+            return null;
+        var dir = opts.GetValueOrDefault("plugins-dir") ?? "plugins";
+        var plugins = PluginLoader.LoadTimestampPluginsFromDirectory(dir);
+        var plugin = plugins.FirstOrDefault(p => string.Equals(p.Id, pluginId, StringComparison.OrdinalIgnoreCase));
+        if (plugin is null)
+            throw new ArgumentException($"Timestamp plugin '{pluginId}' not found.");
+        var pluginOpts = CollectPluginOptions(rawArgs);
+        return await plugin.ConnectAsync(pluginOpts, ConsolePromptHandler);
     }
 
     static X509Certificate2? LoadCertificate(Dictionary<string, string?> opts)

@@ -12,7 +12,7 @@ namespace P7mLinuxToolbox.Core;
 /// <param name="Message">A human-readable explanation (never contains secrets).</param>
 public sealed record PluginLoadDiagnostic(string Path, string Message);
 
-/// <summary>Discovers external signature plugins (<see cref="ISignaturePlugin"/>) from assemblies or a plugins directory.</summary>
+/// <summary>Discovers external plugins (<see cref="ISignaturePlugin"/> / <see cref="ITimestampPlugin"/>) from assemblies or a plugins directory.</summary>
 /// <remarks>
 /// <para>Deployment layout (recommended): one folder per plugin under the host's <c>plugins/</c> directory,
 /// containing the plugin DLL and any private dependencies:</para>
@@ -41,11 +41,11 @@ public static class PluginLoader
     /// <summary>Compatibility gate for plugins: the <c>P7mLinuxToolbox.PluginContracts</c> version (independent from app version).</summary>
     public static string ContractsVersion => HostVersion;
 
-    /// <summary>Loads plugins from <paramref name="directory"/>: one subfolder per plugin, plus legacy top-level <c>*.dll</c> files.</summary>
+    /// <summary>Loads signature plugins from <paramref name="directory"/>: one subfolder per plugin, plus legacy top-level <c>*.dll</c> files.</summary>
     public static IReadOnlyList<ISignaturePlugin> LoadFromDirectory(string directory) =>
         LoadFromDirectory(directory, onDiagnostic: null);
 
-    /// <summary>Loads plugins from <paramref name="directory"/> and reports rejected plugins through <paramref name="onDiagnostic"/>.</summary>
+    /// <summary>Loads signature plugins from <paramref name="directory"/> and reports rejected plugins through <paramref name="onDiagnostic"/>.</summary>
     public static IReadOnlyList<ISignaturePlugin> LoadFromDirectory(
         string directory,
         Action<PluginLoadDiagnostic>? onDiagnostic) =>
@@ -54,7 +54,32 @@ public static class PluginLoader
     internal static IReadOnlyList<ISignaturePlugin> LoadFromDirectory(
         string directory,
         Action<PluginLoadDiagnostic>? onDiagnostic,
-        Func<Assembly, bool> isCompatible)
+        Func<Assembly, bool> isCompatible) =>
+        LoadFromDirectory(directory, onDiagnostic, isCompatible, static a => GetPluginTypes(a, typeof(ISignaturePlugin)), static (t, _) => (ISignaturePlugin?)Activator.CreateInstance(t));
+
+    /// <summary>Loads timestamp plugins from <paramref name="directory"/>.</summary>
+    public static IReadOnlyList<ITimestampPlugin> LoadTimestampPluginsFromDirectory(string directory) =>
+        LoadTimestampPluginsFromDirectory(directory, onDiagnostic: null);
+
+    /// <summary>Loads timestamp plugins from <paramref name="directory"/> and reports rejected plugins through <paramref name="onDiagnostic"/>.</summary>
+    public static IReadOnlyList<ITimestampPlugin> LoadTimestampPluginsFromDirectory(
+        string directory,
+        Action<PluginLoadDiagnostic>? onDiagnostic) =>
+        LoadTimestampPluginsFromDirectory(directory, onDiagnostic, IsHostCompatible);
+
+    internal static IReadOnlyList<ITimestampPlugin> LoadTimestampPluginsFromDirectory(
+        string directory,
+        Action<PluginLoadDiagnostic>? onDiagnostic,
+        Func<Assembly, bool> isCompatible) =>
+        LoadFromDirectory(directory, onDiagnostic, isCompatible, static a => GetPluginTypes(a, typeof(ITimestampPlugin)), static (t, _) => (ITimestampPlugin?)Activator.CreateInstance(t));
+
+    internal static IReadOnlyList<TPlugin> LoadFromDirectory<TPlugin>(
+        string directory,
+        Action<PluginLoadDiagnostic>? onDiagnostic,
+        Func<Assembly, bool> isCompatible,
+        Func<Assembly, IReadOnlyList<Type>> getTypes,
+        Func<Type, Assembly, TPlugin?> factory)
+        where TPlugin : class
     {
         if (string.IsNullOrWhiteSpace(directory))
             throw new ArgumentException("The plugins directory cannot be empty.", nameof(directory));
@@ -62,25 +87,32 @@ public static class PluginLoader
         if (!Directory.Exists(directory))
             return [];
 
-        var plugins = new List<ISignaturePlugin>();
+        var plugins = new List<TPlugin>();
 
         // Preferred layout: one isolated load context per plugin folder.
         foreach (var folder in Directory.EnumerateDirectories(directory).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-            LoadFolder(folder, plugins, onDiagnostic, isCompatible);
+            LoadFolder(folder, plugins, onDiagnostic, isCompatible, getTypes, factory);
 
         // Backward compatibility: loose DLLs directly under plugins/.
         foreach (var dll in Directory.EnumerateFiles(directory, "*.dll", SearchOption.TopDirectoryOnly))
-            LoadLooseDll(dll, Path.GetDirectoryName(Path.GetFullPath(dll))!, plugins, onDiagnostic, isCompatible);
+            LoadLooseDll(dll, Path.GetDirectoryName(Path.GetFullPath(dll))!, plugins, onDiagnostic, isCompatible, getTypes, factory);
 
         return plugins;
     }
 
-    /// <summary>Instantiates plugins exported by an already-loaded assembly (used by tests and hosts).</summary>
+    /// <summary>Instantiates signature plugins exported by an already-loaded assembly (used by tests and hosts).</summary>
     /// <remarks>Version enforcement only applies to directory/deployment loading; in-process assemblies are trusted.</remarks>
     public static IReadOnlyList<ISignaturePlugin> LoadFromAssembly(System.Reflection.Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
-        return Instantiate(assembly, GetPluginTypes(assembly));
+        return Instantiate(assembly, GetPluginTypes(assembly, typeof(ISignaturePlugin)), static (t, _) => (ISignaturePlugin?)Activator.CreateInstance(t));
+    }
+
+    /// <summary>Instantiates timestamp plugins exported by an already-loaded assembly (used by tests and hosts).</summary>
+    public static IReadOnlyList<ITimestampPlugin> LoadTimestampPluginsFromAssembly(System.Reflection.Assembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        return Instantiate(assembly, GetPluginTypes(assembly, typeof(ITimestampPlugin)), static (t, _) => (ITimestampPlugin?)Activator.CreateInstance(t));
     }
 
     /// <summary>Normalizes an informational version by dropping <c>+build</c> metadata (e.g., <c>0.3.0+abc</c> → <c>0.3.0</c>).</summary>
@@ -100,37 +132,46 @@ public static class PluginLoader
         return string.Equals(version, HostVersion, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void LoadFolder(
+    private static void LoadFolder<TPlugin>(
         string folder,
-        List<ISignaturePlugin> plugins,
+        List<TPlugin> plugins,
         Action<PluginLoadDiagnostic>? onDiagnostic,
-        Func<Assembly, bool> isCompatible)
+        Func<Assembly, bool> isCompatible,
+        Func<Assembly, IReadOnlyList<Type>> getTypes,
+        Func<Type, Assembly, TPlugin?> factory)
+        where TPlugin : class
     {
         var context = new PluginLoadContext(folder);
         foreach (var dll in Directory.EnumerateFiles(folder, "*.dll", SearchOption.TopDirectoryOnly)
                      .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
         {
-            LoadIntoContext(context, dll, plugins, onDiagnostic, isCompatible);
+            LoadIntoContext(context, dll, plugins, onDiagnostic, isCompatible, getTypes, factory);
         }
     }
 
-    private static void LoadLooseDll(
+    private static void LoadLooseDll<TPlugin>(
         string dll,
         string folder,
-        List<ISignaturePlugin> plugins,
+        List<TPlugin> plugins,
         Action<PluginLoadDiagnostic>? onDiagnostic,
-        Func<Assembly, bool> isCompatible)
+        Func<Assembly, bool> isCompatible,
+        Func<Assembly, IReadOnlyList<Type>> getTypes,
+        Func<Type, Assembly, TPlugin?> factory)
+        where TPlugin : class
     {
         var context = new PluginLoadContext(folder);
-        LoadIntoContext(context, dll, plugins, onDiagnostic, isCompatible);
+        LoadIntoContext(context, dll, plugins, onDiagnostic, isCompatible, getTypes, factory);
     }
 
-    private static void LoadIntoContext(
+    private static void LoadIntoContext<TPlugin>(
         PluginLoadContext context,
         string dll,
-        List<ISignaturePlugin> plugins,
+        List<TPlugin> plugins,
         Action<PluginLoadDiagnostic>? onDiagnostic,
-        Func<Assembly, bool> isCompatible)
+        Func<Assembly, bool> isCompatible,
+        Func<Assembly, IReadOnlyList<Type>> getTypes,
+        Func<Type, Assembly, TPlugin?> factory)
+        where TPlugin : class
     {
         // Never load a second copy of a host-owned assembly: the runtime must see exactly one
         // Core/Avalonia/toolkit instance. Dependency resolution already routes these names back
@@ -154,7 +195,7 @@ public static class PluginLoader
             return;
         }
 
-        var types = GetPluginTypes(assembly);
+        var types = getTypes(assembly);
         if (types.Count == 0)
             return; // A private dependency, not a plugin entry point.
 
@@ -166,10 +207,11 @@ public static class PluginLoader
             return;
         }
 
-        foreach (var plugin in Instantiate(assembly, types))
+        foreach (var plugin in Instantiate(assembly, types, factory))
         {
             plugins.Add(plugin);
-            CheckLocalization(plugin, Path.GetDirectoryName(Path.GetFullPath(dll))!, dll, onDiagnostic);
+            if (plugin is ISignaturePlugin signaturePlugin)
+                CheckLocalization(signaturePlugin, Path.GetDirectoryName(Path.GetFullPath(dll))!, dll, onDiagnostic);
         }
     }
 
@@ -217,9 +259,8 @@ public static class PluginLoader
             Report(onDiagnostic, dll, $"localization: plugin '{plugin.Id}' is missing locale file(s): {string.Join(", ", missing)}.");
     }
 
-    private static List<Type> GetPluginTypes(System.Reflection.Assembly assembly)
+    private static List<Type> GetPluginTypes(System.Reflection.Assembly assembly, Type pluginType)
     {
-        Type pluginType = typeof(ISignaturePlugin);
         Type[] types;
         try
         {
@@ -243,14 +284,15 @@ public static class PluginLoader
             .ToList();
     }
 
-    private static List<ISignaturePlugin> Instantiate(System.Reflection.Assembly assembly, IReadOnlyList<Type> types)
+    private static List<TPlugin> Instantiate<TPlugin>(System.Reflection.Assembly assembly, IReadOnlyList<Type> types, Func<Type, Assembly, TPlugin?> factory)
+        where TPlugin : class
     {
-        var result = new List<ISignaturePlugin>();
+        var result = new List<TPlugin>();
         foreach (var type in types)
         {
             try
             {
-                if (Activator.CreateInstance(type) is ISignaturePlugin plugin)
+                if (factory(type, assembly) is TPlugin plugin)
                     result.Add(plugin);
             }
             catch

@@ -15,7 +15,8 @@ public sealed record XadesSignOptions(
     X509Certificate2? Certificate = null,
     string? DataUri = null,
     IRemoteSigner? RemoteSigner = null,
-    string? TsaUrl = null)
+    string? TsaUrl = null,
+    ITimestamper? Timestamper = null)
 {
     public byte[] Content { get; } = Content is { Length: > 0 }
         ? Content
