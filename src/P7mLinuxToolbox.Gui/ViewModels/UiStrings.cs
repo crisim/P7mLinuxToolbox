@@ -78,6 +78,7 @@ public sealed class UiStrings : ObservableObject
     public string LevelDescBLTA => Strings.Get("Gui_LevelDesc_BLTA");
     public string TsaHint => Strings.Get("Gui_TsaHint");
     public string TsaMissingWarning => Strings.Get("Gui_TsaMissingWarning");
+    public string TsaUseSigningPlugin => Strings.Get("Gui_TsaUseSigningPlugin");
     public string PdfAWarning(string detail) => Strings.Gui_PdfAWarning(detail);
     public string PdfAUnknownVersion => Strings.Gui_PdfAUnknownVersion;
     public string PdfAVersion(string version) => Strings.Gui_PdfAVersion(version);
@@ -207,7 +208,7 @@ public sealed class UiStrings : ObservableObject
             nameof(TsaName), nameof(TsaUrl), nameof(TsaDescription), nameof(TsaWarning), nameof(TsaSelected),
             nameof(LevelLabel), nameof(SelectedTsaLabel), nameof(TsaProviders), nameof(TsaId),
             nameof(TsaQualifiedClaim), nameof(TsaStatus), nameof(LevelDescBB), nameof(LevelDescBT),
-            nameof(LevelDescBLT), nameof(LevelDescBLTA), nameof(TsaHint), nameof(TsaMissingWarning),
+            nameof(LevelDescBLT), nameof(LevelDescBLTA), nameof(TsaHint), nameof(TsaMissingWarning), nameof(TsaUseSigningPlugin),
             nameof(MethodPkcs11), nameof(MethodPfx), nameof(Ok), nameof(Cancel),
             nameof(PluginUsername), nameof(PluginPassword), nameof(PluginOtp), nameof(PluginSkipped),
             nameof(PluginSettings), nameof(PluginSettingsNone), nameof(RemoveBox),

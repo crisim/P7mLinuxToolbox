@@ -22,6 +22,10 @@ public sealed partial class ToolConfig : ViewModelBase
     [ObservableProperty]
     private string? _tsaUrl;
 
+    /// <summary>When true, use the selected signing plugin as RFC 3161 timestamp source (Mode 1: host embeds TSR).</summary>
+    [ObservableProperty]
+    private bool _useSigningPluginTsa;
+
     [ObservableProperty]
     private bool _showManualBoxControls;
 }

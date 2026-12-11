@@ -113,6 +113,35 @@ Legend: `[ ]` to do ? `[x]` done ? each task refers to `tasks/plan.md`.
   - Verify: parsing/selection tests with fixture LOTL/TL data; cache/refresh/failure tests; GUI/CLI opt-in gating tests; manual smoke with a real qualified signature
   - Files: `src/P7mLinuxToolbox.Core/**` (trust-list fetch/parse/cache), `src/P7mLinuxToolbox.Cli/Program.cs`, `src/P7mLinuxToolbox.Gui/**`, `docs/spec.md`, `src/P7mLinuxToolbox.Core/Localization/*`
 
+- [ ] **Task 27** — Plugin-provided timestamping / provider B-T+ support (full scope; incremental)
+  - Context: plugins may support timestamping separately (raw RFC 3161 TSR, host embeds) and/or produce provider-signed+timestamped artifacts in one call (e.g. ARSS `pdfsign`/`pkcs7sign` with `tsa_identity`). Hash-sign (`IRemoteSigner`) cannot embed provider timestamps; full-document signing contract is needed for provider-applied timestamps. Must avoid double-timestamping and keep credentials shared by default (ARSS TSR uses user/password only, no OTP).
+  - [ ] **27a (small step, no contract bump)** — "Use signing plugin (TSA)" Mode 1 (started)
+    - Acceptance: when selected signature plugin also implements `ITimestampPlugin`, CLI/GUI can select "use signing plugin TSA" for B-T/LT/LTA; host obtains TSR from plugin and embeds it during one-go signing (existing host wiring). Same plugin/account by default; no extra TSA config page.
+    - Verify: CLI `--tsa-plugin` accepts `signing-plugin` alias (or selected plugin id) + tests; GUI shows option only when applicable + ViewModel tests; manual smoke with Aruba plugin.
+    - Files: `src/P7mLinuxToolbox.Cli/Program.cs`, `src/P7mLinuxToolbox.Gui/ViewModels/SignViewModel.cs`, `src/P7mLinuxToolbox.Gui/Views/SignView.axaml`, localization/resources, tests.
+  - [ ] **27b (contract bump, additive)** — timestamp/signing capability advertisement
+    - Acceptance: add optional capability interface(s) (no breaking change) so plugins declare timestamp mode (`HostEmbedsTsr` vs `ProviderEmbeds`), supported AdES levels per format, companion timestamp plugin id/self, `TimestampUsesSameCredentials` / `SupportsSeparateTimestampCredentials`, supported hash algos; host uses capabilities for UI/validation.
+    - Verify: contract/loader tests, existing plugins unchanged.
+    - Files: `PluginContracts/Abstractions/*`, `Core/PluginLoader.cs`, docs.
+  - [ ] **27c (Mode 2, full-document contract)** — provider-applied timestamp/signature
+    - Acceptance: new optional full-document signing contract for providers that can return signed/timestamped artifact in one call (B-T/LT/LTA as supported); host passes requested level and does not add its own TSA when `ProviderEmbeds`; result reports achieved level / timestamp-applied-by-provider.
+    - Verify: fake plugin tests + Aruba `pdfsign`/`pkcs7sign` path evaluation; no double timestamp.
+    - Files: `PluginContracts/Abstractions/*`, `Core/*Operations*`/facade, CLI/GUI selection.
+  - [ ] **27d** — credential override + UX/policy
+    - Acceptance: default shared credentials; optional separate timestamp credentials/account when plugin declares support (company case: sign allowed, timestamp different account). No silent auth bypass. Explicit "Signing plugin (TSA)" (host embeds TSR) vs "Provider applies timestamp" (Mode 2) labels.
+    - Verify: config/UI tests; secrets never logged/persisted.
+  - [ ] **27e** — guards/docs
+    - Acceptance: fail fast on conflicting config (provider-applied timestamp + host TSA/URL); B-T+ blocked only when no valid source; decision recorded in docs (ties into Task 20b).
+    - Verify: unit tests + manual smoke.
+    - Files: `docs/spec.md`, `tasks/plan.md` as needed.
+
+- [ ] **Task 28** — B-LT/B-LTA preflight: gather validation material before signing
+  - Context: B-LT/LTA signing can fail at sign time when revocation/cert material is missing or unreachable. SimpleSign collects LT/LTA material internally (`LtvEvidenceCollector` is internal in 0.19), so preflight can reduce failures but cannot guarantee identical embedded material.
+  - Acceptance: optional preflight/dry-run gathers signer+chain validation material before `SignAsync`; clear early error when required OCSP/CRL/AIA material cannot be obtained. Shared `IHttpClientProvider` + `IRevocationCache` passed via `LongTermValidationOptions` so signing reuses warmed cache (currently `LongTermValidationOptions(null)`).
+  - Details: resolve cert+chain first (PFX may need `X509Chain` build; PKCS#11/plugin already expose chain); use public `ChainRevocationChecker`/revocation primitives to fetch OCSP/CRL; consider cache directory/persistence option; do not consume one-time OTP before actual sign when avoidable; no secrets/cert private material logged.
+  - Verify: unit tests with fake revocation endpoints/cache; manual smoke with real LT/LTA signing.
+  - Files: `src/P7mLinuxToolbox.Core/*Operations.cs`, `src/P7mLinuxToolbox.Cli/Program.cs`, `src/P7mLinuxToolbox.Gui/**`, `docs/spec.md`.
+
 ### Phase 3 Checkpoint
 - [ ] GUI usable, documented, polished, and an external signature plugin reachable from CLI and GUI
 

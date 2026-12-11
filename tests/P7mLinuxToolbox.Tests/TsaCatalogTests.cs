@@ -207,7 +207,7 @@ public sealed class TsaCatalogTests
             Assert.True(vm.IsTsaSelectionEnabled);
 
             Assert.NotNull(vm.SelectedTsa);
-            Assert.Equal("https://freetsa.org/tsr", vm.SelectedTsa.Url);
+            Assert.Equal("https://freetsa.org/tsr", vm.SelectedTsa.Provider?.Url);
             Assert.Equal("https://freetsa.org/tsr", config.TsaUrl);
             Assert.Equal("https://freetsa.org/tsr", vm.ConfiguredTsa);
 

@@ -67,6 +67,12 @@ public enum SignZoomMode
 /// <remarks>Signing actions arrive in Task 12; this ViewModel gathers validated inputs.</remarks>
 public sealed partial class SignViewModel : ViewModelBase
 {
+    public sealed record TsaChoice(string Id, string Name, TsaProvider? Provider, bool IsSigningPlugin)
+    {
+        public static TsaChoice FromProvider(TsaProvider provider) => new(provider.Id, provider.Name, provider, false);
+        public static TsaChoice SigningPlugin(string name) => new("__signing_plugin_tsa__", name, null, true);
+    }
+
     public const double DefaultZoomPercent = 100.0;
     public const double MinZoomPercent = 10.0;
     public const double MaxZoomPercent = 800.0;
@@ -91,7 +97,8 @@ public sealed partial class SignViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ConfiguredTsa))]
     [NotifyPropertyChangedFor(nameof(IsTsaMissing))]
-    private TsaProvider? _selectedTsa;
+    [NotifyPropertyChangedFor(nameof(UsesSigningPluginTsa))]
+    private TsaChoice? _selectedTsa;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPfxMethod))]
@@ -324,7 +331,7 @@ public sealed partial class SignViewModel : ViewModelBase
         }
     }
 
-    public ObservableCollection<TsaProvider> AvailableTsas { get; }
+    public ObservableCollection<TsaChoice> AvailableTsas { get; }
 
     public ObservableCollection<CredentialMethodOption> AvailableMethods { get; }
 
@@ -334,7 +341,11 @@ public sealed partial class SignViewModel : ViewModelBase
     /// <summary>Certificate files saved under Config → Signing → PFX, shared with the Config page.</summary>
     public ObservableCollection<PfxProfile> AvailablePfxFiles { get; }
 
-    partial void OnSelectedMethodChanged(CredentialMethodOption? value) => UpdatePluginView();
+    partial void OnSelectedMethodChanged(CredentialMethodOption? value)
+    {
+        UpdatePluginView();
+        RefreshTsas();
+    }
 
     partial void OnSelectedCardChanged(SmartCardProfile? value)
     {
@@ -611,6 +622,7 @@ public sealed partial class SignViewModel : ViewModelBase
 
         SelectedMethod = AvailableMethods.FirstOrDefault(m => string.Equals(m.Id, previousId, StringComparison.OrdinalIgnoreCase))
             ?? AvailableMethods[0];
+        RefreshTsas();
     }
 
     private void UpdatePluginView()
@@ -654,14 +666,28 @@ public sealed partial class SignViewModel : ViewModelBase
         PluginView = new PluginStandardAuthViewModel(Strings, showOtp);
     }
 
-    partial void OnSelectedTsaChanged(TsaProvider? value) => _config.TsaUrl = value?.Url;
+    partial void OnSelectedTsaChanged(TsaChoice? value)
+    {
+        _config.TsaUrl = value?.Provider?.Url;
+        _config.UseSigningPluginTsa = value?.IsSigningPlugin == true;
+    }
 
-    public string ConfiguredTsa => _config.TsaUrl ?? Strings.TsaNone;
+    public bool UsesSigningPluginTsa => SelectedTsa?.IsSigningPlugin == true;
+
+    public string ConfiguredTsa => UsesSigningPluginTsa ? Strings.TsaUseSigningPlugin : (_config.TsaUrl ?? Strings.TsaNone);
 
     /// <summary>TSA selection is only meaningful for levels that embed timestamps.</summary>
     public bool IsTsaSelectionEnabled => _config.SignLevel != AdesLevel.BasicB;
 
-    public bool IsTsaMissing => IsTsaSelectionEnabled && SelectedTsa is null;
+    public bool IsTsaMissing => IsTsaSelectionEnabled && SelectedTsa is null && !UsesSigningPluginTsa;
+
+    private bool CanUseSigningPluginTsa()
+    {
+        if (SelectedMethod?.IsPlugin != true)
+            return false;
+        var plugin = _plugins.FirstOrDefault(p => string.Equals(p.Id, SelectedMethod.Id, StringComparison.OrdinalIgnoreCase));
+        return plugin is ITimestampPlugin;
+    }
 
     private void EnsureLevels()
     {
@@ -688,13 +714,21 @@ public sealed partial class SignViewModel : ViewModelBase
     public void RefreshTsas()
     {
         var catalog = TsaCatalogStore.LoadOrCreate(_catalogPath);
+        var previousSigningPlugin = _config.UseSigningPluginTsa;
         AvailableTsas.Clear();
+        if (CanUseSigningPluginTsa())
+            AvailableTsas.Add(TsaChoice.SigningPlugin(Strings.TsaUseSigningPlugin));
         foreach (var provider in catalog.Providers)
-            AvailableTsas.Add(provider);
-        var current = AvailableTsas.FirstOrDefault(p => string.Equals(p.Url, _config.TsaUrl, StringComparison.OrdinalIgnoreCase));
+            AvailableTsas.Add(TsaChoice.FromProvider(provider));
+
+        TsaChoice? current = null;
+        if (previousSigningPlugin)
+            current = AvailableTsas.FirstOrDefault(t => t.IsSigningPlugin);
+        if (current is null && !string.IsNullOrWhiteSpace(_config.TsaUrl))
+            current = AvailableTsas.FirstOrDefault(p => string.Equals(p.Provider?.Url, _config.TsaUrl, StringComparison.OrdinalIgnoreCase));
         if (current is null && catalog.SelectedProvider is { } selected)
-            current = AvailableTsas.FirstOrDefault(p => string.Equals(p.Id, selected.Id, StringComparison.OrdinalIgnoreCase));
-        current ??= AvailableTsas.FirstOrDefault();
+            current = AvailableTsas.FirstOrDefault(p => string.Equals(p.Provider?.Id, selected.Id, StringComparison.OrdinalIgnoreCase));
+        current ??= AvailableTsas.FirstOrDefault(t => t.IsSigningPlugin) ?? AvailableTsas.FirstOrDefault();
         SelectedTsa = current;
     }
 
@@ -885,7 +919,7 @@ public sealed partial class SignViewModel : ViewModelBase
         try
         {
             var content = await File.ReadAllBytesAsync(inputPath, cancellationToken);
-            var (certificate, signer, remote) = await LoadCredentialAsync(cancellationToken);
+            var (certificate, signer, remote, timestamper) = await LoadCredentialAsync(cancellationToken);
             if (!await EnsureHandwrittenImageAsync())
             {
                 StatusMessage = Strings.SignCancelled;
@@ -907,7 +941,8 @@ public sealed partial class SignViewModel : ViewModelBase
                             Certificate: certificate,
                             RemoteSigner: remote,
                             Level: _config.SignLevel,
-                            TsaUrl: _config.TsaUrl), cancellationToken);
+                            TsaUrl: _config.TsaUrl,
+                            Timestamper: timestamper), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, counterSigned, cancellationToken);
                         achievedLevel = _config.SignLevel.ToString();
                     }
@@ -920,7 +955,8 @@ public sealed partial class SignViewModel : ViewModelBase
                             Level: _config.SignLevel,
                             Certificate: certificate,
                             RemoteSigner: remote,
-                            TsaUrl: _config.TsaUrl), cancellationToken);
+                            TsaUrl: _config.TsaUrl,
+                            Timestamper: timestamper), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, signed.Signature, cancellationToken);
                         achievedLevel = signed.AchievedLevel;
                     }
@@ -936,7 +972,8 @@ public sealed partial class SignViewModel : ViewModelBase
                         Certificate: certificate,
                         VisibleSignature: BuildVisibleSignature(),
                         RemoteSigner: remote,
-                        TsaUrl: _config.TsaUrl), cancellationToken);
+                        TsaUrl: _config.TsaUrl,
+                        Timestamper: timestamper), cancellationToken);
                     await File.WriteAllBytesAsync(outputPath, signed.SignedPdf, cancellationToken);
                     achievedLevel = signed.AchievedLevel;
                     break;
@@ -954,7 +991,8 @@ public sealed partial class SignViewModel : ViewModelBase
                             Certificate: certificate,
                             RemoteSigner: remote,
                             Level: _config.SignLevel,
-                            TsaUrl: _config.TsaUrl), cancellationToken);
+                            TsaUrl: _config.TsaUrl,
+                            Timestamper: timestamper), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, counterSigned, cancellationToken);
                         achievedLevel = _config.SignLevel.ToString();
                     }
@@ -967,7 +1005,8 @@ public sealed partial class SignViewModel : ViewModelBase
                             Level: _config.SignLevel,
                             Certificate: certificate,
                             RemoteSigner: remote,
-                            TsaUrl: _config.TsaUrl), cancellationToken);
+                            TsaUrl: _config.TsaUrl,
+                            Timestamper: timestamper), cancellationToken);
                         await File.WriteAllBytesAsync(outputPath, signed.SignedXml, cancellationToken);
                         achievedLevel = signed.AchievedLevel;
                     }
@@ -1045,8 +1084,9 @@ public sealed partial class SignViewModel : ViewModelBase
             : (bytes, null);
     }
 
-    private async Task<(System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate, Pkcs11SignerSpec? Signer, IRemoteSigner? Remote)> LoadCredentialAsync(CancellationToken cancellationToken)
+    private async Task<(System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate, Pkcs11SignerSpec? Signer, IRemoteSigner? Remote, ITimestamper? Timestamper)> LoadCredentialAsync(CancellationToken cancellationToken)
     {
+        ITimestamper? timestamper = null;
         if (IsPluginMethod && SelectedMethod is not null)
         {
             var plugin = _plugins.FirstOrDefault(p => string.Equals(p.Id, SelectedMethod.Id, StringComparison.OrdinalIgnoreCase))
@@ -1055,7 +1095,9 @@ public sealed partial class SignViewModel : ViewModelBase
                 ? source.GetOptions()
                 : new Dictionary<string, string?>();
             var remote = await plugin.ConnectAsync(options, PluginPrompt, cancellationToken);
-            return (null, null, remote);
+            if (_config.UseSigningPluginTsa && plugin is ITimestampPlugin timestampPlugin)
+                timestamper = await timestampPlugin.ConnectAsync(options, PluginPrompt, cancellationToken);
+            return (null, null, remote, timestamper);
         }
         if (IsPfxMethod)
         {
@@ -1065,11 +1107,11 @@ public sealed partial class SignViewModel : ViewModelBase
             var certificate = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12(
                 File.ReadAllBytes(PfxPath), password,
                 System.Security.Cryptography.X509Certificates.X509KeyStorageFlags.EphemeralKeySet);
-            return (certificate, null, null);
+            return (certificate, null, null, null);
         }
         if (string.IsNullOrWhiteSpace(SigningLibraryPath))
             throw new InvalidOperationException(Strings.NeedCredential);
-        return (null, new Pkcs11SignerSpec(SigningLibraryPath, Pin), null);
+        return (null, new Pkcs11SignerSpec(SigningLibraryPath, Pin), null, null);
     }
 
 

@@ -609,14 +609,29 @@ public static class Program
     {
         if (!opts.TryGetValue("tsa-plugin", out var pluginId) || string.IsNullOrWhiteSpace(pluginId))
             return null;
+
+        // Mode 1 convenience: reuse the selected signing plugin as TSA source when it also implements ITimestampPlugin.
+        if (IsSigningPluginTsaAlias(pluginId))
+        {
+            if (!opts.TryGetValue("plugin", out var signingPluginId) || string.IsNullOrWhiteSpace(signingPluginId))
+                throw new ArgumentException("Use --plugin <id> together with --tsa-plugin signing-plugin.");
+            pluginId = signingPluginId;
+        }
+
         var dir = opts.GetValueOrDefault("plugins-dir") ?? "plugins";
         var plugins = PluginLoader.LoadTimestampPluginsFromDirectory(dir);
         var plugin = plugins.FirstOrDefault(p => string.Equals(p.Id, pluginId, StringComparison.OrdinalIgnoreCase));
         if (plugin is null)
-            throw new ArgumentException($"Timestamp plugin '{pluginId}' not found.");
+            throw new ArgumentException($"Timestamp plugin '{pluginId}' not found. Use a timestamp plugin id, or 'signing-plugin' with --plugin.");
         var pluginOpts = CollectPluginOptions(rawArgs);
         return await plugin.ConnectAsync(pluginOpts, ConsolePromptHandler);
     }
+
+    static bool IsSigningPluginTsaAlias(string value) =>
+        value.Equals("signing-plugin", StringComparison.OrdinalIgnoreCase)
+        || value.Equals("sign-plugin", StringComparison.OrdinalIgnoreCase)
+        || value.Equals("use-signing-plugin", StringComparison.OrdinalIgnoreCase)
+        || value.Equals("plugin", StringComparison.OrdinalIgnoreCase);
 
     static X509Certificate2? LoadCertificate(Dictionary<string, string?> opts)
     {

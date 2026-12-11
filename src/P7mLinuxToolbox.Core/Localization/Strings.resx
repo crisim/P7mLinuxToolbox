@@ -101,6 +101,7 @@
   <data name="Gui_LevelDesc_BLTA" xml:space="preserve"><value>Archival with archive timestamp (requires TSA)</value></data>
   <data name="Gui_TsaHint" xml:space="preserve"><value>Timestamp provider used when the level requires it.</value></data>
   <data name="Gui_TsaMissingWarning" xml:space="preserve"><value>No TSA configured. Add one in Config to sign with timestamps.</value></data>
+  <data name="Gui_TsaUseSigningPlugin" xml:space="preserve"><value>Use signing plugin (TSA)</value></data>
   <data name="Gui_PdfAWarning" xml:space="preserve"><value>PDF/A-2 or later is recommended for eIDAS PAdES signatures{0}. You can still sign.</value></data>
   <data name="Gui_PdfAUnknownVersion" xml:space="preserve"><value> (PDF version unknown)</value></data>
   <data name="Gui_PdfAVersion" xml:space="preserve"><value> (detected: PDF {0})</value></data>

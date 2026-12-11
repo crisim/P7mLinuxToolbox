@@ -96,6 +96,7 @@
   "Gui_LevelDesc_BLTA": "Archival with archive timestamp (requires TSA)",
   "Gui_TsaHint": "Timestamp provider used when the level requires it.",
   "Gui_TsaMissingWarning": "No TSA configured. Add one in Config to sign with timestamps.",
+  "Gui_TsaUseSigningPlugin": "Use signing plugin (TSA)",
   "Gui_PdfAWarning": "PDF/A-2 or later is recommended for eIDAS PAdES signatures{0}. You can still sign.",
   "Gui_PdfAUnknownVersion": " (PDF version unknown)",
   "Gui_PdfAVersion": " (detected: PDF {0})",
